@@ -27,14 +27,13 @@ describe("union of arrays", () => {
   });
 });
 
-// @see https://github.com/remeda/remeda/pull/1507
 test("inline array of differently-shaped objects", () => {
   reduce(
     [{ a: 1 }, { a: 2, b: "x" }],
-    (accumulator, item) => {
-      expectTypeOf(item.b).toEqualTypeOf<string | undefined>();
+    (accumulator, { a, b }) => {
+      expectTypeOf(b).toEqualTypeOf<string | undefined>();
 
-      return accumulator + item.a;
+      return accumulator + a;
     },
     0,
   );

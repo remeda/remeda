@@ -16,9 +16,13 @@ describe("union of arrays", () => {
   });
 });
 
-// @see https://github.com/remeda/remeda/pull/1507
 test("inline array of differently-shaped objects", () => {
-  expectTypeOf(splitAt([{ a: 1 }, { a: 2, b: "x" }], 1)[0][0]?.b).toEqualTypeOf<
-    string | undefined
+  const [head, tail] = splitAt([{ a: 1 }, { a: 2, b: "x" }], 1);
+
+  expectTypeOf(head).items.toEqualTypeOf<
+    { a: number; b?: never } | { a: number; b: string }
+  >();
+  expectTypeOf(tail).items.toEqualTypeOf<
+    { a: number; b?: never } | { a: number; b: string }
   >();
 });

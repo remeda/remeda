@@ -105,9 +105,8 @@ describe("data-last", () => {
   });
 });
 
-// @see https://github.com/remeda/remeda/pull/1507
 test("inline array of differently-shaped objects", () => {
-  expectTypeOf(takeLast([{ a: 1 }, { a: 2, b: "x" }], 1)[0]?.b).toEqualTypeOf<
-    string | undefined
+  expectTypeOf(takeLast([{ a: 1 }, { a: 2, b: "x" }], 1)).items.toEqualTypeOf<
+    { a: number; b?: never } | { a: number; b: string }
   >();
 });

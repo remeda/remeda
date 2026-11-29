@@ -159,11 +159,10 @@ describe("union of object arrays grouped by a discriminant", () => {
   });
 });
 
-// @see https://github.com/remeda/remeda/pull/1507
 test("inline array of differently-shaped objects", () => {
-  groupBy([{ a: 1 }, { a: 2, b: "x" }], (item) => {
-    expectTypeOf(item.b).toEqualTypeOf<string | undefined>();
+  groupBy([{ a: 1 }, { a: 2, b: "x" }], ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
 
-    return item.a;
+    return a;
   });
 });
