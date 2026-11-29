@@ -14,7 +14,7 @@ test("primitive index", () => {
 });
 
 test("empty tuple, out of bounds", () => {
-  expectTypeOf(arrayAt($typed<[]>(), 0)).toEqualTypeOf<undefined>();
+  expectTypeOf(arrayAt([] as [], 0)).toEqualTypeOf<undefined>();
 });
 
 describe("fixed tuples", () => {

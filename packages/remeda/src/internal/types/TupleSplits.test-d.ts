@@ -1,5 +1,4 @@
 import { describe, expectTypeOf, test } from "vitest";
-import { $typed } from "../../../test/$typed";
 import type { TupleSplits } from "./TupleSplits";
 
 declare function tupleSplits<T extends readonly unknown[]>(
@@ -8,7 +7,7 @@ declare function tupleSplits<T extends readonly unknown[]>(
 
 describe("all tuple shapes", () => {
   test("empty tuple", () => {
-    expectTypeOf(tupleSplits($typed<[]>())).toEqualTypeOf<{
+    expectTypeOf(tupleSplits([] as [])).toEqualTypeOf<{
       left: [];
       right: [];
     }>();

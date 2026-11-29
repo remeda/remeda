@@ -19,10 +19,10 @@ test("synchronizes the tuple readonly modifier", () => {
 
 describe("works with all array shapes", () => {
   test("empty tuple", () => {
-    expectTypeOf(arrayRequiredPrefix($typed<[]>(), 0)).toEqualTypeOf<[]>();
+    expectTypeOf(arrayRequiredPrefix([] as [], 0)).toEqualTypeOf<[]>();
 
     // Overflow
-    expectTypeOf(arrayRequiredPrefix($typed<[]>(), 1)).toBeNever();
+    expectTypeOf(arrayRequiredPrefix([] as [], 1)).toBeNever();
   });
 
   test("fixed tuples", () => {

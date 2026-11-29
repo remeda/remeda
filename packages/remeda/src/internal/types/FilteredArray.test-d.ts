@@ -29,9 +29,7 @@ declare function filteredArray<
 >(data: T, condition: C, isNegated?: IsNegated): FilteredArray<T, C, IsNegated>;
 
 test("empty array", () => {
-  expectTypeOf(filteredArray($typed<[]>(), $typed<string>())).toEqualTypeOf<
-    []
-  >();
+  expectTypeOf(filteredArray([] as [], $typed<string>())).toEqualTypeOf<[]>();
 });
 
 test("empty readonly array", () => {
