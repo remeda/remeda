@@ -36,7 +36,7 @@ Callbacks that never receive `data` (`uniqueWith`'s comparator, `differenceWith`
 ## Inputs
 
 - Type array data by the whole container (`data: T`), not by its item type (`data: readonly T[]`): TypeScript can't infer an item type from a union of arrays (`number[] | string[]`).
-- Constrain a type parameter inferred from an array argument with `TupleInferringArray` when the result's type depends on its tuple shape (`map`, `filter` and `sortBy`'s `data`; `concat`'s and `zip`'s `other`), so inline array literals infer as tuples. Otherwise (`groupBy`, `findIndex`, `take`), and for every other array type (implementation signatures, type-alias constraints, non-generic parameters), use `readonly unknown[]`: tuple inference skips the normalization TypeScript applies to array literals (see `TupleInferringArray`).
+- Constrain array types with `readonly unknown[]` (`groupBy`, `findIndex`, `take`; implementation signatures, type-alias constraints, non-generic parameters). Use `TupleInferringArray` only for a type parameter inferred from an array argument when the result's type depends on its tuple shape (`map`, `filter` and `sortBy`'s `data`; `concat`'s and `zip`'s `other`): inline array literals then infer as tuples, but skip the normalization TypeScript applies to them (see `TupleInferringArray`).
 - Use `PropertyKey` for keys whose type doesn't matter (not `string` or `number`), matching what TS uses for index signatures.
 - Use `unknown` for type slots that don't matter: `Record<string, unknown>`, not `Record<string, string>`, when the value type is irrelevant to the type logic.
 - Wrap records with bounded keys in `BoundedPartial<T>`: it keeps the result partial for a finite key union and leaves unbounded records (`Record<string, V>`) unchanged.
