@@ -4,11 +4,18 @@
 
 A function with a data-first / data-last API has:
 
-- Two overload signatures, data-first **and** data-last, each with its own JSDoc block. They declare the same type parameters with the same constraints and differ only in shape, even where a constraint has no effect in one of them.
+- Two overload signatures, data-first **and** data-last, each with its own JSDoc block. By default they declare the same type parameters with the same constraints and differ only in shape, even where a constraint has no effect in one of them.
 - One implementation signature, without JSDoc, returning `unknown`. Each parameter is named for both styles and typed as the union of what the overloads accept in that position, optional where an overload omits it: `chunk(dataOrSize: readonly unknown[] | number, size?: number)`.
 - Type parameters in the implementation signature widen to their constraints (`chunk`'s `N extends number` to `number`), or to `unknown` when unconstrained. `TupleInferringArray` is the exception: it widens to `readonly unknown[]` (see [Inputs](#inputs)).
 
 The data-last overload declares the type parameters its arguments depend on (a callback's parameters, a key) on itself, not on the function it returns: `map<T extends TupleInferringArray, U>(callbackfn: LazyCallback<T, U>): (data: T) => Mapped<T, U>`. TypeScript infers them from the contextual type (a `pipe` step or a callback parameter), so the arguments are checked against the real data; a partially applied function stored in a variable has no contextual type, so they fall back to their constraints. Overloads and type tests cover only contextually typed calls.
+
+A type parameter declared on the returned function (one no argument depends on, or one kept there so `isNot` can infer it, as `startsWith`'s and `hasSubObject`'s type guards do) is out of the arguments' scope, which forces the overloads apart:
+
+- A constraint tying it to an argument's type parameter moves onto it: `hasSubObject`'s data-first overload constrains `S` by `T`, its data-last one `T` by `S`.
+- A rejection of the argument moves to `data` (see [Outputs and errors](#outputs-and-errors)).
+
+Any other divergence gets a comment saying why.
 
 ## Callbacks
 
