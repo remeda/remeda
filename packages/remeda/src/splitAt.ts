@@ -1,4 +1,11 @@
+import type { IsInteger, IsNegative } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
+import type { Drop } from "./internal/types/Drop";
+import type { DropLast } from "./internal/types/DropLast";
+import type { SplitArray } from "./internal/types/SplitArray";
+import type { Take } from "./internal/types/Take";
+import type { TakeLast } from "./internal/types/TakeLast";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Splits a given array at a given index.
@@ -13,10 +20,10 @@ import { purry2 } from "./internal/purryByArity";
  * @dataFirst
  * @category Array
  */
-export function splitAt<T extends readonly unknown[]>(
+export function splitAt<T extends TupleInferringArray, I extends number>(
   data: T,
-  index: number,
-): [T[number][], T[number][]];
+  index: I,
+): SplitAt<T, I>;
 
 /**
  * Splits a given array at a given index.
@@ -30,9 +37,9 @@ export function splitAt<T extends readonly unknown[]>(
  * @dataLast
  * @category Array
  */
-export function splitAt(
-  index: number,
-): <T extends readonly unknown[]>(data: T) => [T[number][], T[number][]];
+export function splitAt<I extends number>(
+  index: I,
+): <T extends TupleInferringArray>(data: T) => SplitAt<T, I>;
 
 export function splitAt(
   dataOrIndex: readonly unknown[] | number,
@@ -51,3 +58,19 @@ function splitAtImplementation<T>(
   );
   return [data.slice(0, effectiveIndex), data.slice(effectiveIndex)];
 }
+
+type SplitAt<T extends readonly unknown[], Index extends number> =
+  // We distribute the array type to support unions of arrays/tuples, and the
+  // index to support unions of indices.
+  T extends unknown
+    ? Index extends unknown
+      ? IsInteger<Index> extends true
+        ? IsNegative<Index> extends true
+          ? // A negative index counts from the end of the array.
+            `${Index}` extends `-${infer Count extends number}`
+            ? [DropLast<T, Count>, TakeLast<T, Count>]
+            : never
+          : [Take<T, Index>, Drop<T, Index>]
+        : SplitArray<T>
+      : never
+    : never;

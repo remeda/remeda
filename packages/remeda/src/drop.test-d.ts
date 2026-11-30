@@ -108,7 +108,7 @@ describe("data-first", () => {
   test("union of arrays", () => {
     const result = drop([] as boolean[] | string[], 2);
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | string)[]>();
+    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
   });
 
   test("negative count", () => {
@@ -120,7 +120,9 @@ describe("data-first", () => {
   test("generalized typed count", () => {
     const result = drop(["a", 1, true] as const, 1 as number);
 
-    expectTypeOf(result).toEqualTypeOf<("a" | 1 | true)[]>();
+    expectTypeOf(result).toEqualTypeOf<
+      [] | [true] | [1, true] | ["a", 1, true]
+    >();
   });
 
   test("union of tuples of different length", () => {
@@ -180,7 +182,7 @@ describe("data-last", () => {
   test("union of arrays", () => {
     const result = pipe([] as boolean[] | string[], drop(2));
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | string)[]>();
+    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
   });
 
   test("negative count", () => {

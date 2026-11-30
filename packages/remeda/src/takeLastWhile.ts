@@ -1,8 +1,9 @@
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { NarrowedArray } from "./internal/types/NarrowedArray";
-import type { NonRefinedFilteredArray } from "./internal/types/NonRefinedFilteredArray";
+import type { NarrowedSuffixes } from "./internal/types/NarrowedSuffixes";
+import type { Suffixes } from "./internal/types/Suffixes";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { WritableTuple } from "./internal/types/WritableTuple";
 
 /**
  * Returns elements from the end of the array until the predicate returns false.
@@ -22,7 +23,7 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 export function takeLastWhile<T extends TupleInferringArray, Condition>(
   data: T,
   predicate: (item: T[number], index: number, data: T) => item is Condition,
-): NarrowedArray<T, Condition>;
+): NarrowedSuffixes<T, Condition>;
 
 export function takeLastWhile<
   T extends TupleInferringArray,
@@ -30,7 +31,7 @@ export function takeLastWhile<
 >(
   data: T,
   predicate: (item: T[number], index: number, data: T) => IsItemIncluded,
-): NonRefinedFilteredArray<T, IsItemIncluded>;
+): TakenLastWhile<T, IsItemIncluded>;
 
 /**
  * Returns elements from the end of the array until the predicate returns false.
@@ -48,14 +49,14 @@ export function takeLastWhile<
  */
 export function takeLastWhile<T extends TupleInferringArray, Condition>(
   predicate: (item: T[number], index: number, data: T) => item is Condition,
-): (data: T) => NarrowedArray<T, Condition>;
+): (data: T) => NarrowedSuffixes<T, Condition>;
 
 export function takeLastWhile<
   T extends TupleInferringArray,
   IsItemIncluded extends boolean,
 >(
   predicate: (item: T[number], index: number, data: T) => IsItemIncluded,
-): (data: T) => NonRefinedFilteredArray<T, IsItemIncluded>;
+): (data: T) => TakenLastWhile<T, IsItemIncluded>;
 
 export function takeLastWhile(
   dataOrPredicate:
@@ -86,3 +87,14 @@ function takeLastWhileImplementation<T extends readonly unknown[]>(
   }
   return data.concat();
 }
+
+type TakenLastWhile<
+  T extends readonly unknown[],
+  IsItemIncluded extends boolean,
+> = boolean extends IsItemIncluded
+  ? Suffixes<T>
+  : // A predicate that's always true takes the whole array, and one that's
+    // always false takes nothing.
+    IsItemIncluded extends true
+    ? WritableTuple<T>
+    : [];

@@ -5,24 +5,57 @@ import { splitAt } from "./splitAt";
 describe("union of arrays", () => {
   test("data-first", () => {
     expectTypeOf(splitAt([] as number[] | string[], 1)).toEqualTypeOf<
-      [(number | string)[], (number | string)[]]
+      [number[], number[]] | [string[], string[]]
     >();
   });
 
   test("data-last", () => {
     expectTypeOf(pipe([] as number[] | string[], splitAt(1))).toEqualTypeOf<
-      [(number | string)[], (number | string)[]]
+      [number[], number[]] | [string[], string[]]
     >();
   });
 });
 
 test("inline array of differently-shaped objects", () => {
-  const [head, tail] = splitAt([{ a: 1 }, { a: 2, b: "x" }], 1);
-
-  expectTypeOf(head).items.toEqualTypeOf<
-    { a: number; b?: never } | { a: number; b: string }
+  expectTypeOf(splitAt([{ a: 1 }, { a: 2, b: "x" }], 1)).toEqualTypeOf<
+    [[{ a: number }], [{ a: number; b: string }]]
   >();
-  expectTypeOf(tail).items.toEqualTypeOf<
-    { a: number; b?: never } | { a: number; b: string }
+});
+
+describe("index", () => {
+  test("literal", () => {
+    expectTypeOf(splitAt([1, 2, 3] as const, 1)).toEqualTypeOf<[[1], [2, 3]]>();
+  });
+
+  test("negative", () => {
+    expectTypeOf(splitAt([1, 2, 3] as const, -1)).toEqualTypeOf<
+      [[1, 2], [3]]
+    >();
+  });
+
+  test("beyond the tuple's length", () => {
+    expectTypeOf(splitAt([1, 2] as const, 5)).toEqualTypeOf<[[1, 2], []]>();
+  });
+
+  test("negative beyond the tuple's length", () => {
+    expectTypeOf(splitAt([1, 2] as const, -5)).toEqualTypeOf<[[], [1, 2]]>();
+  });
+
+  test("not a literal", () => {
+    expectTypeOf(splitAt([1, 2] as const, 1 as number)).toEqualTypeOf<
+      [[] | [1] | [1, 2], [1, 2] | [2] | []]
+    >();
+  });
+
+  test("data-last", () => {
+    expectTypeOf(pipe([1, 2, 3] as const, splitAt(1))).toEqualTypeOf<
+      [[1], [2, 3]]
+    >();
+  });
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(splitAt([1, "a", true], 1)).toEqualTypeOf<
+    [[number], [string, boolean]]
   >();
 });

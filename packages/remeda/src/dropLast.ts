@@ -1,6 +1,8 @@
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { DropLast } from "./internal/types/DropLast";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Removes last `n` elements from `data`.
@@ -20,10 +22,10 @@ import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
  * @lazy
  * @category Array
  */
-export function dropLast<T extends readonly unknown[]>(
+export function dropLast<T extends TupleInferringArray, N extends number>(
   data: T,
-  n: number,
-): T[number][];
+  n: N,
+): DropLast<T, N>;
 
 /**
  * Removes last `n` elements from `data`.
@@ -42,9 +44,9 @@ export function dropLast<T extends readonly unknown[]>(
  * @lazy
  * @category Array
  */
-export function dropLast(
-  n: number,
-): <T extends readonly unknown[]>(data: T) => T[number][];
+export function dropLast<N extends number>(
+  n: N,
+): <T extends TupleInferringArray>(data: T) => DropLast<T, N>;
 
 export function dropLast(
   dataOrN: readonly unknown[] | number,

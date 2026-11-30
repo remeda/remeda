@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { constant } from "./constant";
 import { dropWhile } from "./dropWhile";
 import { pipe } from "./pipe";
@@ -7,7 +8,7 @@ describe("data-first", () => {
   test("empty array", () => {
     const result = dropWhile([] as [], constant(true));
 
-    expectTypeOf(result).toEqualTypeOf<never[]>();
+    expectTypeOf(result).toEqualTypeOf<[]>();
   });
 
   test("regular array", () => {
@@ -25,13 +26,13 @@ describe("data-first", () => {
   test("prefix array", () => {
     const result = dropWhile([1] as [number, ...boolean[]], constant(true));
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | number)[]>();
+    expectTypeOf(result).toEqualTypeOf<boolean[] | [number, ...boolean[]]>();
   });
 
   test("suffix array", () => {
     const result = dropWhile([1] as [...boolean[], number], constant(true));
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | number)[]>();
+    expectTypeOf(result).toEqualTypeOf<[] | [...boolean[], number]>();
   });
 
   test("array with suffix and prefix", () => {
@@ -40,19 +41,23 @@ describe("data-first", () => {
       constant(true),
     );
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | number | string)[]>();
+    expectTypeOf(result).toEqualTypeOf<
+      [] | [number, ...boolean[], string] | [...boolean[], string]
+    >();
   });
 
   test("tuple", () => {
     const result = dropWhile([1, "a", true] as const, constant(true));
 
-    expectTypeOf(result).toEqualTypeOf<("a" | 1 | true)[]>();
+    expectTypeOf(result).toEqualTypeOf<
+      [] | ["a", true] | [true] | [1, "a", true]
+    >();
   });
 
   test("union of arrays", () => {
     const result = dropWhile([] as boolean[] | string[], constant(true));
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | string)[]>();
+    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
   });
 });
 
@@ -60,7 +65,7 @@ describe("data-last", () => {
   test("empty array", () => {
     const result = pipe([] as [], dropWhile(constant(true)));
 
-    expectTypeOf(result).toEqualTypeOf<never[]>();
+    expectTypeOf(result).toEqualTypeOf<[]>();
   });
 
   test("regular array", () => {
@@ -81,7 +86,7 @@ describe("data-last", () => {
       dropWhile(constant(true)),
     );
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | number)[]>();
+    expectTypeOf(result).toEqualTypeOf<boolean[] | [number, ...boolean[]]>();
   });
 
   test("suffix array", () => {
@@ -90,7 +95,7 @@ describe("data-last", () => {
       dropWhile(constant(true)),
     );
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | number)[]>();
+    expectTypeOf(result).toEqualTypeOf<[] | [...boolean[], number]>();
   });
 
   test("array with suffix and prefix", () => {
@@ -99,19 +104,23 @@ describe("data-last", () => {
       dropWhile(constant(true)),
     );
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | number | string)[]>();
+    expectTypeOf(result).toEqualTypeOf<
+      [] | [number, ...boolean[], string] | [...boolean[], string]
+    >();
   });
 
   test("tuple", () => {
     const result = pipe([1, "a", true] as const, dropWhile(constant(true)));
 
-    expectTypeOf(result).toEqualTypeOf<("a" | 1 | true)[]>();
+    expectTypeOf(result).toEqualTypeOf<
+      [] | ["a", true] | [true] | [1, "a", true]
+    >();
   });
 
   test("union of arrays", () => {
     const result = pipe([] as boolean[] | string[], dropWhile(constant(true)));
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | string)[]>();
+    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
   });
 
   describe("predicate is typed correctly", () => {
@@ -242,10 +251,19 @@ describe("callback data param", () => {
   });
 });
 
-test("inline array of differently-shaped objects", () => {
-  dropWhile([{ a: 1 }, { a: 2, b: "x" }], ({ b }) => {
-    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(dropWhile([1, "a"], constant($typed<boolean>()))).toEqualTypeOf<
+    [number, string] | [string] | []
+  >();
+});
 
-    return true;
+describe("known issues!", () => {
+  test("the callback can't read a property only some inline objects have", () => {
+    // An inline array is inferred as a tuple, which skips the normalization
+    // TypeScript applies to array literals, so the items keep the shapes they
+    // were written with. Declaring the array first, or calling the function
+    // in a `pipe`, normalizes it.
+    // @ts-expect-error [ts2339] -- The call is valid, `b` is `undefined` on the items that don't have it.
+    dropWhile([{ a: 1 }, { a: 2, b: "x" }], ({ b }) => b === undefined);
   });
 });

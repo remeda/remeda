@@ -5,6 +5,8 @@ import {
   type StoppableLazyEvaluator,
 } from "./internal/makeStoppable";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { Take } from "./internal/types/Take";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Returns the first `n` elements of `data`.
@@ -24,10 +26,10 @@ import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
  * @lazy
  * @category Array
  */
-export function take<T extends readonly unknown[]>(
+export function take<T extends TupleInferringArray, N extends number>(
   data: T,
-  n: number,
-): T[number][];
+  n: N,
+): Take<T, N>;
 
 /**
  * Returns the first `n` elements of `data`.
@@ -46,9 +48,9 @@ export function take<T extends readonly unknown[]>(
  * @lazy
  * @category Array
  */
-export function take(
-  n: number,
-): <T extends readonly unknown[]>(data: T) => T[number][];
+export function take<N extends number>(
+  n: N,
+): <T extends TupleInferringArray>(data: T) => Take<T, N>;
 
 export function take(
   dataOrN: readonly unknown[] | number,

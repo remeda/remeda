@@ -1,5 +1,7 @@
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { SplitArray } from "./internal/types/SplitArray";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Splits a given array at the first index where the given predicate returns true.
@@ -13,10 +15,10 @@ import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
  * @dataFirst
  * @category Array
  */
-export function splitWhen<T extends readonly unknown[]>(
+export function splitWhen<T extends TupleInferringArray>(
   data: T,
   predicate: ArrayCallback<T, boolean>,
-): [T[number][], T[number][]];
+): SplitArray<T>;
 
 /**
  * Splits a given array at an index where the given predicate returns true.
@@ -29,9 +31,9 @@ export function splitWhen<T extends readonly unknown[]>(
  * @dataLast
  * @category Array
  */
-export function splitWhen<T extends readonly unknown[]>(
+export function splitWhen<T extends TupleInferringArray>(
   predicate: ArrayCallback<T, boolean>,
-): (data: T) => [T[number][], T[number][]];
+): (data: T) => SplitArray<T>;
 
 export function splitWhen(
   dataOrPredicate:

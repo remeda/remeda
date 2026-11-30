@@ -56,8 +56,14 @@ test("tuple with an optional item", () => {
 
 test("union of arrays", () => {
   expectTypeOf(partition([] as string[] | number[], isString)).toEqualTypeOf<
-    [[] | string[], [] | number[]]
+    [string[], []] | [[], number[]]
   >();
+});
+
+test("union of arrays with a non-guard predicate", () => {
+  expectTypeOf(
+    partition([] as string[] | number[], constant($typed<boolean>())),
+  ).toEqualTypeOf<[string[], string[]] | [number[], number[]]>();
 });
 
 test("narrows with a guard incomparable to the item", () => {

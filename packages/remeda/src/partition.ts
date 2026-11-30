@@ -33,10 +33,7 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 export function partition<T extends TupleInferringArray, Condition>(
   data: T,
   predicate: ArrayTypePredicate<T, Condition>,
-): [
-  FilteredArray<T, Condition>,
-  FilteredArray<T, Condition, true /* IsNegated */>,
-];
+): Partitioned<T, Condition>;
 
 export function partition<
   T extends TupleInferringArray,
@@ -44,10 +41,7 @@ export function partition<
 >(
   data: T,
   predicate: ArrayCallback<T, IsItemIncluded>,
-): [
-  NonRefinedFilteredArray<T, IsItemIncluded>,
-  NonRefinedFilteredArray<T, Not<IsItemIncluded>>,
-];
+): NonRefinedPartitioned<T, IsItemIncluded>;
 
 /**
  * Splits a collection into two groups, the first of which contains elements the
@@ -72,24 +66,14 @@ export function partition<
  */
 export function partition<T extends TupleInferringArray, Condition>(
   predicate: ArrayTypePredicate<T, Condition>,
-): (
-  data: T,
-) => [
-  FilteredArray<T, Condition>,
-  FilteredArray<T, Condition, true /* IsNegated */>,
-];
+): (data: T) => Partitioned<T, Condition>;
 
 export function partition<
   T extends TupleInferringArray,
   IsItemIncluded extends boolean,
 >(
   predicate: ArrayCallback<T, IsItemIncluded>,
-): (
-  data: T,
-) => [
-  NonRefinedFilteredArray<T, IsItemIncluded>,
-  NonRefinedFilteredArray<T, Not<IsItemIncluded>>,
-];
+): (data: T) => NonRefinedPartitioned<T, IsItemIncluded>;
 
 export function partition(
   dataOrPredicate:
@@ -123,3 +107,24 @@ const partitionImplementation = <T>(
   });
   return ret;
 };
+
+type Partitioned<T extends readonly unknown[], Condition> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? [
+        FilteredArray<T, Condition>,
+        FilteredArray<T, Condition, true /* IsNegated */>,
+      ]
+    : never;
+
+type NonRefinedPartitioned<
+  T extends readonly unknown[],
+  IsItemIncluded extends boolean,
+> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? [
+        NonRefinedFilteredArray<T, IsItemIncluded>,
+        NonRefinedFilteredArray<T, Not<IsItemIncluded>>,
+      ]
+    : never;

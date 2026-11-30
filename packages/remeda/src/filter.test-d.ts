@@ -322,6 +322,12 @@ describe("union of array types", () => {
     >();
   });
 
+  test("non-guard predicate", () => {
+    expectTypeOf(
+      filter([] as string[] | number[], constant($typed<boolean>())),
+    ).toEqualTypeOf<string[] | number[]>();
+  });
+
   test("fixed tuples", () => {
     expectTypeOf(
       filter(

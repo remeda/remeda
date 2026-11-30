@@ -67,13 +67,13 @@ describe("union of arrays", () => {
   test("data-first", () => {
     expectTypeOf(
       takeFirstBy([] as number[] | string[], 1, identity()),
-    ).toEqualTypeOf<(number | string)[]>();
+    ).toEqualTypeOf<number[] | string[]>();
   });
 
   test("data-last", () => {
     expectTypeOf(
       pipe([] as number[] | string[], takeFirstBy(1, identity())),
-    ).toEqualTypeOf<(number | string)[]>();
+    ).toEqualTypeOf<number[] | string[]>();
   });
 });
 

@@ -36,7 +36,7 @@ Callbacks that never receive `data` (`uniqueWith`'s comparator, `differenceWith`
 ## Inputs
 
 - Type array data by the whole container (`data: T`), not by its item type (`data: readonly T[]`): TypeScript can't infer an item type from a union of arrays (`number[] | string[]`).
-- Constrain array types with `readonly unknown[]` (`groupBy`, `findIndex`, `take`; implementation signatures, type-alias constraints, non-generic parameters).
+- Constrain array types with `readonly unknown[]` (`groupBy`, `findIndex`, `takeFirstBy`; implementation signatures, type-alias constraints, non-generic parameters).
 - Constrain a type parameter inferred from an array argument with `TupleInferringArray` (`src/internal/types/TupleInferringArray.ts`) when the result's type is computed from that argument's tuple shape, its length or per-position types (`map`, `filter` and `sortBy`'s `data`; `concat`'s and `zip`'s `other`). TypeScript then infers an inline literal like `[1, "a"]` as `[number, string]` instead of `(number | string)[]`, so the result reflects what the caller wrote. Tuple inference skips the normalization TypeScript applies to array literals (a callback can't read a property that only some of the items have), which is why it's reserved for these parameters.
 - Use `PropertyKey` for keys whose type doesn't matter (not `string` or `number`), matching what TS uses for index signatures.
 - Use `unknown` for type slots that don't matter: `Record<string, unknown>`, not `Record<string, string>`, when the value type is irrelevant to the type logic.

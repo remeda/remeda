@@ -4,6 +4,8 @@ import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { requireDataByArity } from "./internal/requireData";
 import type { ArrayCallback, LazyCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { Suffixes } from "./internal/types/Suffixes";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Removes elements from the beginning of the array until the predicate returns false.
@@ -20,10 +22,10 @@ import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
  * @lazy
  * @category Array
  */
-export function dropWhile<T extends readonly unknown[]>(
+export function dropWhile<T extends TupleInferringArray>(
   data: T,
   predicate: ArrayCallback<T, boolean>,
-): T[number][];
+): Suffixes<T>;
 
 /**
  * Removes elements from the beginning of the array until the predicate returns false.
@@ -40,9 +42,9 @@ export function dropWhile<T extends readonly unknown[]>(
  * @lazy
  * @category Array
  */
-export function dropWhile<T extends readonly unknown[]>(
+export function dropWhile<T extends TupleInferringArray>(
   predicate: LazyCallback<T, boolean>,
-): (data: T) => T[number][];
+): (data: T) => Suffixes<T>;
 
 export function dropWhile(
   dataOrPredicate:

@@ -11,9 +11,10 @@ import type {
   LazyTypePredicate,
 } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { NarrowedArray } from "./internal/types/NarrowedArray";
-import type { NonRefinedFilteredArray } from "./internal/types/NonRefinedFilteredArray";
+import type { NarrowedPrefixes } from "./internal/types/NarrowedPrefixes";
+import type { Prefixes } from "./internal/types/Prefixes";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { WritableTuple } from "./internal/types/WritableTuple";
 
 /**
  * Returns elements from the array until predicate returns false.
@@ -33,7 +34,7 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 export function takeWhile<T extends TupleInferringArray, Condition>(
   data: T,
   predicate: (item: T[number], index: number, data: T) => item is Condition,
-): NarrowedArray<T, Condition>;
+): NarrowedPrefixes<T, Condition>;
 
 export function takeWhile<
   T extends TupleInferringArray,
@@ -41,7 +42,7 @@ export function takeWhile<
 >(
   data: T,
   predicate: (item: T[number], index: number, data: T) => IsItemIncluded,
-): NonRefinedFilteredArray<T, IsItemIncluded>;
+): TakenWhile<T, IsItemIncluded>;
 
 /**
  * Returns elements from the array until predicate returns false.
@@ -60,14 +61,14 @@ export function takeWhile<
  */
 export function takeWhile<T extends TupleInferringArray, Condition>(
   predicate: LazyTypePredicate<T, Condition>,
-): (data: T) => NarrowedArray<T, Condition>;
+): (data: T) => NarrowedPrefixes<T, Condition>;
 
 export function takeWhile<
   T extends TupleInferringArray,
   IsItemIncluded extends boolean,
 >(
   predicate: LazyCallback<T, IsItemIncluded>,
-): (data: T) => NonRefinedFilteredArray<T, IsItemIncluded>;
+): (data: T) => TakenWhile<T, IsItemIncluded>;
 
 export function takeWhile(
   dataOrPredicate:
@@ -119,3 +120,14 @@ const lazyImplementation = makeStoppable(
       predicate(item, index, data) ? item : STOP,
     ),
 );
+
+type TakenWhile<
+  T extends readonly unknown[],
+  IsItemIncluded extends boolean,
+> = boolean extends IsItemIncluded
+  ? Prefixes<T>
+  : // A predicate that's always true takes the whole array, and one that's
+    // always false takes nothing.
+    IsItemIncluded extends true
+    ? WritableTuple<T>
+    : [];

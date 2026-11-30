@@ -1,4 +1,6 @@
 import { purry2 } from "./internal/purryByArity";
+import type { TakeLast } from "./internal/types/TakeLast";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Takes the last `n` elements from `data`.
@@ -17,10 +19,10 @@ import { purry2 } from "./internal/purryByArity";
  * @dataFirst
  * @category Array
  */
-export function takeLast<T extends readonly unknown[]>(
+export function takeLast<T extends TupleInferringArray, N extends number>(
   data: T,
-  n: number,
-): T[number][];
+  n: N,
+): TakeLast<T, N>;
 
 /**
  * Take the last `n` elements from `data`.
@@ -38,9 +40,9 @@ export function takeLast<T extends readonly unknown[]>(
  * @dataLast
  * @category Array
  */
-export function takeLast<T extends readonly unknown[]>(
-  n: number,
-): (data: T) => T[number][];
+export function takeLast<T extends TupleInferringArray, N extends number>(
+  n: N,
+): (data: T) => TakeLast<T, N>;
 
 export function takeLast(
   dataOrN: readonly unknown[] | number,
