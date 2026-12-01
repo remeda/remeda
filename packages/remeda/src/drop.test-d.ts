@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { drop } from "./drop";
 import { pipe } from "./pipe";
 
@@ -117,6 +118,10 @@ describe("data-first", () => {
     expectTypeOf(result).toEqualTypeOf<number[]>();
   });
 
+  test("zero count", () => {
+    expectTypeOf(drop([1, 2, 3] as const, 0)).toEqualTypeOf<[1, 2, 3]>();
+  });
+
   test("generalized typed count", () => {
     const result = drop(["a", 1, true] as const, 1 as number);
 
@@ -133,6 +138,24 @@ describe("data-first", () => {
 
   test("dropping more than available", () => {
     expectTypeOf(drop([1, 2, 3] as const, 10)).toEqualTypeOf<[]>();
+  });
+
+  test("reaching the optional items", () => {
+    expectTypeOf(drop($typed<[number, string?, boolean?]>(), 2)).toEqualTypeOf<
+      [boolean?]
+    >();
+  });
+
+  test("negative count on optional items", () => {
+    expectTypeOf(drop($typed<[number?, string?]>(), -1)).toEqualTypeOf<
+      [number?, string?]
+    >();
+  });
+
+  test("union of counts", () => {
+    expectTypeOf(drop([1, 2, 3] as const, $typed<1 | 2>())).toEqualTypeOf<
+      [2, 3] | [3]
+    >();
   });
 });
 

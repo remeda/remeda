@@ -1,82 +1,110 @@
-import type { IsInteger, IsNegative } from "type-fest";
-import type { ClampedIntegerSubtract } from "./ClampedIntegerSubtract";
-import type { CoercedArray } from "./CoercedArray";
-import type { FixedLengthTuples } from "./FixedLengthTuples";
-import type { PartialArray } from "./PartialArray";
+import type { IsInteger, IsNegative, IsNever } from "type-fest";
 import type { Prefixes } from "./Prefixes";
 import type { TupleParts } from "./TupleParts";
+import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
 import type { WritableTuple } from "./WritableTuple";
 
 /**
- * `T` without its last `N` items (`dropLast`). A count that isn't an integer
- * literal results in all of `T`'s prefixes.
+ * The result of dropping `N` items from the end of `T`.
+ *
+ * @see `dropLast`
  */
 export type DropLast<T extends readonly unknown[], N extends number> =
-  // We distribute the array type to support unions of arrays/tuples, and the
-  // count to support unions of counts.
+  // We distribute the array and the count to support unions.
   T extends unknown
     ? N extends unknown
-      ? IsInteger<N> extends true
-        ? IsNegative<N> extends true
-          ? WritableTuple<T>
-          : DropLastFromParts<
-              TupleParts<T>["required"],
-              TupleParts<T>["optional"],
-              TupleParts<T>["item"],
-              TupleParts<T>["suffix"],
-              N
-            >
-        : Prefixes<T>
+      ? IsNegative<N> extends true
+        ? // `dropLast` effectively clamps the count to 0. Our outputs are
+          // always mutable.
+          WritableTuple<T>
+        : IsInteger<N> extends true
+          ? N extends 0
+            ? // We need to special-case a literal `0` count so that readonly
+              // inputs aren't passed through as-is.
+              WritableTuple<T>
+            : // The real deal, a single tuple shape and a single literal count!
+              DropLastLiteral<T, N>
+          : // When the count is not a literal we can't say how many items would
+            // be dropped so we need to consider all possible values - which
+            // would result in any of the inputs prefixes. For non-integer
+            // literals we fallback to the same type, although we know it's
+            // technically much wider than the output (but still correct),
+            // instead of flooring the literal - this makes our type cheaper and
+            // lighter to compute, for a rare edge-case that doesn't make a lot
+            // of sense anyway (why would someone `dropLast(data, 1.5)`?).
+            Prefixes<T>
       : never
     : never;
 
-type DropLastFromParts<
-  Required extends unknown[],
-  Optional extends unknown[],
-  Item,
-  Suffix extends unknown[],
+// The main type that actually computes a concrete version of the input with
+// exactly `N` items dropped. It assumes `N` is a single (non-union) literal
+// integer!
+type DropLastLiteral<
+  T extends readonly unknown[],
   N extends number,
-> = N extends 0
-  ? [...Required, ...PartialArray<Optional>, ...CoercedArray<Item>, ...Suffix]
-  : [Item] extends [never]
-    ? // Without a rest item the input is one of a few fixed tuples, and we drop
-      // the last items of each.
-      FixedLengthTuples<
-        [...Required, ...PartialArray<Optional>]
-      > extends infer Fixed
-      ? Fixed extends readonly unknown[]
-        ? FirstItems<Fixed, ClampedIntegerSubtract<Fixed["length"], N>>
-        : never
-      : never
-    : Suffix extends readonly [...infer Rest extends unknown[], unknown]
-      ? DropLastFromParts<
-          Required,
-          Optional,
-          Item,
-          Rest,
-          ClampedIntegerSubtract<N, 1>
+  Dropped extends readonly unknown[] = [],
+> = Dropped["length"] extends N
+  ? // We've reached the stop condition of the recursion, T holds the input with
+    // exactly `N` items dropped.
+    T
+  : T extends readonly [...infer Rest, unknown]
+    ? // If the input has a required item we know it needs to be dropped and we
+      // can recurse on the rest.
+      DropLastLiteral<Rest, N, [...Dropped, unknown]>
+    : IsNever<TupleParts<T>["item"]> extends true
+      ? // When there is no required suffix **and** no rest item our input is a
+        // fixed tuple with an optional part (which could be empty).
+        DropLastFixedTuple<
+          // We need to drop the items from the end so we need to consider all
+          // possible ways the optional part "plays out", and then drop N items
+          // from each one of those.
+          WithIncrementalOptionals<
+            TupleParts<T>["required"],
+            TupleParts<T>["optional"]
+          >,
+          N,
+          Dropped
         >
-      : // Dropping from the rest items can also reach into the required and
-        // optional items when there are only a few rest items, so the result
-        // is any prefix that's long enough.
+      : // Arrays, with or without a prefix: dropping from the rest items can
+        // also reach into the required and optional items when there are only
+        // a few rest items, so the result is any prefix that's long enough.
         AtLeast<
-          Prefixes<[...Required, ...PartialArray<Optional>, ...Item[]]>,
-          ClampedIntegerSubtract<Required["length"], N>
+          Prefixes<T>,
+          // The shortest prefix that can remain: the required items without
+          // the `N - Dropped` items still left to drop.
+          DropLastFixedTuple<TupleParts<T>["required"], N, Dropped>
         >;
 
-type FirstItems<T, N, Taken extends unknown[] = []> = Taken["length"] extends N
-  ? Taken
-  : T extends readonly [infer Head, ...infer Rest]
-    ? FirstItems<Rest, N, [...Taken, Head]>
-    : Taken;
+// Drop a literal integer `N` amount of items from the tail of a fixed-tuple.
+type DropLastFixedTuple<
+  T,
+  N,
+  // This function takes over the recursive control from `DropLastLiteral` once
+  // the required suffix is consumed, it **shares** the `Dropped` array which
+  // tracks the number of items already dropped, so that we don't need to
+  // compute a new value `N` via `ClampedIntegerSubtract` which is more
+  // expensive.
+  Dropped extends readonly unknown[],
+> = Dropped["length"] extends N
+  ? T
+  : T extends readonly [...infer Rest, unknown]
+    ? DropLastFixedTuple<Rest, N, [...Dropped, unknown]>
+    : [];
 
+// Filters the union `T` down to the members that could have at least as many
+// items as `Shortest` has.
 type AtLeast<
-  Tuples,
-  MinLength extends number,
-> = Tuples extends readonly unknown[]
-  ? number extends Tuples["length"]
-    ? Tuples
-    : ClampedIntegerSubtract<MinLength, Tuples["length"]> extends 0
-      ? Tuples
-      : never
-  : never;
+  T extends readonly unknown[],
+  Shortest extends readonly unknown[],
+> =
+  // The prefixes is a union, so we need to distribute over it.
+  T extends unknown
+    ? number extends T["length"]
+      ? // T has a rest item so it could be as long as needed.
+        T
+      : T extends readonly [...Shortest, ...unknown[]]
+        ? // All prefixes start with the same items, so a prefix is at least as
+          // long as `Shortest` exactly when it starts with it.
+          T
+        : never
+    : never;

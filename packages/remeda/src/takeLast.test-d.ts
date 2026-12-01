@@ -137,6 +137,10 @@ describe("count", () => {
     >();
   });
 
+  test("negative and not an integer", () => {
+    expectTypeOf(takeLast([1, 2] as const, -1.5)).toEqualTypeOf<[]>();
+  });
+
   test("within the suffix items", () => {
     expectTypeOf(
       takeLast($typed<[...number[], string, boolean]>(), 1),
