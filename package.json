@@ -17,12 +17,12 @@
     "husky": "^9.1.7"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^5.0.5",
+    "@vitest/coverage-v8": "^5.1.2",
     "lint-staged": "^17.6.3",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.1",
     "prettier-plugin-pkg": "^0.22.1",
     "prettier-plugin-sh": "^0.20.2",
-    "typescript-language-server": "^6.0.3"
+    "typescript-language-server": "^6.1.0"
   },
   "overrides": {
     "@vitest/mocker": {
