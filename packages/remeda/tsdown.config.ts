@@ -61,7 +61,9 @@ export default defineConfig({
   entry: `${SOURCE_DIR}/index.ts`,
 
   dts: {
-    // Only emit DTS files, skip JS output
+    // Skips JS output for ESM only: tsdown builds CJS JS in a separate pass
+    // that this option doesn't reach, so `dist/index.cjs` is still emitted here
+    // (see `onSuccess`).
     dtsOnly: true,
   },
 
