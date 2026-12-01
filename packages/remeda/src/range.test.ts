@@ -100,6 +100,30 @@ describe("non-integer inputs", () => {
   });
 });
 
+describe("overflowing length (#1509)", () => {
+  test("throws RangeError when step underflows to infinite length (data-first)", () => {
+    expect(() => range(0, { end: 1, step: Number.MIN_VALUE })).toThrow(
+      RangeError,
+    );
+  });
+
+  test("throws RangeError when step underflows to infinite length (data-last)", () => {
+    expect(() => pipe(0, range({ end: 1, step: Number.MIN_VALUE }))).toThrow(
+      RangeError,
+    );
+  });
+
+  test("throws RangeError when span overflows to Infinity", () => {
+    expect(() => range(-Number.MAX_VALUE, Number.MAX_VALUE)).toThrow(
+      RangeError,
+    );
+  });
+
+  test("throws RangeError when finite length exceeds max array length", () => {
+    expect(() => range(0, 2 ** 32)).toThrow(RangeError);
+  });
+});
+
 describe("lodash spec", () => {
   // @see https://github.com/lodash/lodash/blob/main/test/test.js#L18652-L18749
 
