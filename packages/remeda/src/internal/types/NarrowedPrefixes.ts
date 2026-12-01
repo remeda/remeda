@@ -1,4 +1,4 @@
-import type { IsEqual } from "type-fest";
+import type { IsEqual, IsNever } from "type-fest";
 import type { Assignability } from "./Assignability";
 import type { Narrowed } from "./Narrowed";
 import type { TupleParts } from "./TupleParts";
@@ -6,13 +6,12 @@ import type { WritableTuple } from "./WritableTuple";
 
 /**
  * The prefixes of `T` whose items all match `Condition`, narrowed to it, as a
- * union of mutable tuples (`takeWhile`). A prefix ends before the first item
- * that doesn't match, so it never goes past an item that can't match, and
- * always includes an item that's sure to match.
+ * union of tuples.
  *
  * @example
  *   NarrowedPrefixes<[number, number | string, string], number>;
  *   // => [number] | [number, number]
+ * @see `takeWhile`
  */
 export type NarrowedPrefixes<T extends readonly unknown[], Condition> =
   // We distribute the array type to support unions of arrays/tuples.
@@ -49,7 +48,7 @@ type RunFromStart<Required, Optional, Item, Suffix, Condition> =
           RunFromStart<[], Rest, Item, Suffix, Condition>,
           Condition
         >
-      : [Item] extends [never]
+      : IsNever<Item> extends true
         ? []
         : RunFromStart<
               Suffix,

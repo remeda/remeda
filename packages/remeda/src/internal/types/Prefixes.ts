@@ -1,4 +1,4 @@
-import type { IsEqual } from "type-fest";
+import type { IsEqual, IsNever } from "type-fest";
 import type { TupleParts } from "./TupleParts";
 
 /**
@@ -35,7 +35,7 @@ type FixedPrefixes<Fixed, Item, Suffix> = Fixed extends readonly [
         Item[]
       : [] | [Head, ...RestPrefixes]
     : never
-  : [Item] extends [never]
+  : IsNever<Item> extends true
     ? []
     : // A prefix ending inside the suffix has gone through the rest items, so
       // it's built on top of them.

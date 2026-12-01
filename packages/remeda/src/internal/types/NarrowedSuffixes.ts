@@ -1,20 +1,18 @@
-import type { IsEqual } from "type-fest";
+import type { IsEqual, IsNever } from "type-fest";
 import type { Assignability } from "./Assignability";
-import type { FixedLengthTuples } from "./FixedLengthTuples";
+import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
 import type { Narrowed } from "./Narrowed";
-import type { PartialArray } from "./PartialArray";
 import type { TupleParts } from "./TupleParts";
 import type { WritableTuple } from "./WritableTuple";
 
 /**
  * The suffixes of `T` whose items all match `Condition`, narrowed to it, as a
- * union of mutable tuples (`takeLastWhile`). A suffix starts after the last
- * item that doesn't match, so it never goes back past an item that can't
- * match, and always includes an item that's sure to match.
+ * union of tuples.
  *
  * @example
  *   NarrowedSuffixes<[string, number | string, number], number>;
  *   // => [number] | [number, number]
+ * @see `takeLastWhile`
  */
 export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
   // We distribute the array type to support unions of arrays/tuples.
@@ -24,10 +22,14 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
         Condition,
         {
           full: WritableTuple<T>;
-          partial: [TupleParts<T>["item"]] extends [never]
+          partial: IsNever<TupleParts<T>["item"]> extends true
             ? // Without a rest item the input is one of a few fixed tuples,
               // each ending with a different item.
-              FixedRuns<T, Condition>
+              FixedRuns<
+                TupleParts<T>["required"],
+                TupleParts<T>["optional"],
+                Condition
+              >
             : TupleParts<T>["suffix"] extends readonly [unknown, ...unknown[]]
               ? RunFromEnd<
                   TupleParts<T>["suffix"],
@@ -52,10 +54,8 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
                   > extends infer WithRest
                 ? | Exclude<
                       FixedRuns<
-                        [
-                          ...TupleParts<T>["required"],
-                          ...PartialArray<TupleParts<T>["optional"]>,
-                        ],
+                        TupleParts<T>["required"],
+                        TupleParts<T>["optional"],
                         Condition
                       >,
                       WithRest
@@ -67,12 +67,11 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
       >
     : never;
 
-type FixedRuns<T extends readonly unknown[], Condition> =
-  FixedLengthTuples<T> extends infer Fixed
-    ? Fixed extends unknown
-      ? RunFromEnd<Fixed, Condition, []>
-      : never
-    : never;
+type FixedRuns<
+  Required extends unknown[],
+  Optional extends unknown[],
+  Condition,
+> = RunFromEnd<WithIncrementalOptionals<Required, Optional>, Condition, []>;
 
 // Runs over a fixed tuple, from its end, that continue into `Before` when all
 // of its items match.
