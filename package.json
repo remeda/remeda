@@ -17,7 +17,7 @@
     "husky": "^9.1.7"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "~5.0.5",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
     "prettier-plugin-pkg": "^0.22.1",
