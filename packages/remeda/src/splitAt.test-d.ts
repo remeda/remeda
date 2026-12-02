@@ -1,3 +1,8 @@
+/* eslint-disable unicorn/consistent-function-scoping --
+ * Our "generics" tests can only be constructed via generic function wrappers,
+ * and each wrapper is a fixture of the one test that uses it.
+ */
+
 import { describe, expectTypeOf, test } from "vitest";
 import { pipe } from "./pipe";
 import { splitAt } from "./splitAt";
@@ -58,4 +63,22 @@ test("array literals are inferred as tuples", () => {
   expectTypeOf(splitAt([1, "a", true], 1)).toEqualTypeOf<
     [[number], [string, boolean]]
   >();
+});
+
+describe("compiles inside a generic wrapper", () => {
+  // While the item is still a type parameter the result has to resolve to
+  // arrays of it. The call inside each wrapper is what's under test.
+
+  test("index", () => {
+    const splitFirst = <T>(data: readonly T[]): [T[], T[]] => splitAt(data, 1);
+
+    expectTypeOf(splitFirst([1, 2, 3])).toEqualTypeOf<[number[], number[]]>();
+  });
+
+  test("negative index on a non-empty array", () => {
+    const splitLast = <T>(data: readonly [T, ...T[]]): [T[], T[]] =>
+      splitAt(data, -1);
+
+    expectTypeOf(splitLast([1, 2, 3])).toEqualTypeOf<[number[], number[]]>();
+  });
 });

@@ -2,7 +2,8 @@ import type { IsInteger, IsNegative } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
 import type { Drop } from "./internal/types/Drop";
 import type { DropLast } from "./internal/types/DropLast";
-import type { SplitArray } from "./internal/types/SplitArray";
+import type { Prefixes } from "./internal/types/Prefixes";
+import type { Suffixes } from "./internal/types/Suffixes";
 import type { Take } from "./internal/types/Take";
 import type { TakeLast } from "./internal/types/TakeLast";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
@@ -41,6 +42,7 @@ export function splitAt<I extends number>(
   index: I,
 ): <T extends TupleInferringArray>(data: T) => SplitAt<T, I>;
 
+// TODO [>2]: Consider removing this function. It's the pair of `take` and `drop` (`dropLast` and `takeLast` for a negative index) with no runtime benefit over calling them; in a `pipe` that pair needs `as const` to stay a tuple. Removing it also means pointing the Ramda `splitAt` mapping page at the pair.
 export function splitAt(
   dataOrIndex: readonly unknown[] | number,
   index?: number,
@@ -71,6 +73,7 @@ type SplitAt<T extends readonly unknown[], Index extends number> =
             ? [DropLast<T, Count>, TakeLast<T, Count>]
             : never
           : [Take<T, Index>, Drop<T, Index>]
-        : SplitArray<T>
+        : // Without an integer literal index the split can be at any position.
+          [Prefixes<T>, Suffixes<T>]
       : never
     : never;
