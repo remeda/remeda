@@ -1,5 +1,6 @@
-import type { IsEqual, IsNever } from "type-fest";
+import type { IsEqual } from "type-fest";
 import type { NormalizedUnion } from "./NormalizedUnion";
+import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
 /**
@@ -21,7 +22,7 @@ export type Prefixes<T extends readonly unknown[]> =
         // are present, so we can treat the required and optional prefixes as
         // a single fixed one.
         [...TupleParts<T>["required"], ...TupleParts<T>["optional"]],
-        TupleParts<T>["item"],
+        RestItemsOf<T>,
         TupleParts<T>["suffix"]
       >
     : never;
@@ -29,24 +30,27 @@ export type Prefixes<T extends readonly unknown[]> =
 // Each step adds the prefix ending before the first remaining item.
 type PrefixesFromParts<
   Required,
-  Item = never,
+  RestItems extends readonly unknown[] = [],
   Suffix = [],
 > = Required extends readonly [infer Head, ...infer Rest]
   ? // We build the prefixes from the end backwards, so we first peel every
     // fixed item recursively.
-    PrefixesFromParts<Rest, Item, Suffix> extends infer RestPrefixes extends
-      unknown[]
-    ? [IsEqual<Head, Item>, Item[]] extends [true, RestPrefixes]
-      ? // `Head` is the same as the rest items, and every run of them is in
-        // `RestPrefixes`, so `[] | [Item, ...Item[]]` is `Item[]` spelled out,
-        // which would make the prefixes of non-empty arrays harder to read.
-        // `Item[]` covers every prefix except those ending inside the suffix.
-        NormalizedUnion<Item[], [] | [Head, ...RestPrefixes]>
+    PrefixesFromParts<
+      Rest,
+      RestItems,
+      Suffix
+    > extends infer RestPrefixes extends unknown[]
+    ? [IsEqual<Head[], RestItems>, RestItems] extends [true, RestPrefixes]
+      ? // So `[] | [Head, ...RestItems]` is `RestItems` spelled out, which
+        // would make the prefixes of non-empty arrays harder to read.
+        // `RestItems` covers every prefix except those ending inside the
+        // suffix.
+        NormalizedUnion<RestItems, [] | [Head, ...RestPrefixes]>
       : // The empty tuple is always a prefix of `T`, and every other prefix
         // starts with `Head`.
         [] | [Head, ...RestPrefixes]
     : never
-  : IsNever<Item> extends true
+  : RestItems extends readonly []
     ? // At this point the input doesn't have a fixed prefix, and now we also
       // know it doesn't have a rest item, and therefore also no suffix
       // (because those only come after a rest item), so the input must be the
@@ -56,9 +60,9 @@ type PrefixesFromParts<
       NormalizedUnion<
         // Already one of the prefixes below; as the base it also drops those
         // it covers (e.g., `[...number[], 1]`).
-        Item[],
+        RestItems,
         // Each prefix is a run of the rest items followed by a prefix of
         // `Suffix`; the empty one covers the prefixes ending inside the rest
         // items.
-        [...Item[], ...PrefixesFromParts<Suffix>]
+        [...RestItems, ...PrefixesFromParts<Suffix>]
       >;

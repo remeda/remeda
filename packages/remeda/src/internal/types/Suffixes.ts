@@ -1,7 +1,6 @@
-import type { IsNever } from "type-fest";
-import type { CoercedArray } from "./CoercedArray";
 import type { NormalizedUnion } from "./NormalizedUnion";
 import type { PartialArray } from "./PartialArray";
+import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
 /**
@@ -18,7 +17,7 @@ export type Suffixes<T extends readonly unknown[]> =
     ? SuffixesFromParts<
         TupleParts<T>["required"],
         TupleParts<T>["optional"],
-        TupleParts<T>["item"],
+        RestItemsOf<T>,
         TupleParts<T>["suffix"]
       >
     : never;
@@ -27,7 +26,7 @@ export type Suffixes<T extends readonly unknown[]> =
 type SuffixesFromParts<
   Required extends readonly unknown[],
   Optional extends readonly unknown[] = [],
-  Item = never,
+  RestItems extends readonly unknown[] = [],
   Suffix extends readonly unknown[] = [],
 > = Required extends readonly [
   unknown,
@@ -36,9 +35,9 @@ type SuffixesFromParts<
   ? NormalizedUnion<
       // We build the suffixes from the end backwards, so we first peel every
       // required item recursively.
-      SuffixesFromParts<Rest, Optional, Item, Suffix>,
+      SuffixesFromParts<Rest, Optional, RestItems, Suffix>,
       // We recreate `T` here, `T` is always a suffix of `T`.
-      [...Required, ...PartialArray<Optional>, ...CoercedArray<Item>, ...Suffix]
+      [...Required, ...PartialArray<Optional>, ...RestItems, ...Suffix]
     >
   : Optional extends readonly [
         infer Head,
@@ -47,14 +46,14 @@ type SuffixesFromParts<
     ? NormalizedUnion<
         // After consuming all the required prefix we move on to the optional
         // one.
-        SuffixesFromParts<[], Rest, Item, Suffix>,
+        SuffixesFromParts<[], Rest, RestItems, Suffix>,
         // A suffix can only start at an optional item when that item is
         // present, so it's required in that suffix; when it isn't, the
         // suffix is the empty one. Tuples can't have both optional items
         // and a suffix, so there's no `Suffix` to add after the rest items.
-        [Head, ...PartialArray<Rest>, ...CoercedArray<Item>]
+        [Head, ...PartialArray<Rest>, ...RestItems]
       >
-    : IsNever<Item> extends true
+    : RestItems extends readonly []
       ? // At this point the input doesn't have a required prefix or an optional
         // prefix, and now we also know it doesn't have a rest item, and
         // therefore also no suffix (because those only come after a rest item),
@@ -66,7 +65,7 @@ type SuffixesFromParts<
           // `Suffix`. As the base it also drops the suffixes below that it
           // covers: `Suffix` itself, which is this suffix without any rest
           // items (and so `[]` when `Suffix` is empty).
-          [...Item[], ...Suffix],
+          [...RestItems, ...Suffix],
           // All suffixes that start inside `Suffix` don't contain any of the
           // rest items, so they're the suffixes of that suffix.
           SuffixesFromParts<Suffix>

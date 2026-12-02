@@ -1,8 +1,8 @@
 import type { IsNever, NonNegativeInteger, Writable } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
-import type { CoercedArray } from "./internal/types/CoercedArray";
 import type { NTuple } from "./internal/types/NTuple";
 import type { PartialArray } from "./internal/types/PartialArray";
+import type { RestItemsOf } from "./internal/types/RestItemsOf";
 import type { TupleParts } from "./internal/types/TupleParts";
 
 type Sampled<T extends readonly unknown[], N extends number> = [N] extends [0]
@@ -28,7 +28,7 @@ type SampledPrimitive<T extends readonly unknown[]> = [
   ...FixedSubTuples<TupleParts<T>["required"]>,
   // TODO: This might be accurate, but We currently have no tests that check optional elements!
   ...PartialArray<FixedSubTuples<TupleParts<T>["optional"]>>,
-  ...CoercedArray<TupleParts<T>["item"]>,
+  ...RestItemsOf<T>,
   ...FixedSubTuples<TupleParts<T>["suffix"]>,
 ];
 
@@ -44,9 +44,7 @@ type SampledLiteral<T extends readonly unknown[], N extends number> =
         // We add N elements of the `item` type to the tuple so that we
         // consider any combination possible of elements of the prefix items,
         // any amount of rest items, and suffix items.
-        ...(IsNever<TupleParts<T>["item"]> extends true
-          ? []
-          : NTuple<TupleParts<T>["item"], N>),
+        ...(number extends T["length"] ? NTuple<TupleParts<T>["item"], N> : []),
         ...TupleParts<T>["suffix"],
       ],
       N
@@ -80,10 +78,15 @@ type SubSampled<
       : [...Prefix, ...Suffix] | SubSampled<[...Prefix, Item], Item, Suffix, N>;
 
 type IsLongerThan<T extends readonly unknown[], N extends number> =
-  // Checking for `undefined` is a neat trick to avoid needing to compare
-  // integer literals because if N overflows the tuple then the type for that
-  // element will be `undefined`. This only works for fixed tuples!
-  [T[N]] extends [undefined] ? false : true;
+  // An array with a rest element can always be longer.
+  number extends T["length"]
+    ? true
+    : // Checking for `undefined` is a neat trick to avoid needing to compare
+      // integer literals because if N overflows the tuple then the type for
+      // that element will be `undefined`.
+      [T[N]] extends [undefined]
+      ? false
+      : true;
 
 // Assuming T is a fixed tuple we build all it's possible sub-tuples.
 type FixedSubTuples<T> = T extends readonly [infer Head, ...infer Rest]

@@ -1,6 +1,6 @@
 import type { IsInteger, IsNegative } from "type-fest";
-import type { CoercedArray } from "./CoercedArray";
 import type { PartialArray } from "./PartialArray";
+import type { RestItemsOf } from "./RestItemsOf";
 import type { Suffixes } from "./Suffixes";
 import type { TupleParts } from "./TupleParts";
 import type { WritableTuple } from "./WritableTuple";
@@ -60,7 +60,7 @@ type DropLiteral<
             DropFixedTuple<TupleParts<T>["optional"], N, Dropped>
           >,
           // An array with dropped items is still just an array.
-          ...CoercedArray<TupleParts<T>["item"]>,
+          ...RestItemsOf<T>,
           // We drop items from the optional part, so we copy the suffix back in
           // as-is.
           ...TupleParts<T>["suffix"],

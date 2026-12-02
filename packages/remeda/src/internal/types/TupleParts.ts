@@ -24,7 +24,7 @@ import type { RemedaTypeError } from "./RemedaTypeError";
  * @example [
  *   ...TupleParts<T>["required"],
  *   ...PartialArray<TupleParts<T>["optional"]>,
- *   ...CoercedArray<TupleParts<T>["item"]>,
+ *   ...RestItemsOf<T>,
  *   ...TupleParts<T>["suffix"],
  * ].
  */
@@ -124,11 +124,8 @@ type TuplePartsRest<T extends readonly unknown[]> = {
    * The type for the rest parameter of the tuple, if any. Unlike the
    * other parts of the tuple, this is a single type and not
    * represented as an array/tuple. When a tuple doesn't have a rest
-   * element, this will be `never`. To convert this to a matching array
-   * type that could be spread into a new type use the `CoercedArray`
-   * type which handles the `never` case correctly.
-   *
-   * @example CoercedArray<TupleParts<T>["item"]>
+   * element, this will be `never`. To spread the rest items into a new
+   * type use `RestItemsOf<T>`, which is `[]` when there aren't any.
    */
   item: T extends readonly [] ? never : T[number];
 };

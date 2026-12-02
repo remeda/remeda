@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative, IsNever } from "type-fest";
+import type { IsInteger, IsNegative } from "type-fest";
 import type { Prefixes } from "./Prefixes";
 import type { TupleParts } from "./TupleParts";
 import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
@@ -51,8 +51,17 @@ type DropLastLiteral<
     ? // If the input has a required item we know it needs to be dropped and we
       // can recurse on the rest.
       DropLastLiteral<Rest, N, [...Dropped, unknown]>
-    : IsNever<TupleParts<T>["item"]> extends true
-      ? // When there is no required suffix **and** no rest item our input is a
+    : number extends T["length"]
+      ? // Arrays, with or without a prefix: dropping from the rest items can
+        // also reach into the required and optional items when there are only
+        // a few rest items, so the result is any prefix that's long enough.
+        AtLeast<
+          Prefixes<T>,
+          // The shortest prefix that can remain: the required items without
+          // the `N - Dropped` items still left to drop.
+          DropLastFixedTuple<TupleParts<T>["required"], N, Dropped>
+        >
+      : // When there is no required suffix **and** no rest item our input is a
         // fixed tuple with an optional part (which could be empty).
         DropLastFixedTuple<
           // We need to drop the items from the end so we need to consider all
@@ -64,15 +73,6 @@ type DropLastLiteral<
           >,
           N,
           Dropped
-        >
-      : // Arrays, with or without a prefix: dropping from the rest items can
-        // also reach into the required and optional items when there are only
-        // a few rest items, so the result is any prefix that's long enough.
-        AtLeast<
-          Prefixes<T>,
-          // The shortest prefix that can remain: the required items without
-          // the `N - Dropped` items still left to drop.
-          DropLastFixedTuple<TupleParts<T>["required"], N, Dropped>
         >;
 
 // Drop a literal integer `N` amount of items from the tail of a fixed-tuple.

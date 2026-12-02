@@ -238,6 +238,18 @@ test("array literals are inferred as tuples", () => {
   ).toEqualTypeOf<[] | [number] | [number, string]>();
 });
 
+test("compiles inside a generic wrapper", () => {
+  const trimEnd = <T>(
+    data: readonly [T, ...T[]],
+    predicate: (item: T) => boolean,
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the item is still a type parameter the result has to resolve to an array of it. The call inside the wrapper is what's under test.
+  ): T[] => dropLastWhile(data, predicate);
+
+  expectTypeOf(trimEnd([1, 2, 3], (item) => item > 2)).toEqualTypeOf<
+    number[]
+  >();
+});
+
 describe("known issues!", () => {
   test("the callback can't read a property only some inline objects have", () => {
     // An inline array is inferred as a tuple, which skips the normalization

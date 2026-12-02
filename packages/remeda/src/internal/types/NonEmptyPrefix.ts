@@ -1,6 +1,5 @@
-import type { IsNever } from "type-fest";
-import type { CoercedArray } from "./CoercedArray";
 import type { PartialArray } from "./PartialArray";
+import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
 /**
@@ -46,11 +45,11 @@ export type NonEmptyPrefix<T extends readonly unknown[]> =
   T extends unknown
     ? | HeadPrefixes<
           [...TupleParts<T>["required"], ...TupleParts<T>["optional"]],
-          TupleParts<T>["item"]
+          RestItemsOf<T>
         >
       | SuffixPrefixes<
           TupleParts<T>["required"],
-          TupleParts<T>["item"],
+          RestItemsOf<T>,
           TupleParts<T>["suffix"]
         >
     : never;
@@ -58,18 +57,21 @@ export type NonEmptyPrefix<T extends readonly unknown[]> =
 // For most tuple shapes (see the suffix cases below) the reconstructed type is
 // dependent on the presence of a prefix (either required and/or optional) and
 // the rest item.
-type HeadPrefixes<Prefix, Item> = Prefix extends readonly []
-  ? IsNever<Item> extends true
+type HeadPrefixes<
+  Prefix,
+  RestItems extends readonly unknown[],
+> = Prefix extends readonly []
+  ? RestItems extends readonly []
     ? // Only empty tuple types have neither a prefix nor a rest item, they also
       // don't have any prefixes!
       never
     : // Without a prefix part the prefix is just a simple non-empty array
       // shape.
-      [Item, ...Item[]]
+      [RestItems[number], ...RestItems]
   : // When we have a non-trivial prefix then it has a first item, and all
-    // remaining items are optional by definition. We add the rest item if it
-    // exists.
-    [...PartialTail<Prefix>, ...CoercedArray<Item>];
+    // remaining items are optional by definition. We add the rest items if
+    // they exist.
+    [...PartialTail<Prefix>, ...RestItems];
 
 // Non-trivial suffixes only show up in two tuple shapes: fixed-suffix arrays
 // and fixed-elements arrays (see the definitions in the `TupleParts` docs).
@@ -81,22 +83,22 @@ type HeadPrefixes<Prefix, Item> = Prefix extends readonly []
 // are both `never` and spreading them collapses the whole member to `never`.
 type SuffixPrefixes<
   Required extends readonly unknown[],
-  Item,
+  RestItems extends readonly unknown[],
   Suffix,
 > = Required extends readonly []
   ? // Without a required prefix the general formula below would yield
-    // `[...Item[], ...Suffix]`. TypeScript doesn't consider a tuple with a
+    // `[...RestItems, ...Suffix]`. TypeScript doesn't consider a tuple with a
     // leading rest element assignable to `[T, ...T[]]` (`NonEmptyArray`), even
     // though its minimum length is 1, so `data` could no longer be passed to
     // anything typed as non-empty. To keep every member structurally non-empty
     // we hoist the rest item's first iteration into a required slot...
-    | [Item, ...Item[], ...Prefixes<Suffix>]
+    | [RestItems[number], ...RestItems, ...Prefixes<Suffix>]
     // ...and enumerate the zero-iteration case separately, where the suffix is
     // the whole tuple and can be partialized like a prefix.
     | PartialTail<Suffix>
   : // With a required prefix the first element is already required, so the
     // rest item can stay a plain rest element.
-    [...Required, ...CoercedArray<Item>, ...Prefixes<Suffix>];
+    [...Required, ...RestItems, ...Prefixes<Suffix>];
 
 /**
  * Reconstructs a fixed tuple so that its first item is required and all the

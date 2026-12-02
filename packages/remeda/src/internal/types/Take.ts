@@ -1,6 +1,6 @@
 import type { IsInteger, IsNegative } from "type-fest";
-import type { CoercedArray } from "./CoercedArray";
 import type { Prefixes } from "./Prefixes";
+import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
 /**
@@ -20,8 +20,7 @@ export type Take<T extends readonly unknown[], N extends number> =
           ? TakeFromParts<
               TupleParts<T>["required"],
               TupleParts<T>["optional"],
-              TupleParts<T>["item"],
-              TupleParts<T>["suffix"],
+              [...RestItemsOf<T>, ...TupleParts<T>["suffix"]],
               N
             >
           : Prefixes<T>
@@ -31,15 +30,14 @@ export type Take<T extends readonly unknown[], N extends number> =
 type TakeFromParts<
   Required,
   Optional,
-  Item,
-  Suffix extends readonly unknown[],
+  RestAndSuffix extends readonly unknown[],
   N,
   Taken extends readonly unknown[] = [],
 > = Taken["length"] extends N
   ? Taken
   : Required extends readonly [infer Head, ...infer Rest]
-    ? TakeFromParts<Rest, Optional, Item, Suffix, N, [...Taken, Head]>
+    ? TakeFromParts<Rest, Optional, RestAndSuffix, N, [...Taken, Head]>
     : Optional extends readonly [infer Head, ...infer Rest]
       ? // The input might end before this item.
-        Taken | TakeFromParts<[], Rest, Item, Suffix, N, [...Taken, Head]>
-      : [...Taken, ...Prefixes<[...CoercedArray<Item>, ...Suffix]>];
+        Taken | TakeFromParts<[], Rest, RestAndSuffix, N, [...Taken, Head]>
+      : [...Taken, ...Prefixes<RestAndSuffix>];

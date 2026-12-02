@@ -42,6 +42,17 @@ test("non-empty array", () => {
   >();
 });
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- An unresolved type parameter is what's under test, so nothing infers it.
+test("non-empty array of a type parameter", <T>() => {
+  expectTypeOf(prefixes($typed<[T, ...T[]]>())).toEqualTypeOf<T[]>();
+});
+
+test("fixed-prefix array with a readonly version of the rest item", () => {
+  expectTypeOf(
+    prefixes($typed<[{ readonly a: number }, ...{ a: number }[]]>()),
+  ).toEqualTypeOf<[] | [{ readonly a: number }, ...{ a: number }[]]>();
+});
+
 test("optional-prefix array", () => {
   expectTypeOf(prefixes($typed<[number?, ...boolean[]]>())).toEqualTypeOf<
     [] | [number, ...boolean[]]

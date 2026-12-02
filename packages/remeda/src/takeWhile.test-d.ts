@@ -461,6 +461,18 @@ describe("callback data param", () => {
   });
 });
 
+test("compiles inside a generic wrapper", () => {
+  const leading = <T>(
+    data: readonly [T, ...T[]],
+    predicate: (item: T) => boolean,
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the item is still a type parameter the result has to resolve to an array of it. The call inside the wrapper is what's under test.
+  ): T[] => takeWhile(data, predicate);
+
+  expectTypeOf(leading([1, 2, 3], (item) => item < 2)).toEqualTypeOf<
+    number[]
+  >();
+});
+
 test("array literals are inferred as tuples", () => {
   expectTypeOf(takeWhile([1, 2], isNumber)).toEqualTypeOf<[number, number]>();
 });

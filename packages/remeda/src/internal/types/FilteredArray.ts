@@ -1,5 +1,5 @@
+import type { IsNever } from "type-fest";
 import type { Assignability } from "./Assignability";
-import type { CoercedArray } from "./CoercedArray";
 import type { Narrowed } from "./Narrowed";
 import type { PartialArray } from "./PartialArray";
 import type { TupleParts } from "./TupleParts";
@@ -71,3 +71,5 @@ type RefinedItem<Item, Condition, IsNegated> = IsNegated extends true
     // wider than the `Item` type, generating a type that can still be
     // assignable to both types.
     Narrowed<Item, Condition>;
+
+type CoercedArray<T> = IsNever<T> extends true ? [] : T[];

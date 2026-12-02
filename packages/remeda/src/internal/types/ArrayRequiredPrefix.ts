@@ -1,8 +1,8 @@
-import type { GreaterThan, IsEqual, IsLiteral, IsNever } from "type-fest";
+import type { GreaterThan, IsEqual, IsLiteral } from "type-fest";
 import type { ClampedIntegerSubtract } from "./ClampedIntegerSubtract";
-import type { CoercedArray } from "./CoercedArray";
 import type { NTuple } from "./NTuple";
 import type { RemedaTypeError } from "./RemedaTypeError";
+import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
 export type ArrayRequiredPrefix<T extends readonly unknown[], N> =
@@ -23,15 +23,14 @@ export type ArrayRequiredPrefix<T extends readonly unknown[], N> =
                 Remainder,
                 TupleParts<T>["optional"]["length"]
               > extends true
-            ? // ...but there is no rest element we can use.
-              IsNever<TupleParts<T>["item"]> extends true
-              ? RemedaTypeError<
+            ? // ...so we need a rest element.
+              number extends T["length"]
+              ? ExpandedRequiredPrefix<T, Remainder>
+              : RemedaTypeError<
                   "ArrayRequiredPrefix",
                   "The input tuple cannot satisfy the minimum",
                   { type: never; metadata: [T, N] }
                 >
-              : // When there *is* a rest element we can use
-                ExpandedRequiredPrefix<T, Remainder>
             : // Or the optional part has enough items
               ExpandedRequiredPrefix<T, Remainder>
         : RemedaTypeError<
@@ -76,7 +75,7 @@ type ExpandedRequiredPrefix<
 
     // We then get back to copying the input tuple to the output,
     // we add the rest element itself, and the required suffix.
-    ...CoercedArray<TupleParts<T>["item"]>,
+    ...RestItemsOf<T>,
     ...TupleParts<T>["suffix"],
   ]
 >;

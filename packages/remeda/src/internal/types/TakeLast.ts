@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative, IsNever } from "type-fest";
+import type { IsInteger, IsNegative } from "type-fest";
 import type { Suffixes } from "./Suffixes";
 import type { TupleParts } from "./TupleParts";
 import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
@@ -43,8 +43,11 @@ type TakeLastLiteral<
     ? // If the input has a required item we know it needs to be taken and we
       // can recurse on the rest.
       TakeLastLiteral<Rest, N, [Last, ...Taken]>
-    : IsNever<TupleParts<T>["item"]> extends true
-      ? // When there is no required suffix **and** no rest item our input is a
+    : number extends T["length"]
+      ? // Arrays, with or without a prefix: the number of rest items isn't
+        // known, so the result is any suffix of what's left.
+        [...Suffixes<T>, ...Taken]
+      : // When there is no required suffix **and** no rest item our input is a
         // fixed tuple with an optional part (which could be empty).
         TakeLastFixedTuple<
           // We need to take the items from the end so we need to consider all
@@ -56,10 +59,7 @@ type TakeLastLiteral<
           >,
           N,
           Taken
-        >
-      : // Arrays, with or without a prefix: the number of rest items isn't
-        // known, so the result is any suffix of what's left.
-        [...Suffixes<T>, ...Taken];
+        >;
 
 // Take a literal integer `N` amount of items from the tail of a fixed-tuple.
 type TakeLastFixedTuple<

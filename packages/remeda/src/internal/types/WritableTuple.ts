@@ -1,5 +1,5 @@
-import type { CoercedArray } from "./CoercedArray";
 import type { PartialArray } from "./PartialArray";
+import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
 // TODO: Migrate all usages of type-fest's `Writable` to this one!
@@ -14,7 +14,7 @@ export type WritableTuple<T extends readonly unknown[]> =
       [
         ...TupleParts<T>["required"],
         ...PartialArray<TupleParts<T>["optional"]>,
-        ...CoercedArray<TupleParts<T>["item"]>,
+        ...RestItemsOf<T>,
         ...TupleParts<T>["suffix"],
       ]
     : never;
