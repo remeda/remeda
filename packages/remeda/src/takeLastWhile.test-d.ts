@@ -457,3 +457,24 @@ test("guard on an optional item", () => {
     takeLastWhile($typed<[number | string, number?]>(), isNumber),
   ).toEqualTypeOf<[] | [number] | [number, number]>();
 });
+
+test("guard that might stop inside the rest items or go past them", () => {
+  expectTypeOf(
+    takeLastWhile(
+      $typed<[boolean, ...(number | string)[], number | string]>(),
+      isNot(isString),
+    ),
+  ).toEqualTypeOf<number[] | [boolean, ...number[], number]>();
+});
+
+test("guard that always goes past the rest items once it reaches them", () => {
+  expectTypeOf(
+    takeLastWhile($typed<[string, ...string[], number | string]>(), isString),
+  ).toEqualTypeOf<[] | [string, ...string[], string]>();
+});
+
+test("guard that always matches the fixed item before the rest items", () => {
+  expectTypeOf(
+    takeLastWhile($typed<[number | string, string, ...string[]]>(), isString),
+  ).toEqualTypeOf<[string, ...string[]] | [string, string, ...string[]]>();
+});

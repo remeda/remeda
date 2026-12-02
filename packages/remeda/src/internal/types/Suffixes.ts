@@ -26,9 +26,9 @@ export type Suffixes<T extends readonly unknown[]> =
 // Each step adds the suffix starting at the first remaining item.
 type SuffixesFromParts<
   Required extends readonly unknown[],
-  Optional extends readonly unknown[],
-  Item,
-  Suffix extends readonly unknown[],
+  Optional extends readonly unknown[] = [],
+  Item = never,
+  Suffix extends readonly unknown[] = [],
 > = Required extends readonly [unknown, ...infer Rest extends unknown[]]
   ? NormalizedUnion<
       // We build the suffixes from the end backwards, so we first peel every
@@ -54,19 +54,14 @@ type SuffixesFromParts<
         // therefore also no suffix (because those only come after a rest item),
         // so the input must be the empty tuple whose only suffix is itself.
         []
-      : NormalizedUnion<
-          // Our input is an array with a (possibly empty) suffix, so we first
-          // compute all suffixes of that suffix (which is a fixed tuple). When
-          // there are no rest items, the suffix starting at them is the one
-          // starting at the first item of `Suffix`, so `FixedSuffixes` only
-          // adds the shorter ones, which start inside `Suffix`.
-          FixedSuffixes<Suffix>,
+      : // Our input is an array with a (possibly empty) suffix.
+        NormalizedUnion<
           // All suffixes that contain the rest element also contain the full
-          // `Suffix`.
-          [...Item[], ...Suffix]
+          // `Suffix`. As the base it also drops the suffixes below that it
+          // covers: `Suffix` itself, which is this suffix without any rest
+          // items (and so `[]` when `Suffix` is empty).
+          [...Item[], ...Suffix],
+          // All suffixes that start inside `Suffix` don't contain any of the
+          // rest items, so they're the suffixes of that suffix.
+          SuffixesFromParts<Suffix>
         >;
-
-// The suffixes of a fixed tuple, without the tuple itself.
-type FixedSuffixes<T> = T extends readonly [unknown, ...infer Rest]
-  ? Rest | FixedSuffixes<Rest>
-  : never;

@@ -60,18 +60,32 @@ test("fixed-suffix array", () => {
   >();
 });
 
+test("fixed-suffix array with several suffix items", () => {
+  expectTypeOf(
+    prefixes($typed<[...number[], string, boolean]>()),
+  ).toEqualTypeOf<
+    number[] | [...number[], string] | [...number[], string, boolean]
+  >();
+});
+
 test("fixed-suffix array with a suffix item that is also a rest item", () => {
   expectTypeOf(prefixes($typed<[...number[], 1]>())).toEqualTypeOf<number[]>();
 });
 
+test("non-empty array with a fixed suffix", () => {
+  expectTypeOf(prefixes($typed<[number, ...number[], string]>())).toEqualTypeOf<
+    number[] | [number, ...number[], string]
+  >();
+});
+
 test("fixed-elements array", () => {
   expectTypeOf(
-    prefixes($typed<[string, ...number[], boolean, 1]>()),
+    prefixes($typed<[string, ...number[], boolean, Date]>()),
   ).toEqualTypeOf<
     | []
     | [string, ...number[]]
     | [string, ...number[], boolean]
-    | [string, ...number[], boolean, 1]
+    | [string, ...number[], boolean, Date]
   >();
 });
 

@@ -476,3 +476,42 @@ test("guard on an optional item", () => {
     takeWhile($typed<[number, (number | string)?]>(), isNumber),
   ).toEqualTypeOf<[number] | [number, number]>();
 });
+
+test("guard that might stop inside the rest items or go past them", () => {
+  expectTypeOf(
+    takeWhile(
+      $typed<[number | string, ...(number | string)[], boolean]>(),
+      isNot(isString),
+    ),
+  ).toEqualTypeOf<number[] | [number, ...number[], boolean]>();
+});
+
+test("guard that always goes past the rest items once it reaches them", () => {
+  expectTypeOf(
+    takeWhile($typed<[number | string, ...string[], string]>(), isString),
+  ).toEqualTypeOf<[] | [string, ...string[], string]>();
+});
+
+test("guard that always matches the fixed item after the rest items", () => {
+  expectTypeOf(
+    takeWhile($typed<[...string[], string, number | string]>(), isString),
+  ).toEqualTypeOf<[...string[], string] | [...string[], string, string]>();
+});
+
+test("guard on an optional item followed by rest items", () => {
+  expectTypeOf(
+    takeWhile($typed<[number?, ...(number | string)[]]>(), isNumber),
+  ).toEqualTypeOf<number[]>();
+});
+
+test("guard on required and optional items followed by rest items", () => {
+  expectTypeOf(
+    takeWhile($typed<[number, number?, ...(number | string)[]]>(), isNumber),
+  ).toEqualTypeOf<[number, ...number[]]>();
+});
+
+test("guard that always matches the optional and rest items", () => {
+  expectTypeOf(
+    takeWhile($typed<[number | string, number?, ...number[]]>(), isNumber),
+  ).toEqualTypeOf<number[]>();
+});
