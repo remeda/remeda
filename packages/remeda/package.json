@@ -86,7 +86,7 @@
     "publint": "^0.3.25",
     "semantic-release": "^25.0.9",
     "tsdown": "^0.23.7",
-    "type-fest": "6.0.3",
+    "type-fest": "5.8.0",
     "typescript": "^6.0.2",
     "typescript-eslint": "^8.74.0",
     "vite-tsconfig-paths": "^6.1.1",
