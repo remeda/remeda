@@ -8,6 +8,10 @@ declare function numbersTupleInferringArray<
   T extends TupleInferringArray<number>,
 >(data: T): T;
 
+declare function unionItemsTupleInferringArray<
+  T extends TupleInferringArray<number | string>,
+>(data: T): T;
+
 test("array literal", () => {
   expectTypeOf(tupleInferringArray([1, "a"])).toEqualTypeOf<[number, string]>();
 });
@@ -20,6 +24,12 @@ test("array literal of differently-shaped objects", () => {
   expectTypeOf(tupleInferringArray([{ a: 1 }, { a: 2, b: "x" }])).toEqualTypeOf<
     [{ a: number }, { a: number; b: string }]
   >();
+});
+
+test("union of array literals", () => {
+  expectTypeOf(
+    tupleInferringArray($typed<boolean>() ? [1] : ["a", 2]),
+  ).toEqualTypeOf<[number] | [string, number]>();
 });
 
 test("array", () => {
@@ -37,6 +47,12 @@ test("readonly tuple", () => {
 test("item type", () => {
   expectTypeOf(numbersTupleInferringArray([1, 2])).toEqualTypeOf<
     [number, number]
+  >();
+});
+
+test("union item type", () => {
+  expectTypeOf(unionItemsTupleInferringArray([1, "a"])).toEqualTypeOf<
+    [number, string]
   >();
 });
 
