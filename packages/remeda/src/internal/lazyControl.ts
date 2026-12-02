@@ -1,4 +1,5 @@
-import type { Tagged, Writable } from "type-fest";
+import type { Tagged } from "type-fest";
+import type { SimplifiedWritable } from "./types/SimplifiedWritable";
 
 /**
  * Skip the current item: nothing reaches the next step.
@@ -48,7 +49,7 @@ export const createLazySlot = (): LazySlot => ({
 export function manyLazyValues<T>(
   values: readonly T[],
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- The slot exists to carry the payload back to the pipe; this is one of the two helpers that write it.
-  slot: Writable<LazySlot>,
+  slot: SimplifiedWritable<LazySlot>,
 ): LazyMany<T> {
   slot.values = values;
   // @ts-expect-error [ts2322] -- The tag exists only at compile time; at runtime the control is the bare symbol, and its payload is the `values` just written to the slot.

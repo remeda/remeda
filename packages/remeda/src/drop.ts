@@ -1,4 +1,5 @@
-import type { IsInteger, IsNegative, Writable } from "type-fest";
+import type { IsInteger, IsNegative } from "type-fest";
+import type { SimplifiedWritable } from "./internal/types/SimplifiedWritable";
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
@@ -12,7 +13,7 @@ type Drop<T extends IterableContainer, N extends number> =
   IsNegative<N> extends true
     ? // Negative numbers result in nothing being dropped, we return a shallow
       // clone of the array.
-      Writable<T>
+      SimplifiedWritable<T>
     : IsInteger<N> extends true
       ? ClampedIntegerSubtract<
           N,
