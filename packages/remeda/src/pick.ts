@@ -1,4 +1,5 @@
-import type { EmptyObject, IsNever, KeysOfUnion, Writable } from "type-fest";
+import type { EmptyObject, IsNever, KeysOfUnion } from "type-fest";
+import type { SimplifiedWritable } from "./internal/types/SimplifiedWritable";
 import { purry2 } from "./internal/purryByArity";
 import type { IsBounded } from "./internal/types/IsBounded";
 import type { IsBoundedRecord } from "./internal/types/IsBoundedRecord";
@@ -18,9 +19,9 @@ type PickFromArray<T, Keys extends readonly KeysOfUnion<T>[]> =
         IsNever<Extract<Keys[number], keyof T>> extends true
         ? EmptyObject
         : // Remove `readonly` modifiers from picked props since we return a
-          // new, mutable, object. We don't wrap the result with `Simplify` to
-          // flatten it because `Writable` does the same thing implicitly.
-          Writable<
+          // new, mutable, object. `SimplifiedWritable` also flattens the
+          // result, so it doesn't need a separate `Simplify`.
+          SimplifiedWritable<
             IsBoundedRecord<T> extends true
               ? PickBoundedFromArray<T, Keys>
               : PickUnbounded<T, Extract<Keys[number], keyof T>>
