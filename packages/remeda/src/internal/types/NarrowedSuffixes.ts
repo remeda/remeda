@@ -122,7 +122,7 @@ type ArrayNarrowedSuffixes<Item, Condition, Before> = Assignability<
     full: FixedTupleNarrowedSuffixes<
       Before,
       Condition
-    > extends infer BeforeOutputs extends unknown[]
+    > extends infer BeforeOutputs extends readonly unknown[]
       ? [] extends BeforeOutputs
         ? // When `[]` is one of the outputs of the fixed items, the output can
           // also be just rest items, and that `Item[]` already covers every

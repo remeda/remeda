@@ -20,7 +20,7 @@ type SplitPrefix<T extends readonly unknown[]> =
   FixedTupleSplits<TupleParts<T>["required"]> extends infer Req
     ? Req extends {
         left: infer Left;
-        right: infer Right extends unknown[];
+        right: infer Right extends readonly unknown[];
       }
       ? {
           // For required part we take whatever the left split is, and we
@@ -45,8 +45,8 @@ type SplitOptional<T extends readonly unknown[]> =
   // the splits.
   FixedTupleSplits<TupleParts<T>["optional"]> extends infer Optional
     ? Optional extends {
-        left: infer Left extends unknown[];
-        right: infer Right extends unknown[];
+        left: infer Left extends readonly unknown[];
+        right: infer Right extends readonly unknown[];
       }
       ? {
           // For optional part we need to add the required prefix to each left
@@ -85,7 +85,7 @@ type SplitSuffix<T extends readonly unknown[]> =
   // the splits.
   FixedTupleSplits<TupleParts<T>["suffix"]> extends infer Suffix
     ? Suffix extends {
-        left: infer Left extends unknown[];
+        left: infer Left extends readonly unknown[];
         right: infer Right;
       }
       ? {
@@ -107,7 +107,7 @@ type SplitSuffix<T extends readonly unknown[]> =
         >
     : never;
 
-type FixedTupleSplits<L, R extends unknown[] = []> =
+type FixedTupleSplits<L, R extends readonly unknown[] = []> =
   | (L extends readonly [...infer Head, infer Tail]
       ? FixedTupleSplits<Head, [Tail, ...R]>
       : never)

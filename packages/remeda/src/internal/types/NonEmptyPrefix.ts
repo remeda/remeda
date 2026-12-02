@@ -80,7 +80,7 @@ type HeadPrefixes<Prefix, Item> = Prefix extends readonly []
 // other tuple shape `Suffix` is `[]`, so `Prefixes<[]>` and `PartialTail<[]>`
 // are both `never` and spreading them collapses the whole member to `never`.
 type SuffixPrefixes<
-  Required extends unknown[],
+  Required extends readonly unknown[],
   Item,
   Suffix,
 > = Required extends readonly []

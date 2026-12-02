@@ -32,9 +32,9 @@ type TakeFromParts<
   Required,
   Optional,
   Item,
-  Suffix extends unknown[],
+  Suffix extends readonly unknown[],
   N,
-  Taken extends unknown[] = [],
+  Taken extends readonly unknown[] = [],
 > = Taken["length"] extends N
   ? Taken
   : Required extends readonly [infer Head, ...infer Rest]

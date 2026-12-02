@@ -30,7 +30,7 @@ import type { RemedaTypeError } from "./RemedaTypeError";
  */
 export type TupleParts<
   T extends readonly unknown[],
-  Prefix extends unknown[] = [],
+  Prefix extends readonly unknown[] = [],
 > = T extends readonly [infer Head, ...infer Tail]
   ? // The first step to building the tuple parts is to remove the extract (and
     // remove) the required prefix from the tuple.
@@ -53,7 +53,7 @@ export type TupleParts<
 // This is an internal type and assumes that the tuple has no required prefix!
 type TuplePartsWithoutRequired<
   T extends readonly unknown[],
-  Suffix extends unknown[] = [],
+  Suffix extends readonly unknown[] = [],
 > = T extends readonly [...infer Head, infer Tail]
   ? // Our tuple has no required prefix, now we extract (and remove) the
     // required suffix from the tuple.
@@ -78,7 +78,7 @@ type TuplePartsWithoutRequired<
 // (neither prefix nor suffix).
 type TuplePartsWithoutFixed<
   T extends readonly unknown[],
-  Optional extends unknown[] = [],
+  Optional extends readonly unknown[] = [],
 > =
   // Don't infer the head yet: for arrays of TypeScript's internal `missing`
   // type, TypeScript strips `missing` from an inferred optional element but

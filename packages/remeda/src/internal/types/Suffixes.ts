@@ -29,7 +29,10 @@ type SuffixesFromParts<
   Optional extends readonly unknown[] = [],
   Item = never,
   Suffix extends readonly unknown[] = [],
-> = Required extends readonly [unknown, ...infer Rest extends unknown[]]
+> = Required extends readonly [
+  unknown,
+  ...infer Rest extends readonly unknown[],
+]
   ? NormalizedUnion<
       // We build the suffixes from the end backwards, so we first peel every
       // required item recursively.
@@ -37,7 +40,10 @@ type SuffixesFromParts<
       // We recreate `T` here, `T` is always a suffix of `T`.
       [...Required, ...PartialArray<Optional>, ...CoercedArray<Item>, ...Suffix]
     >
-  : Optional extends readonly [infer Head, ...infer Rest extends unknown[]]
+  : Optional extends readonly [
+        infer Head,
+        ...infer Rest extends readonly unknown[],
+      ]
     ? NormalizedUnion<
         // After consuming all the required prefix we move on to the optional
         // one.
