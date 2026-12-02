@@ -23,10 +23,14 @@ updates:
       - dependency-name: "@vitest/coverage-v8"
         versions: [">=5.1.0"]
       # TODO [>2]: type-fest 6 requires TypeScript 6, and the build inlines its
-      # types into our declaration files, which support TypeScript 5.1. Remove
-      # once the minimum supported TypeScript version is 6.
+      # types into our declaration files, which support TypeScript 5.1. From
+      # 5.9, its `IsLiteral` also stops counting string literals mixed with
+      # non-literals (e.g., `"a" | undefined`) as literal, which makes
+      # `isIncludedIn` narrow its negated branch unsoundly for such data.
+      # Remove once the minimum supported TypeScript version is 6 and
+      # `isIncludedIn` no longer depends on that.
       - dependency-name: type-fest
-        versions: [">=6.0.0"]
+        versions: [">=5.9.0"]
 
   - package-ecosystem: github-actions
     directory: /
