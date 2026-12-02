@@ -115,6 +115,14 @@ describe("enforces strong typing on the grouping prop", () => {
   test("allows grouping on possibly undefined props", () => {
     groupByProp([] as { a: string | undefined }[], "a");
   });
+
+  test("index signature props are not groupable when their values aren't", () => {
+    groupByProp(
+      [] as { [key: string]: Date | string; a: "cat" }[],
+      // @ts-expect-error [ts2345] -- The index signature's values can be dates
+      "b",
+    );
+  });
 });
 
 test("group by prop that doesn't exist on all items", () => {
