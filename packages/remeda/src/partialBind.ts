@@ -1,17 +1,15 @@
+import type { Prefixes } from "./internal/types/Prefixes";
 import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
 import type { StrictFunction } from "./internal/types/StrictFunction";
-import type { TupleSplits } from "./internal/types/TupleSplits";
 
 type PartialBindError<
   Message extends string,
   Metadata = never,
 > = RemedaTypeError<"partialBind", Message, { metadata: Metadata }>;
 
-type TuplePrefix<T extends readonly unknown[]> = TupleSplits<T>["left"];
-
 type RemovePrefix<
   T extends readonly unknown[],
-  Prefix extends TuplePrefix<T>,
+  Prefix extends readonly unknown[],
 > = Prefix extends readonly []
   ? T
   : T extends readonly [infer THead, ...infer TRest]
@@ -57,7 +55,7 @@ type RemovePrefix<
  */
 export function partialBind<
   F extends StrictFunction,
-  PrefixArgs extends TuplePrefix<Parameters<F>>,
+  PrefixArgs extends Prefixes<Parameters<F>>,
   RemovedPrefix extends RemovePrefix<Parameters<F>, PrefixArgs>,
 >(
   func: F,

@@ -1,17 +1,15 @@
 import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
 import type { StrictFunction } from "./internal/types/StrictFunction";
-import type { TupleSplits } from "./internal/types/TupleSplits";
+import type { Suffixes } from "./internal/types/Suffixes";
 
 type PartialLastBindError<
   Message extends string,
   Metadata = never,
 > = RemedaTypeError<"partialLastBind", Message, { metadata: Metadata }>;
 
-type TupleSuffix<T extends readonly unknown[]> = TupleSplits<T>["right"];
-
 type RemoveSuffix<
   T extends readonly unknown[],
-  Suffix extends TupleSuffix<T>,
+  Suffix extends readonly unknown[],
 > = Suffix extends readonly []
   ? T
   : T extends readonly [...infer TRest, infer TLast]
@@ -66,7 +64,7 @@ type RemoveSuffix<
  */
 export function partialLastBind<
   F extends StrictFunction,
-  SuffixArgs extends TupleSuffix<Parameters<F>>,
+  SuffixArgs extends Suffixes<Parameters<F>>,
   RemovedSuffix extends RemoveSuffix<Parameters<F>, SuffixArgs>,
 >(
   func: F,
