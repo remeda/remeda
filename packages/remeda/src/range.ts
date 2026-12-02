@@ -82,10 +82,14 @@ function rangeImplementation(
   const end =
     typeof endOrOptions === "object" ? endOrOptions.end : endOrOptions;
   const length = ceilingWithSnap((end - start) / step);
+  if (length <= 0 || Number.isNaN(length)) {
+    return [];
+  }
 
-  const result: number[] = [];
+  // eslint-disable-next-line unicorn/no-new-array -- Validate length via RangeError (matching times.ts) instead of pushing until memory exhaustion.
+  const result = new Array<number>(length);
   for (let index = 0; index < length; index++) {
-    result.push(index === 0 ? start : start + index * step);
+    result[index] = index === 0 ? start : start + index * step;
   }
 
   return result;
@@ -99,8 +103,8 @@ function rangeImplementation(
 // need an error margin where ceiling would ignore very small floating point
 // artifacts so that it effectively "rounds" down instead of up.
 function ceilingWithSnap(raw: number): number {
-  if (raw === 0) {
-    return 0;
+  if (raw === 0 || !Number.isFinite(raw)) {
+    return raw;
   }
 
   const rounded = Math.round(raw);
