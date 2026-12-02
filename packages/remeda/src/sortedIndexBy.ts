@@ -6,10 +6,10 @@
 import { binarySearchCutoffIndex } from "./internal/binarySearchCutoffIndex";
 import { purry3 } from "./internal/purryByArity";
 
-type ValueFunction<T = unknown> = (
-  item: T,
+type ValueFunction<T extends readonly unknown[] = readonly unknown[]> = (
+  item: T[number],
   index: number | undefined,
-  data: readonly T[],
+  data: T,
 ) => {};
 
 /**
@@ -45,10 +45,19 @@ type ValueFunction<T = unknown> = (
  * @dataFirst
  * @category Array
  */
+export function sortedIndexBy<T extends readonly unknown[]>(
+  // We first try to infer T from the data alone, to support unions of arrays.
+  data: T,
+  item: T[number],
+  valueFunction: ValueFunction<T>,
+): number;
+
 export function sortedIndexBy<T>(
+  // Otherwise we allow T to be inferred from both the data and the item, for
+  // items that aren't assignable to the data's items.
   data: readonly T[],
   item: T,
-  valueFunction: ValueFunction<T>,
+  valueFunction: ValueFunction<readonly T[]>,
 ): number;
 
 /**
@@ -83,17 +92,17 @@ export function sortedIndexBy<T>(
  * @dataLast
  * @category Array
  */
-export function sortedIndexBy<T = never>(
+export function sortedIndexBy<T extends readonly unknown[] = never>(
   // We first try to infer T through the callback to allow the type to be pulled
   // from the call site it is used in (like `pipe`).
-  item: NoInfer<T>,
+  item: T[number],
   valueFunction: ValueFunction<NoInfer<T>>,
-): (data: readonly T[]) => number;
+): (data: T) => number;
 
 export function sortedIndexBy<T>(
   // Otherwise we allow T to be inferred directly from the operand.
   item: T,
-  valueFunction: ValueFunction<NoInfer<T>>,
+  valueFunction: ValueFunction<readonly NoInfer<T>[]>,
 ): (data: readonly NoInfer<T>[]) => number;
 
 export function sortedIndexBy(

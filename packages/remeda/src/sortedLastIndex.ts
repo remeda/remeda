@@ -21,7 +21,18 @@ import { purry2 } from "./internal/purryByArity";
  * @category Array
  * @see sortedIndex, sortedIndexBy, sortedIndexWith, sortedLastIndexBy
  */
-export function sortedLastIndex<T>(data: readonly T[], item: T): number;
+export function sortedLastIndex<T extends readonly unknown[]>(
+  // We first try to infer T from the data alone, to support unions of arrays.
+  data: T,
+  item: T[number],
+): number;
+
+export function sortedLastIndex<T>(
+  // Otherwise we allow T to be inferred from both the data and the item, for
+  // items that aren't assignable to the data's items.
+  data: readonly T[],
+  item: T,
+): number;
 
 /**
  * Find the insertion position (index) of an item in an array with items sorted
@@ -42,11 +53,11 @@ export function sortedLastIndex<T>(data: readonly T[], item: T): number;
  * @category Array
  * @see sortedIndex, sortedIndexBy, sortedIndexWith, sortedLastIndexBy
  */
-export function sortedLastIndex<T = never>(
+export function sortedLastIndex<T extends readonly unknown[] = never>(
   // We first try to infer T through the callback to allow the type to be pulled
   // from the call site it is used in (like `pipe`).
-  item: NoInfer<T>,
-): (data: readonly T[]) => number;
+  item: T[number],
+): (data: T) => number;
 
 export function sortedLastIndex<T>(
   // Otherwise we allow T to be inferred directly from the operand.
