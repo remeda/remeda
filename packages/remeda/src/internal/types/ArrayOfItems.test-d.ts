@@ -7,7 +7,20 @@ declare function arrayOfItems<T extends readonly unknown[]>(
 ): ArrayOfItems<T>;
 
 test("empty tuple", () => {
-  expectTypeOf(arrayOfItems($typed<[]>())).toEqualTypeOf<never[]>();
+  expectTypeOf(arrayOfItems($typed<[]>())).toEqualTypeOf<[]>();
+});
+
+test("readonly empty tuple", () => {
+  expectTypeOf(arrayOfItems($typed<readonly []>())).toEqualTypeOf<[]>();
+});
+
+test("array of never", () => {
+  expectTypeOf(arrayOfItems($typed<never[]>())).toEqualTypeOf<[]>();
+});
+
+test("any", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- `any` is the input under test.
+  expectTypeOf(arrayOfItems($typed<any>())).toEqualTypeOf<any[]>();
 });
 
 test("fixed tuple", () => {
@@ -41,5 +54,11 @@ test("union of arrays", () => {
 test("union of tuples", () => {
   expectTypeOf(arrayOfItems($typed<[1, 2] | ["a"]>())).toEqualTypeOf<
     (1 | 2)[] | "a"[]
+  >();
+});
+
+test("union with an empty tuple", () => {
+  expectTypeOf(arrayOfItems($typed<[] | [number]>())).toEqualTypeOf<
+    [] | number[]
   >();
 });
