@@ -21,12 +21,12 @@
     "globals": "^17.14.0",
     "jiti": "^2.7.0",
     "opentype.js": "^2.0.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.1",
     "prettier-plugin-pkg": "^0.22.1",
     "prettier-plugin-sh": "^0.20.2",
     "remeda": "*",
     "sharp": "^0.35.5",
     "typescript": "^6.0.2",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.74.0"
   }
 }
