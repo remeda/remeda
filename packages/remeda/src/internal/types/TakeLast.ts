@@ -34,7 +34,7 @@ export type TakeLast<T extends readonly unknown[], N extends number> =
 // integer!
 type TakeLastLiteral<
   T extends readonly unknown[],
-  N extends number,
+  N,
   Taken extends readonly unknown[] = [],
 > = Taken["length"] extends N
   ? // We've reached the stop condition of the recursion.

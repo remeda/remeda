@@ -41,7 +41,7 @@ export type DropLast<T extends readonly unknown[], N extends number> =
 // integer!
 type DropLastLiteral<
   T extends readonly unknown[],
-  N extends number,
+  N,
   Dropped extends readonly unknown[] = [],
 > = Dropped["length"] extends N
   ? // We've reached the stop condition of the recursion, T holds the input with

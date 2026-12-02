@@ -42,7 +42,7 @@ export type Drop<T extends readonly unknown[], N extends number> =
 // integer!
 type DropLiteral<
   T extends readonly unknown[],
-  N extends number,
+  N,
   Dropped extends readonly unknown[] = [],
 > = Dropped["length"] extends N
   ? // We've reached the stop condition of the recursion, T holds the input with
@@ -85,7 +85,7 @@ type DropFixedTuple<
   Dropped extends readonly unknown[],
   // Instead of just returning the result, also returns all intermediate values
   // of length "at most" `N`.
-  IsAtMost extends boolean = false,
+  IsAtMost = false,
 > = Dropped["length"] extends N
   ? T
   : T extends readonly [unknown, ...infer Rest]

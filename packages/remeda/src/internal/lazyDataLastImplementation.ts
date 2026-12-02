@@ -14,7 +14,7 @@ import type { SimplifiedWritable } from "./types/SimplifiedWritable";
 
 export type LazyUnaryFunction<
   T extends readonly unknown[] = readonly unknown[],
-  P extends readonly unknown[] = never,
+  P = never,
   R = unknown,
 > = UnaryFunction<T, R> & LazyDefinition<T, P>;
 
@@ -24,7 +24,7 @@ export type LazyUnaryFunction<
  */
 export type LazyEvaluatorFactory<
   T extends readonly unknown[],
-  P extends readonly unknown[],
+  P,
 > = LazyEvaluatorFactoryOf<T, readonly [lazyArgument: LazyArgument<P>]>;
 
 /**
@@ -47,16 +47,16 @@ export type LazyEvaluatorFactoryOf<
 // The empty case comes first, as an empty tuple also matches
 // `[(infer Single)?]`. A single argument is stored as is, which spares every
 // data-last call an array.
-export type LazyArgument<P extends readonly unknown[]> = P extends readonly []
+export type LazyArgument<P> = P extends readonly []
   ? undefined
   : P extends readonly [(infer Single)?]
     ? Single
     : P;
 
-type LazyDefinition<
-  T extends readonly unknown[],
-  P extends readonly unknown[],
-> = LazyDefinitionOf<T, LazyArgument<P>>;
+type LazyDefinition<T extends readonly unknown[], P> = LazyDefinitionOf<
+  T,
+  LazyArgument<P>
+>;
 
 type LazyDefinitionOf<T extends readonly unknown[], P> = {
   readonly lazy: LazyEvaluatorFactoryOf<T, readonly [lazyArgument: P]>;

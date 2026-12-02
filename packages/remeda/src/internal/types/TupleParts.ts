@@ -76,10 +76,7 @@ type TuplePartsWithoutRequired<
 
 // This is an internal type and assumes that the tuple has no required parts
 // (neither prefix nor suffix).
-type TuplePartsWithoutFixed<
-  T extends readonly unknown[],
-  Optional extends readonly unknown[] = [],
-> =
+type TuplePartsWithoutFixed<T, Optional extends readonly unknown[] = []> =
   // Don't infer the head yet: for arrays of TypeScript's internal `missing`
   // type, TypeScript strips `missing` from an inferred optional element but
   // not from the array's items, so the array would fail to match. Inferring is

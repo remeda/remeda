@@ -45,7 +45,7 @@ export type LazyTypePredicate<T extends readonly unknown[], S> = (
  * The callback for each enumerable string-keyed entry of an object, the ones
  * `Object.entries` lists.
  */
-export type ObjectCallback<T extends object = object, R = unknown> = (
+export type ObjectCallback<T = object, R = unknown> = (
   value: EnumerableStringKeyedValueOf<T>,
   key: EnumerableStringKeyOf<T>,
   data: T,
@@ -55,7 +55,7 @@ export type ObjectCallback<T extends object = object, R = unknown> = (
  * `ObjectCallback` as a type predicate.
  */
 export type ObjectTypePredicate<
-  T extends object,
+  T,
   S extends EnumerableStringKeyedValueOf<T>,
 > = (
   value: EnumerableStringKeyedValueOf<T>,

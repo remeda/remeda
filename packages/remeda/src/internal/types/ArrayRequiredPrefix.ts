@@ -5,10 +5,7 @@ import type { NTuple } from "./NTuple";
 import type { RemedaTypeError } from "./RemedaTypeError";
 import type { TupleParts } from "./TupleParts";
 
-export type ArrayRequiredPrefix<
-  T extends readonly unknown[],
-  N extends number,
-> =
+export type ArrayRequiredPrefix<T extends readonly unknown[], N> =
   IsLiteral<N> extends true
     ? // Distribute T to support union types
       T extends unknown
@@ -55,7 +52,7 @@ export type ArrayRequiredPrefix<
 
 type ExpandedRequiredPrefix<
   T extends readonly unknown[],
-  Remainder extends number,
+  Remainder,
 > = WithSameReadonly<
   T,
   [

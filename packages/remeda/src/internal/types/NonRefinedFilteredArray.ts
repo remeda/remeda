@@ -9,7 +9,7 @@ import type { WritableTuple } from "./WritableTuple";
  */
 export type NonRefinedFilteredArray<
   T extends readonly unknown[],
-  IsItemIncluded extends boolean,
+  IsItemIncluded,
 > = boolean extends IsItemIncluded
   ? // We don't know which items of the array the predicate would allow in the
     // output so we can only safely say that the result is an array with items
