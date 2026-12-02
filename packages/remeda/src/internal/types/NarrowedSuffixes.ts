@@ -26,8 +26,8 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
           // Every item matches, so the output is the whole input.
           full: WritableTuple<T>;
 
-          // Some items might not match, so we need to go item by item, from
-          // the end, to find where the output could stop.
+          // Some items might not match, so we need to go item by item to find
+          // where the output could stop.
           partial: TuplePartsNarrowedSuffixes<
             TupleParts<T>["required"],
             TupleParts<T>["optional"],
@@ -42,7 +42,7 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
       >
     : never;
 
-// Picks where to start going backwards from, based on how the input ends.
+// Picks which items the output could end with, based on how the input ends.
 type TuplePartsNarrowedSuffixes<
   Required extends readonly unknown[],
   Optional extends readonly unknown[],
@@ -72,46 +72,46 @@ type TuplePartsNarrowedSuffixes<
             Condition
           >
         >
-      : // The input always ends with its suffix, so that's where we start.
-        // Tuples can't have both optional items and a suffix, so only the
-        // required items come before the rest items.
-        FixedTupleNarrowedSuffixes<Suffix, Condition, Required, Item>;
+      : // The input always ends with its suffix. Tuples can't have both
+        // optional items and a suffix, so only the required items come before
+        // the rest items.
+        FixedTupleNarrowedSuffixes<
+          Suffix,
+          Condition,
+          ArrayNarrowedSuffixes<Item, Condition, Required>
+        >;
 
+// We go from the beginning, so that the outputs of the items before each item
+// are known when we get to it. They are accumulated so that the recursion is a
+// tail call, which TypeScript allows to go much deeper, as needed for long
+// tuples.
 type FixedTupleNarrowedSuffixes<
   T,
   Condition,
-  Before = [],
-  Item = never,
-> = T extends readonly [...infer Rest, infer Tail]
-  ? // Going backwards we check if the item matches the condition.
-    Assignability<
-      Tail,
+  // The outputs of whatever comes before the items of `T`.
+  Output extends readonly unknown[] = [],
+> = T extends readonly [infer Head, ...infer Rest]
+  ? FixedTupleNarrowedSuffixes<
+      Rest,
       Condition,
-      {
-        // When it always matches we add it to the output and recurse further.
-        full: [
-          ...FixedTupleNarrowedSuffixes<Rest, Condition, Before, Item>,
-          Tail,
-        ];
+      // We check if the item matches the condition.
+      Assignability<
+        Head,
+        Condition,
+        {
+          // When it always matches it's added to the outputs that precede it.
+          full: [...Output, Head];
 
-        // When it only partially matches we narrow down the item and recurse
-        // further.
-        partial: EmptyOrEndingWith<
-          FixedTupleNarrowedSuffixes<Rest, Condition, Before, Item>,
-          Narrowed<Tail, Condition>
-        >;
+          // When it only partially matches we narrow down the item too.
+          partial: EmptyOrEndingWith<Output, Narrowed<Head, Condition>>;
 
-        // When it never matches everything beyond it would never be part of the
-        // output and we can return.
-        none: [];
-      }
+          // When it never matches everything before it would never be part of
+          // the output.
+          none: [];
+        }
+      >
     >
-  : IsNever<Item> extends true
-    ? // There is nothing to build a suffix from.
-      []
-    : // We've gone through all the fixed items, so we go on into the items
-      // before them.
-      ArrayNarrowedSuffixes<Item, Condition, Before>;
+  : Output;
 
 type ArrayNarrowedSuffixes<Item, Condition, Before> = Assignability<
   Item,

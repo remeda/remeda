@@ -1,5 +1,7 @@
 import { expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
+import type { IntRangeInclusive } from "./IntRangeInclusive";
+import type { NTuple } from "./NTuple";
 import type { Prefixes } from "./Prefixes";
 
 declare function prefixes<T extends readonly unknown[]>(data: T): Prefixes<T>;
@@ -109,5 +111,11 @@ test("readonly tuple", () => {
 test("union of tuples", () => {
   expectTypeOf(prefixes($typed<[1, 2] | [3]>())).toEqualTypeOf<
     [] | [1] | [1, 2] | [3]
+  >();
+});
+
+test("long tuple", () => {
+  expectTypeOf(prefixes($typed<NTuple<string, 100>>()).length).toEqualTypeOf<
+    IntRangeInclusive<0, 100>
   >();
 });

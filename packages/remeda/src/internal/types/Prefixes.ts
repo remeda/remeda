@@ -27,42 +27,46 @@ export type Prefixes<T extends readonly unknown[]> =
       >
     : never;
 
-// Each step adds the prefix ending before the first remaining item.
 type PrefixesFromParts<
-  Required,
-  RestItems extends readonly unknown[] = [],
-  Suffix = [],
-> = Required extends readonly [infer Head, ...infer Rest]
-  ? // We build the prefixes from the end backwards, so we first peel every
-    // fixed item recursively.
-    PrefixesFromParts<
-      Rest,
-      RestItems,
-      Suffix
-    > extends infer RestPrefixes extends unknown[]
-    ? [IsEqual<Head[], RestItems>, RestItems] extends [true, RestPrefixes]
-      ? // So `[] | [Head, ...RestItems]` is `RestItems` spelled out, which
-        // would make the prefixes of non-empty arrays harder to read.
-        // `RestItems` covers every prefix except those ending inside the
-        // suffix.
-        NormalizedUnion<RestItems, [] | [Head, ...RestPrefixes]>
-      : // The empty tuple is always a prefix of `T`, and every other prefix
-        // starts with `Head`.
-        [] | [Head, ...RestPrefixes]
-    : never
-  : RestItems extends readonly []
-    ? // At this point the input doesn't have a fixed prefix, and now we also
-      // know it doesn't have a rest item, and therefore also no suffix
-      // (because those only come after a rest item), so the input must be the
-      // empty tuple whose only prefix is itself.
-      []
-    : // Our input is an array with a (possibly empty) suffix.
-      NormalizedUnion<
-        // Already one of the prefixes below; as the base it also drops those
-        // it covers (e.g., `[...number[], 1]`).
-        RestItems,
-        // Each prefix is a run of the rest items followed by a prefix of
-        // `Suffix`; the empty one covers the prefixes ending inside the rest
-        // items.
-        [...RestItems, ...PrefixesFromParts<Suffix>]
-      >;
+  Fixed extends readonly unknown[],
+  RestItems extends readonly unknown[],
+  Suffix,
+> = RestItems extends readonly []
+  ? // Only arrays with rest items can have a suffix, so the fixed part is all
+    // there is.
+    FixedTuplePrefixes<Fixed>
+  : ArrayPrefixes<Fixed, WithoutTrailing<Fixed, RestItems>, RestItems, Suffix>;
+
+type ArrayPrefixes<
+  Fixed extends readonly unknown[],
+  // `[] | [Item, ...Item[]]` is `Item[]` spelled out, which would make the
+  // prefixes of non-empty arrays harder to read, so the fixed items that the
+  // rest items repeat are folded into them.
+  Trimmed extends readonly unknown[],
+  RestItems extends readonly unknown[],
+  Suffix,
+> = NormalizedUnion<
+  // The prefixes that end inside the rest items. As the base it also drops the
+  // prefixes below that it covers (e.g., `[...number[], 1]`).
+  [...Trimmed, ...RestItems],
+  // The prefixes that end before the rest items.
+  | FixedTuplePrefixes<Trimmed>
+  // The prefixes that end inside the suffix contain everything before it.
+  | [...Fixed, ...RestItems, ...FixedTuplePrefixes<Suffix>]
+>;
+
+// Removes the items at the end of a fixed tuple that are the same as the items
+// of the array `Items`.
+type WithoutTrailing<T, Items> = T extends readonly [...infer Rest, infer Last]
+  ? IsEqual<Last[], Items> extends true
+    ? WithoutTrailing<Rest, Items>
+    : T
+  : [];
+
+// Each step adds the prefix made of all the remaining items.
+type FixedTuplePrefixes<T, Output = []> = T extends readonly [
+  ...infer Rest,
+  unknown,
+]
+  ? FixedTuplePrefixes<Rest, Output | T>
+  : Output;

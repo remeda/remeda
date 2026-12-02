@@ -25,14 +25,25 @@ export type NarrowedPrefixes<T extends readonly unknown[], Condition> =
           // Every item matches, so the output is the whole input.
           full: WritableTuple<T>;
 
-          // Some items might not match, so we need to go item by item, from
-          // the beginning, to find where the output could stop.
+          // Some items might not match, so we need to go item by item to find
+          // where the output could stop.
           partial: FixedTupleNarrowedPrefixes<
             TupleParts<T>["required"],
             Condition,
-            TupleParts<T>["optional"],
-            TupleParts<T>["item"],
-            TupleParts<T>["suffix"]
+            OptionalNarrowedPrefixes<
+              TupleParts<T>["optional"],
+              Condition,
+              IsNever<TupleParts<T>["item"]> extends true
+                ? // There are no more items to add to the output.
+                  []
+                : // Rest items only follow the optional items when all of them
+                  // are present.
+                  ArrayNarrowedPrefixes<
+                    TupleParts<T>["item"],
+                    Condition,
+                    TupleParts<T>["suffix"]
+                  >
+            >
           >;
 
           // No item can match, so the output is always empty.
@@ -41,72 +52,63 @@ export type NarrowedPrefixes<T extends readonly unknown[], Condition> =
       >
     : never;
 
+// We go from the end backwards, so that the outputs of the items after each
+// item are known when we get to it.
 type FixedTupleNarrowedPrefixes<
-  Required,
+  T,
   Condition,
-  Optional = [],
-  Item = never,
-  After = [],
-> = Required extends readonly [infer Head, ...infer Rest]
-  ? // We check if the item matches the condition.
-    Assignability<
-      Head,
+  // The outputs of whatever comes after the items of `T`.
+  Output extends readonly unknown[] = [],
+> = T extends readonly [...infer Rest, infer Last]
+  ? FixedTupleNarrowedPrefixes<
+      Rest,
       Condition,
-      {
-        // When it always matches we add it to the output and recurse further.
-        full: [
-          Head,
-          ...FixedTupleNarrowedPrefixes<Rest, Condition, Optional, Item, After>,
-        ];
+      // We check if the item matches the condition.
+      Assignability<
+        Last,
+        Condition,
+        {
+          // When it always matches it's added to the outputs that follow it.
+          full: [Last, ...Output];
 
-        // When it only partially matches we narrow down the item and recurse
-        // further.
-        partial: EmptyOrStartingWith<
-          Narrowed<Head, Condition>,
-          FixedTupleNarrowedPrefixes<Rest, Condition, Optional, Item, After>
-        >;
+          // When it only partially matches we narrow down the item too.
+          partial: EmptyOrStartingWith<Narrowed<Last, Condition>, Output>;
 
-        // When it never matches everything beyond it would never be part of the
-        // output and we can return.
-        none: [];
-      }
+          // When it never matches everything beyond it would never be part of
+          // the output.
+          none: [];
+        }
+      >
     >
-  : // We've gone through all the required items, so we go on into the
-    // optional items after them.
-    OptionalNarrowedPrefixes<Optional, Condition, Item, After>;
+  : Output;
 
-type OptionalNarrowedPrefixes<Optional, Condition, Item, After> =
-  Optional extends readonly [infer Head, ...infer Rest]
-    ? Assignability<
-        Head,
+type OptionalNarrowedPrefixes<
+  T,
+  Condition,
+  // The outputs of whatever comes after the items of `T`.
+  Output extends readonly unknown[],
+> = T extends readonly [...infer Rest, infer Last]
+  ? OptionalNarrowedPrefixes<
+      Rest,
+      Condition,
+      Assignability<
+        Last,
         Condition,
         {
           // Even when it always matches, an optional item might be missing, so
           // the output could still stop before it.
-          full: EmptyOrStartingWith<
-            Head,
-            OptionalNarrowedPrefixes<Rest, Condition, Item, After>
-          >;
+          full: EmptyOrStartingWith<Last, Output>;
 
-          // When it only partially matches we narrow down the item and recurse
-          // further.
-          partial: EmptyOrStartingWith<
-            Narrowed<Head, Condition>,
-            OptionalNarrowedPrefixes<Rest, Condition, Item, After>
-          >;
+          // When it only partially matches we narrow down the item too.
+          partial: EmptyOrStartingWith<Narrowed<Last, Condition>, Output>;
 
           // When it never matches the output stops before it, whether it's
           // there or not.
           none: [];
         }
       >
-    : IsNever<Item> extends true
-      ? // There is nothing to build a prefix from.
-        []
-      : // Rest items only follow the optional items when all of them are
-        // present, so we've gone through all the fixed items and go on into
-        // the items after them.
-        ArrayNarrowedPrefixes<Item, Condition, After>;
+    >
+  : Output;
 
 type ArrayNarrowedPrefixes<Item, Condition, After> = Assignability<
   Item,

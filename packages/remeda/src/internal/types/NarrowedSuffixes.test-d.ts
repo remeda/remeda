@@ -1,5 +1,7 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
+import type { IntRangeInclusive } from "./IntRangeInclusive";
+import type { NTuple } from "./NTuple";
 import type { NarrowedSuffixes } from "./NarrowedSuffixes";
 
 declare function narrowedSuffixes<T extends readonly unknown[], Condition>(
@@ -158,4 +160,11 @@ describe("some items match", () => {
       narrowedSuffixes($typed<[1, "a"] | ["a", 1]>(), $typed<number>()),
     ).toEqualTypeOf<[] | [1]>();
   });
+});
+
+test("long tuple", () => {
+  expectTypeOf(
+    narrowedSuffixes($typed<NTuple<number | string, 50>>(), $typed<number>())
+      .length,
+  ).toEqualTypeOf<IntRangeInclusive<0, 50>>();
 });

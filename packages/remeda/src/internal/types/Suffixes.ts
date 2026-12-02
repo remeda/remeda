@@ -28,45 +28,50 @@ type SuffixesFromParts<
   Optional extends readonly unknown[] = [],
   RestItems extends readonly unknown[] = [],
   Suffix extends readonly unknown[] = [],
+  Output = never,
 > = Required extends readonly [
   unknown,
   ...infer Rest extends readonly unknown[],
 ]
-  ? NormalizedUnion<
-      // We build the suffixes from the end backwards, so we first peel every
-      // required item recursively.
-      SuffixesFromParts<Rest, Optional, RestItems, Suffix>,
+  ? SuffixesFromParts<
+      Rest,
+      Optional,
+      RestItems,
+      Suffix,
       // We recreate `T` here, `T` is always a suffix of `T`.
-      [...Required, ...PartialArray<Optional>, ...RestItems, ...Suffix]
+      Output | [...Required, ...PartialArray<Optional>, ...RestItems, ...Suffix]
     >
   : Optional extends readonly [
         infer Head,
         ...infer Rest extends readonly unknown[],
       ]
-    ? NormalizedUnion<
-        // After consuming all the required prefix we move on to the optional
-        // one.
-        SuffixesFromParts<[], Rest, RestItems, Suffix>,
+    ? // After consuming all the required prefix we move on to the optional one.
+      SuffixesFromParts<
+        [],
+        Rest,
+        RestItems,
+        Suffix,
         // A suffix can only start at an optional item when that item is
         // present, so it's required in that suffix; when it isn't, the
         // suffix is the empty one. Tuples can't have both optional items
         // and a suffix, so there's no `Suffix` to add after the rest items.
-        [Head, ...PartialArray<Rest>, ...RestItems]
+        Output | [Head, ...PartialArray<Rest>, ...RestItems]
       >
     : RestItems extends readonly []
       ? // At this point the input doesn't have a required prefix or an optional
         // prefix, and now we also know it doesn't have a rest item, and
         // therefore also no suffix (because those only come after a rest item),
-        // so the input must be the empty tuple whose only suffix is itself.
-        []
+        // so the only suffix left to add is the empty one.
+        Output | []
       : // Our input is an array with a (possibly empty) suffix.
         NormalizedUnion<
           // All suffixes that contain the rest element also contain the full
-          // `Suffix`. As the base it also drops the suffixes below that it
-          // covers: `Suffix` itself, which is this suffix without any rest
-          // items (and so `[]` when `Suffix` is empty).
+          // `Suffix`. As the base it also drops the suffixes that it covers:
+          // `Suffix` itself, which is this suffix without any rest items (and
+          // so `[]` when `Suffix` is empty), and those that start before the
+          // rest items when their fixed items are also rest items.
           [...RestItems, ...Suffix],
           // All suffixes that start inside `Suffix` don't contain any of the
           // rest items, so they're the suffixes of that suffix.
-          SuffixesFromParts<Suffix>
+          Output | SuffixesFromParts<Suffix>
         >;
