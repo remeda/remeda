@@ -1,4 +1,5 @@
-import type { ArrayIndices, IsNumericLiteral } from "type-fest";
+import type { IsNumericLiteral } from "type-fest";
+import type { ArrayIndices } from "./ArrayIndices";
 import type { ClampedIntegerSubtract } from "./ClampedIntegerSubtract";
 import type { IntRangeInclusive } from "./IntRangeInclusive";
 import type { IterableContainer } from "./IterableContainer";
