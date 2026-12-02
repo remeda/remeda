@@ -19,6 +19,8 @@ import type { TupleParts } from "./internal/types/TupleParts";
 // and given some more wiggle room because the complexity of the array also
 // plays a role in when typescript fails to recurse.
 // See the type tests for an example.
+//
+// TODO [>2]: Any cap is arbitrary, as compilers and CPUs vary. Consider not enumerating the possible sizes of the last chunk when the input has rest items, so that large sizes are cheap enough to not need a cap.
 type MAX_LITERAL_SIZE = 350;
 
 type Chunk<
