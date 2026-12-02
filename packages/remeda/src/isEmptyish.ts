@@ -1,13 +1,12 @@
 import type {
-  HasRequiredKeys,
   IsAny,
   IsEqual,
   IsNever,
   IsNumericLiteral,
-  OmitIndexSignature,
   Tagged,
   ValueOf,
 } from "type-fest";
+import type { HasRequiredKeys } from "./internal/types/HasRequiredKeys";
 import type { TupleParts } from "./internal/types/TupleParts";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- we use a non-exported unique symbol to prevent users from faking our return type.
@@ -82,7 +81,7 @@ type EmptyishObject<T extends object> = T extends {
       ? // This handles empty objects; by returning T we effectively narrow the
         // "else" branch to `never`.
         T
-      : HasRequiredKeys<OmitIndexSignature<T>> extends true
+      : HasRequiredKeys<T> extends true
         ? // If the object has required keys it can never be empty, we can use
           // that fact to narrow the "if" branch to `never`.
           never
