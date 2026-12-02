@@ -15,7 +15,7 @@ test("readonly empty tuple", () => {
 });
 
 test("array of never", () => {
-  expectTypeOf(arrayOfItems($typed<never[]>())).toEqualTypeOf<[]>();
+  expectTypeOf(arrayOfItems($typed<never[]>())).toEqualTypeOf<never[]>();
 });
 
 test("any", () => {

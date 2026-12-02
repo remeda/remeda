@@ -76,7 +76,10 @@ type TuplePartsWithoutRequired<
 
 // This is an internal type and assumes that the tuple has no required parts
 // (neither prefix nor suffix).
-type TuplePartsWithoutFixed<T, Optional extends readonly unknown[] = []> =
+type TuplePartsWithoutFixed<
+  T extends readonly unknown[],
+  Optional extends readonly unknown[] = [],
+> =
   // Don't infer the head yet: for arrays of TypeScript's internal `missing`
   // type, TypeScript strips `missing` from an inferred optional element but
   // not from the array's items, so the array would fail to match. Inferring is
@@ -110,11 +113,9 @@ type TuplePartsWithoutFixed<T, Optional extends readonly unknown[] = []> =
             "Could not infer optional tuple element",
             { type: never; metadata: T }
           >
-    : RemedaTypeError<
-        "TupleParts",
-        "Unexpected tuple shape",
-        { type: never; metadata: T }
-      >;
+    : // Interfaces that extend an array (e.g., `RegExpMatchArray`) don't match
+      // tuple shapes, even though they are arrays.
+      { optional: Optional } & TuplePartsRest<T>;
 
 // This is an internal type and assumes that the tuple is either an empty tuple
 // `[]` or a simple array, all other parts of the tuple should be stripped

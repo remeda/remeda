@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $missingPropertyType } from "../../../test/$missingPropertyType";
+import { $typed } from "../../../test/$typed";
 import type { TupleParts } from "./TupleParts";
 
 declare function tupleParts<T extends readonly unknown[]>(x: T): TupleParts<T>;
@@ -223,6 +224,26 @@ describe("all tuple/array shapes (mutable and readonly)", () => {
       required: [number, string];
       optional: [boolean];
       item: Date;
+      suffix: [];
+    }>();
+  });
+});
+
+describe("interfaces that extend an array", () => {
+  test("mutable", () => {
+    expectTypeOf(tupleParts($typed<RegExpMatchArray>())).toEqualTypeOf<{
+      required: [];
+      optional: [];
+      item: string;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(tupleParts($typed<TemplateStringsArray>())).toEqualTypeOf<{
+      required: [];
+      optional: [];
+      item: string;
       suffix: [];
     }>();
   });
