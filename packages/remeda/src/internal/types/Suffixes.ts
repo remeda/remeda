@@ -25,8 +25,8 @@ export type Suffixes<T extends readonly unknown[]> =
 
 // Each step adds the suffix starting at the first remaining item.
 type SuffixesFromParts<
-  Required,
-  Optional = [],
+  Required extends readonly unknown[],
+  Optional extends readonly unknown[] = [],
   Item = never,
   Suffix extends readonly unknown[] = [],
 > = Required extends readonly [
