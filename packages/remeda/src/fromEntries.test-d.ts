@@ -221,3 +221,21 @@ describe("inline entries", () => {
     ).toEqualTypeOf<Record<string, number | string>>();
   });
 });
+
+describe("compiles inside a generic wrapper", () => {
+  test("literal keys", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `fromEntries` matters here, not how the wrapper is written.
+    const valueOfA = <T extends readonly (readonly ["a", 1])[]>(data: T) =>
+      fromEntries(data).a;
+
+    expectTypeOf(valueOfA([["a", 1]])).toEqualTypeOf<1 | undefined>();
+  });
+
+  test("wide keys", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `fromEntries` matters here, not how the wrapper is written.
+    const valueOfA = <T extends readonly (readonly [string, 1])[]>(data: T) =>
+      fromEntries(data)["a"];
+
+    expectTypeOf(valueOfA([["a", 1]])).toEqualTypeOf<1 | undefined>();
+  });
+});

@@ -10,16 +10,21 @@ type Entry<Key extends PropertyKey = PropertyKey, Value = unknown> = readonly [
 ];
 
 type FromEntries<T extends readonly Entry[]> =
-  IsNever<WidePropertyKey<AllKeys<T>>> extends true
-    ? FromLiteralEntries<T>
-    : // When any of the keys is *wide* (`string`, `number`, or `symbol`), the
-      // result is a simple record of all the values, whether the input is a
-      // tuple or an array. TypeScript considers `Record<string, unknown>` to
-      // be **implicitly** partial, whereas `Record<"a", unknown>` is not, so
-      // there are no required keys to compute. Inline entries like `["a", 1]`
-      // infer with wide keys, and intersecting their records would result in
-      // `never` values when the values differ (`number & string`).
-      Record<WidePropertyKey<AllKeys<T>>, T[number][1]>;
+  // Distributing over `T` lets TypeScript resolve the result through `T`'s
+  // constraint inside generic functions, where `T` is still a type parameter.
+  T extends unknown
+    ? IsNever<WidePropertyKey<AllKeys<T>>> extends true
+      ? FromLiteralEntries<T>
+      : // When any of the keys is *wide* (`string`, `number`, or `symbol`),
+        // the result is a simple record of all the values, whether the input
+        // is a tuple or an array. TypeScript considers
+        // `Record<string, unknown>` to be **implicitly** partial, whereas
+        // `Record<"a", unknown>` is not, so there are no required keys to
+        // compute. Inline entries like `["a", 1]` infer with wide keys, and
+        // intersecting their records would result in `never` values when the
+        // values differ (`number & string`).
+        Record<WidePropertyKey<AllKeys<T>>, T[number][1]>
+    : never;
 
 // The 2 kinds of arrays we accept result in different kinds of outputs:
 // 1. If the input is a *tuple*, we know exactly what entries it would hold,
