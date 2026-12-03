@@ -2,7 +2,6 @@ import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { dropLast } from "./dropLast";
 import { pipe } from "./pipe";
-import { prop } from "./prop";
 import { sortBy } from "./sortBy";
 import { takeLast } from "./takeLast";
 
@@ -57,7 +56,7 @@ describe("data-first", () => {
 
   test("as the data of a function with a callback", () => {
     expectTypeOf(
-      sortBy(dropLast([] as { a: number }[], 2), prop("a")),
+      sortBy(dropLast([] as { a: number }[], 2), (item) => item.a),
     ).toEqualTypeOf<{ a: number }[]>();
   });
 });

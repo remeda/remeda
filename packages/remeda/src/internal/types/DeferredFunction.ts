@@ -20,7 +20,6 @@
  *   >;
  */
 export type DeferredFunction<F, Dependency> =
-  // Without the brackets the conditional would distribute, so a union
-  // `Dependency` would result in a union of one function per member instead of
-  // a single function.
+  // Without the brackets the conditional would distribute, so a `never`
+  // `Dependency` would result in `never` instead of the function.
   [Dependency] extends [unknown] ? F : never;
