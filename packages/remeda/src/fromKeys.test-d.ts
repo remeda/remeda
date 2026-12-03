@@ -27,6 +27,12 @@ test("fixed tuple", () => {
   }>();
 });
 
+test("inline literal keys", () => {
+  expectTypeOf(
+    fromKeys(["a" as const, "b" as const], constant(1)),
+  ).toEqualTypeOf<{ a: 1; b: 1 }>();
+});
+
 describe("with simple keys", () => {
   test("regular array", () => {
     const data = [] as string[];

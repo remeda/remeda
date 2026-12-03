@@ -192,3 +192,32 @@ describe("non-readonly inputs", () => {
     ).toEqualTypeOf<Record<string, 123>>();
   });
 });
+
+describe("inline entries", () => {
+  test("literal keys", () => {
+    expectTypeOf(
+      fromEntries([
+        ["a" as const, 1],
+        ["b" as const, "x"],
+      ]),
+    ).toEqualTypeOf<{ a: number; b: string }>();
+  });
+
+  test("wide keys with different values", () => {
+    expectTypeOf(
+      fromEntries([
+        ["a", 1],
+        ["b", "x"],
+      ]),
+    ).toEqualTypeOf<Record<string, number | string>>();
+  });
+
+  test("literal and wide keys", () => {
+    expectTypeOf(
+      fromEntries([
+        ["a" as const, 1],
+        ["b", "x"],
+      ]),
+    ).toEqualTypeOf<Record<string, number | string>>();
+  });
+});
