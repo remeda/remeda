@@ -5,6 +5,17 @@ import type { Suffixes } from "./internal/types/Suffixes";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { WritableTuple } from "./internal/types/WritableTuple";
 
+type TakenLastWhile<
+  T extends readonly unknown[],
+  IsItemIncluded extends boolean,
+> = boolean extends IsItemIncluded
+  ? Suffixes<T>
+  : // A predicate that's always true takes the whole array, and one that's
+    // always false takes nothing.
+    IsItemIncluded extends true
+    ? WritableTuple<T>
+    : [];
+
 /**
  * Returns elements from the end of the array until the predicate returns false.
  * The returned elements will be in the same order as in the original array.
@@ -87,14 +98,3 @@ function takeLastWhileImplementation<T extends readonly unknown[]>(
   }
   return data.concat();
 }
-
-type TakenLastWhile<
-  T extends readonly unknown[],
-  IsItemIncluded extends boolean,
-> = boolean extends IsItemIncluded
-  ? Suffixes<T>
-  : // A predicate that's always true takes the whole array, and one that's
-    // always false takes nothing.
-    IsItemIncluded extends true
-    ? WritableTuple<T>
-    : [];

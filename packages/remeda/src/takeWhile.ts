@@ -16,6 +16,17 @@ import type { Prefixes } from "./internal/types/Prefixes";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { WritableTuple } from "./internal/types/WritableTuple";
 
+type TakenWhile<
+  T extends readonly unknown[],
+  IsItemIncluded extends boolean,
+> = boolean extends IsItemIncluded
+  ? Prefixes<T>
+  : // A predicate that's always true takes the whole array, and one that's
+    // always false takes nothing.
+    IsItemIncluded extends true
+    ? WritableTuple<T>
+    : [];
+
 /**
  * Returns elements from the array until predicate returns false.
  *
@@ -120,14 +131,3 @@ const lazyImplementation = makeStoppable(
       predicate(item, index, data) ? item : STOP,
     ),
 );
-
-type TakenWhile<
-  T extends readonly unknown[],
-  IsItemIncluded extends boolean,
-> = boolean extends IsItemIncluded
-  ? Prefixes<T>
-  : // A predicate that's always true takes the whole array, and one that's
-    // always false takes nothing.
-    IsItemIncluded extends true
-    ? WritableTuple<T>
-    : [];

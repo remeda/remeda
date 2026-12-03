@@ -8,6 +8,23 @@ import type { Take } from "./internal/types/Take";
 import type { TakeLast } from "./internal/types/TakeLast";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
+type SplitAt<T extends readonly unknown[], Index extends number> =
+  // We distribute the array type to support unions of arrays/tuples, and the
+  // index to support unions of indices.
+  T extends unknown
+    ? Index extends unknown
+      ? IsInteger<Index> extends true
+        ? IsNegative<Index> extends true
+          ? // A negative index counts from the end of the array.
+            `${Index}` extends `-${infer Count extends number}`
+            ? [DropLast<T, Count>, TakeLast<T, Count>]
+            : never
+          : [Take<T, Index>, Drop<T, Index>]
+        : // Without an integer literal index the split can be at any position.
+          [Prefixes<T>, Suffixes<T>]
+      : never
+    : never;
+
 /**
  * Splits a given array at a given index.
  *
@@ -60,20 +77,3 @@ function splitAtImplementation<T>(
   );
   return [data.slice(0, effectiveIndex), data.slice(effectiveIndex)];
 }
-
-type SplitAt<T extends readonly unknown[], Index extends number> =
-  // We distribute the array type to support unions of arrays/tuples, and the
-  // index to support unions of indices.
-  T extends unknown
-    ? Index extends unknown
-      ? IsInteger<Index> extends true
-        ? IsNegative<Index> extends true
-          ? // A negative index counts from the end of the array.
-            `${Index}` extends `-${infer Count extends number}`
-            ? [DropLast<T, Count>, TakeLast<T, Count>]
-            : never
-          : [Take<T, Index>, Drop<T, Index>]
-        : // Without an integer literal index the split can be at any position.
-          [Prefixes<T>, Suffixes<T>]
-      : never
-    : never;

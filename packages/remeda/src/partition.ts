@@ -8,6 +8,27 @@ import type { NonRefinedFilteredArray } from "./internal/types/NonRefinedFiltere
 import type { Not } from "./internal/types/Not";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
+type Partitioned<T extends readonly unknown[], Condition> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? [
+        FilteredArray<T, Condition>,
+        FilteredArray<T, Condition, true /* IsNegated */>,
+      ]
+    : never;
+
+type NonRefinedPartitioned<
+  T extends readonly unknown[],
+  IsItemIncluded extends boolean,
+> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? [
+        NonRefinedFilteredArray<T, IsItemIncluded>,
+        NonRefinedFilteredArray<T, Not<IsItemIncluded>>,
+      ]
+    : never;
+
 /**
  * Splits a collection into two groups, the first of which contains elements the
  * `predicate` type guard passes, and the second one containing the rest.
@@ -107,24 +128,3 @@ const partitionImplementation = <T>(
   });
   return ret;
 };
-
-type Partitioned<T extends readonly unknown[], Condition> =
-  // We distribute the array type to support unions of arrays/tuples.
-  T extends unknown
-    ? [
-        FilteredArray<T, Condition>,
-        FilteredArray<T, Condition, true /* IsNegated */>,
-      ]
-    : never;
-
-type NonRefinedPartitioned<
-  T extends readonly unknown[],
-  IsItemIncluded extends boolean,
-> =
-  // We distribute the array type to support unions of arrays/tuples.
-  T extends unknown
-    ? [
-        NonRefinedFilteredArray<T, IsItemIncluded>,
-        NonRefinedFilteredArray<T, Not<IsItemIncluded>>,
-      ]
-    : never;
