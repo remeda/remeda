@@ -49,7 +49,7 @@ describe("data-first", () => {
   test("tuple", () => {
     const result = dropLastWhile([1, "a", true] as const, constant(true));
 
-    expectTypeOf(result).toEqualTypeOf<[] | [1] | [1, "a"] | [1, "a", true]>();
+    expectTypeOf(result).toEqualTypeOf<[1?, "a"?, true?]>();
   });
 
   test("union of arrays", () => {
@@ -113,7 +113,7 @@ describe("data-last", () => {
   test("tuple", () => {
     const result = pipe([1, "a", true] as const, dropLastWhile(constant(true)));
 
-    expectTypeOf(result).toEqualTypeOf<[] | [1] | [1, "a"] | [1, "a", true]>();
+    expectTypeOf(result).toEqualTypeOf<[1?, "a"?, true?]>();
   });
 
   test("union of arrays", () => {
@@ -235,7 +235,7 @@ describe("data-last", () => {
 test("array literals are inferred as tuples", () => {
   expectTypeOf(
     dropLastWhile([1, "a"], constant($typed<boolean>())),
-  ).toEqualTypeOf<[] | [number] | [number, string]>();
+  ).toEqualTypeOf<[number?, string?]>();
 });
 
 test("compiles inside a generic wrapper", () => {

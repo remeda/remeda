@@ -28,13 +28,27 @@ import type { RemedaTypeError } from "./RemedaTypeError";
  *   ...TupleParts<T>["suffix"],
  * ].
  */
-export type TupleParts<
+export type TupleParts<T extends readonly unknown[]> =
+  number extends T["length"]
+    ? TuplePartsByItem<T>
+    : // A fixed tuple without optional items is all required items, so it's
+      // taken whole: walking it item by item hits TypeScript's recursion limit
+      // on tuples longer than 1000 items.
+      T extends Required<T>
+      ? // Inferring the items also unwraps tuples that TypeScript otherwise
+        // keeps wrapped, like `NoInfer<T>` in a type predicate.
+        T extends readonly [...infer Items]
+        ? { required: Items; optional: []; item: never; suffix: [] }
+        : never
+      : TuplePartsByItem<T>;
+
+type TuplePartsByItem<
   T extends readonly unknown[],
   Prefix extends readonly unknown[] = [],
 > = T extends readonly [infer Head, ...infer Tail]
   ? // The first step to building the tuple parts is to remove the extract (and
     // remove) the required prefix from the tuple.
-    TupleParts<Tail, [...Prefix, Head]>
+    TuplePartsByItem<Tail, [...Prefix, Head]>
   : // We wrap everything with `Simplify` to flatten all the intersections we
     // use to construct the type.
     Simplify<

@@ -135,7 +135,7 @@ describe("count", () => {
 
   test("not a literal", () => {
     expectTypeOf(dropLast([1, 2] as const, 1 as number)).toEqualTypeOf<
-      [] | [1] | [1, 2]
+      [1?, 2?]
     >();
   });
 

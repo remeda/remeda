@@ -12,7 +12,7 @@ import type {
 } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { NarrowedPrefixes } from "./internal/types/NarrowedPrefixes";
-import type { Prefixes } from "./internal/types/Prefixes";
+import type { PackedPrefixes } from "./internal/types/PackedPrefixes";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { WritableTuple } from "./internal/types/WritableTuple";
 
@@ -20,7 +20,7 @@ type TakenWhile<
   T extends readonly unknown[],
   IsItemIncluded extends boolean,
 > = boolean extends IsItemIncluded
-  ? Prefixes<T>
+  ? PackedPrefixes<T>
   : // A predicate that's always true takes the whole array, and one that's
     // always false takes nothing.
     IsItemIncluded extends true

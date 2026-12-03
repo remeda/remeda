@@ -1,6 +1,6 @@
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { Prefixes } from "./internal/types/Prefixes";
+import type { PackedPrefixes } from "./internal/types/PackedPrefixes";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
@@ -20,7 +20,7 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 export function dropLastWhile<T extends TupleInferringArray>(
   data: T,
   predicate: ArrayCallback<T, boolean>,
-): Prefixes<T>;
+): PackedPrefixes<T>;
 
 /**
  * Removes elements from the end of the array until the predicate returns false.
@@ -37,7 +37,7 @@ export function dropLastWhile<T extends TupleInferringArray>(
  */
 export function dropLastWhile<T extends TupleInferringArray>(
   predicate: ArrayCallback<T, boolean>,
-): (data: T) => Prefixes<T>;
+): (data: T) => PackedPrefixes<T>;
 
 export function dropLastWhile(
   dataOrPredicate:

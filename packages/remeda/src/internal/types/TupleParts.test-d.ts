@@ -249,6 +249,56 @@ describe("interfaces that extend an array", () => {
   });
 });
 
+describe("fixed tuples longer than the recursion limit", () => {
+  type TenItems = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+  type HundredItems = [
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+  ];
+
+  // More items than TypeScript lets a recursive type walk one at a time.
+  type LongTuple = [
+    ...HundredItems,
+    ...HundredItems,
+    ...HundredItems,
+    ...HundredItems,
+    ...HundredItems,
+    ...HundredItems,
+    ...HundredItems,
+    ...HundredItems,
+    ...HundredItems,
+    ...HundredItems,
+    1,
+  ];
+
+  test("mutable", () => {
+    expectTypeOf(tupleParts($typed<LongTuple>())).toEqualTypeOf<{
+      required: LongTuple;
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(tupleParts($typed<Readonly<LongTuple>>())).toEqualTypeOf<{
+      required: LongTuple;
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+});
+
 describe("unions", () => {
   test("union of arrays", () => {
     expectTypeOf(tupleParts([] as boolean[] | number[])).toEqualTypeOf<

@@ -24,7 +24,7 @@ describe("union of arrays", () => {
 
 test("array literals are inferred as tuples", () => {
   expectTypeOf(splitWhen([1, "a"], (item) => item === "a")).toEqualTypeOf<
-    [[] | [number] | [number, string], [number, string] | [string] | []]
+    [[number?, string?], [number, string] | [string] | []]
   >();
 });
 

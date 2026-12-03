@@ -61,7 +61,7 @@ describe("data-first", () => {
   test("tuple", () => {
     expectTypeOf(
       takeWhile([1, "a", true] as const, constant($typed<boolean>())),
-    ).toEqualTypeOf<[] | [1] | [1, "a"] | [1, "a", true]>();
+    ).toEqualTypeOf<[1?, "a"?, true?]>();
   });
 
   test("union of arrays", () => {
@@ -225,7 +225,7 @@ describe("data-last", () => {
   test("tuple", () => {
     expectTypeOf(
       pipe([1, "a", true] as const, takeWhile(constant($typed<boolean>()))),
-    ).toEqualTypeOf<[] | [1] | [1, "a"] | [1, "a", true]>();
+    ).toEqualTypeOf<[1?, "a"?, true?]>();
   });
 
   test("union of arrays", () => {

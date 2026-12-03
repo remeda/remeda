@@ -102,14 +102,12 @@ describe("count", () => {
 
   test("not a literal", () => {
     expectTypeOf(dropLast($typed<[1, 2]>(), $typed<number>())).toEqualTypeOf<
-      [] | [1] | [1, 2]
+      [1?, 2?]
     >();
   });
 
   test("not an integer", () => {
-    expectTypeOf(dropLast($typed<[1, 2]>(), 1.5)).toEqualTypeOf<
-      [] | [1] | [1, 2]
-    >();
+    expectTypeOf(dropLast($typed<[1, 2]>(), 1.5)).toEqualTypeOf<[1?, 2?]>();
   });
 
   test("union", () => {

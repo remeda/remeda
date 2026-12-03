@@ -1,5 +1,5 @@
 import type { IsInteger, IsNegative } from "type-fest";
-import type { Prefixes } from "./Prefixes";
+import type { PackedPrefixes } from "./PackedPrefixes";
 import type { TupleParts } from "./TupleParts";
 import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
 import type { WritableTuple } from "./WritableTuple";
@@ -32,7 +32,7 @@ export type DropLast<T extends readonly unknown[], N extends number> =
             // instead of flooring the literal - this makes our type cheaper and
             // lighter to compute, for a rare edge-case that doesn't make a lot
             // of sense anyway (why would someone `dropLast(data, 1.5)`?).
-            Prefixes<T>
+            PackedPrefixes<T>
       : never
     : never;
 
@@ -56,7 +56,7 @@ type DropLastLiteral<
         // also reach into the required and optional items when there are only
         // a few rest items, so the result is any prefix that's long enough.
         AtLeast<
-          Prefixes<T>,
+          PackedPrefixes<T>,
           // The shortest prefix that can remain: the required items without
           // the `N - Dropped` items still left to drop.
           DropLastFixedTuple<TupleParts<T>["required"], N, Dropped>

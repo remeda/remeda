@@ -1,13 +1,13 @@
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { Prefixes } from "./internal/types/Prefixes";
+import type { PackedPrefixes } from "./internal/types/PackedPrefixes";
 import type { Suffixes } from "./internal/types/Suffixes";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 type SplitWhen<T extends readonly unknown[]> =
   // We distribute the array type so both parts come from the same array: a
   // union of arrays results in a union of pairs.
-  T extends unknown ? [Prefixes<T>, Suffixes<T>] : never;
+  T extends unknown ? [PackedPrefixes<T>, Suffixes<T>] : never;
 
 /**
  * Splits a given array at the first index where the given predicate returns true.

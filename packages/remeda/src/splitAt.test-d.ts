@@ -48,7 +48,7 @@ describe("index", () => {
 
   test("not a literal", () => {
     expectTypeOf(splitAt([1, 2] as const, 1 as number)).toEqualTypeOf<
-      [[] | [1] | [1, 2], [1, 2] | [2] | []]
+      [[1?, 2?], [1, 2] | [2] | []]
     >();
   });
 

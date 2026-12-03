@@ -2,7 +2,7 @@ import type { IsInteger, IsNegative } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
 import type { Drop } from "./internal/types/Drop";
 import type { DropLast } from "./internal/types/DropLast";
-import type { Prefixes } from "./internal/types/Prefixes";
+import type { PackedPrefixes } from "./internal/types/PackedPrefixes";
 import type { Suffixes } from "./internal/types/Suffixes";
 import type { Take } from "./internal/types/Take";
 import type { TakeLast } from "./internal/types/TakeLast";
@@ -21,7 +21,7 @@ type SplitAt<T extends readonly unknown[], Index extends number> =
             : never
           : [Take<T, Index>, Drop<T, Index>]
         : // Without an integer literal index the split can be at any position.
-          [Prefixes<T>, Suffixes<T>]
+          [PackedPrefixes<T>, Suffixes<T>]
       : never
     : never;
 

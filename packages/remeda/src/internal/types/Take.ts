@@ -1,5 +1,5 @@
 import type { IsInteger, IsNegative } from "type-fest";
-import type { Prefixes } from "./Prefixes";
+import type { PackedPrefixes } from "./PackedPrefixes";
 import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
@@ -23,7 +23,7 @@ export type Take<T extends readonly unknown[], N extends number> =
               [...RestItemsOf<T>, ...TupleParts<T>["suffix"]],
               N
             >
-          : Prefixes<T>
+          : PackedPrefixes<T>
       : never
     : never;
 
@@ -40,4 +40,4 @@ type TakeFromParts<
     : Optional extends readonly [infer Head, ...infer Rest]
       ? // The input might end before this item.
         Taken | TakeFromParts<[], Rest, RestAndSuffix, N, [...Taken, Head]>
-      : [...Taken, ...Prefixes<RestAndSuffix>];
+      : [...Taken, ...PackedPrefixes<RestAndSuffix>];
