@@ -11,8 +11,20 @@ describe("dataFirst", () => {
     ).toEqualTypeOf<(number | undefined)[]>();
   });
 
+  test("values wider than the items", () => {
+    expectTypeOf(difference([] as ("a" | "b")[], ["c"])).toEqualTypeOf<
+      ("a" | "b")[]
+    >();
+  });
+
+  test("a literal value outside a tuple's literal items", () => {
+    expectTypeOf(difference([1, 3, 5] as const, [2])).toEqualTypeOf<
+      (1 | 3 | 5)[]
+    >();
+  });
+
   test("rejects values unrelated to the items", () => {
-    // @ts-expect-error [ts2322] -- The values aren't strings like the items.
+    // @ts-expect-error [ts2769] -- The values aren't strings like the items.
     difference(["a"], [2]);
   });
 });
@@ -101,5 +113,35 @@ describe("dataLast", () => {
   test("rejects values unrelated to the items", () => {
     // @ts-expect-error [ts2322] -- The items aren't numbers like the values.
     pipe(["a"], difference([2]));
+  });
+});
+
+describe("union of arrays", () => {
+  describe("data-first", () => {
+    test("each data array keeps its own items", () => {
+      expectTypeOf(difference([] as number[] | string[], [1])).toEqualTypeOf<
+        number[] | string[]
+      >();
+    });
+
+    test("values to exclude come from every array", () => {
+      expectTypeOf(
+        difference([] as (number | string)[], [] as number[] | string[]),
+      ).toEqualTypeOf<(number | string)[]>();
+    });
+  });
+
+  describe("data-last", () => {
+    test("each data array keeps its own items", () => {
+      expectTypeOf(
+        pipe([] as number[] | string[], difference([1])),
+      ).toEqualTypeOf<number[] | string[]>();
+    });
+
+    test("values to exclude come from every array", () => {
+      expectTypeOf(
+        pipe([] as (number | string)[], difference([] as number[] | string[])),
+      ).toEqualTypeOf<(number | string)[]>();
+    });
   });
 });
