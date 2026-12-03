@@ -14,13 +14,13 @@
  * @example
  *   function take<N extends number>(
  *     n: N,
- *   ): DeferredReturn<
+ *   ): DeferredFunction<
  *     <T extends TupleInferringArray>(data: T) => Take<T, N>,
  *     N
  *   >;
  */
-export type DeferredReturn<T, Dependency> =
+export type DeferredFunction<F, Dependency> =
   // Without the brackets the conditional would distribute, so a union
   // `Dependency` would result in a union of one function per member instead of
   // a single function.
-  [Dependency] extends [unknown] ? T : never;
+  [Dependency] extends [unknown] ? F : never;

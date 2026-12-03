@@ -1,5 +1,5 @@
 import { purry2 } from "./internal/purryByArity";
-import type { DeferredReturn } from "./internal/types/DeferredReturn";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { TakeLast } from "./internal/types/TakeLast";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
@@ -43,7 +43,7 @@ export function takeLast<T extends TupleInferringArray, N extends number>(
  */
 export function takeLast<N extends number>(
   n: N,
-): DeferredReturn<
+): DeferredFunction<
   <T extends TupleInferringArray>(data: T) => TakeLast<T, N>,
   N
 >;

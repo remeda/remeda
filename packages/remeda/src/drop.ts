@@ -1,7 +1,7 @@
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
-import type { DeferredReturn } from "./internal/types/DeferredReturn";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { Drop } from "./internal/types/Drop";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
@@ -47,7 +47,7 @@ export function drop<T extends TupleInferringArray, N extends number>(
  */
 export function drop<N extends number>(
   n: N,
-): DeferredReturn<<T extends TupleInferringArray>(data: T) => Drop<T, N>, N>;
+): DeferredFunction<<T extends TupleInferringArray>(data: T) => Drop<T, N>, N>;
 
 export function drop(
   dataOrN: readonly unknown[] | number,
