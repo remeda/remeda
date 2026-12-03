@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
+import { shuffle } from "./shuffle";
 import { sortBy } from "./sortBy";
 import { takeLast } from "./takeLast";
 
@@ -169,4 +170,22 @@ describe("count", () => {
 
 test("array literals are inferred as tuples", () => {
   expectTypeOf(takeLast([1, "a", true], 2)).toEqualTypeOf<[string, boolean]>();
+});
+
+describe("compiles inside a generic wrapper", () => {
+  test("data-first", () => {
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the container is still a type parameter the result has to resolve to an array of its items. The call inside the wrapper is what's under test, we pass its result on because an unresolved result can still be assignable to the wrapper's return type.
+    const lastTwo = <T extends readonly unknown[]>(data: T): T[number][] =>
+      shuffle(takeLast(data, 2));
+
+    expectTypeOf(lastTwo([1, 2, 3])).toEqualTypeOf<number[]>();
+  });
+
+  test("data-last", () => {
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the container is still a type parameter the result has to resolve to an array of its items. The call inside the wrapper is what's under test, we pass its result on because an unresolved result can still be assignable to the wrapper's return type.
+    const lastTwo = <T extends readonly unknown[]>(data: T): T[number][] =>
+      pipe(data, takeLast(2), shuffle());
+
+    expectTypeOf(lastTwo([1, 2, 3])).toEqualTypeOf<number[]>();
+  });
 });
