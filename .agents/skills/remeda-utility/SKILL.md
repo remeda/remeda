@@ -10,7 +10,7 @@ A new or modified Remeda function ships across five surfaces: implementation, te
 - Read `reference/implementation-runtime.md` before editing a function's body, its dispatch, its lazy implementation, or a runtime helper in `src/internal/`.
 - Read `reference/implementation-types.md` before editing an overload or implementation signature, or any type it uses, directly or through imports (`src/internal/types/` included), and before resolving a type error in a function's body.
 
-A new function needs both. In every source file, exported items come first, then non-exported ones, as readers scan top to bottom; constants go above the logic that uses them.
+A new function needs both. In every source file, types come first, exported or not, right after the imports; then exported items, then non-exported ones, as readers scan top to bottom; constants go above the logic that uses them.
 
 # 2. Tests
 
