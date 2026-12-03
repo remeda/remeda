@@ -7,6 +7,14 @@ type PartialLastBindError<
   Metadata = never,
 > = RemedaTypeError<"partialLastBind", Message, { metadata: Metadata }>;
 
+// Inside a generic function, `Suffixes` stays deferred on generic rest params
+// (`...args: [...Args, Last]`), and TypeScript can't check an argument against
+// a deferred conditional type. Through an indexed access it checks the
+// argument against the type's constraint instead, where `Args` is `unknown[]`.
+type BindableSuffixes<T extends readonly unknown[]> = (T extends unknown
+  ? { suffixes: Suffixes<T> }
+  : never)["suffixes"];
+
 type RemoveSuffix<
   T extends readonly unknown[],
   Suffix extends readonly unknown[],
@@ -64,7 +72,7 @@ type RemoveSuffix<
  */
 export function partialLastBind<
   F extends StrictFunction,
-  SuffixArgs extends Suffixes<Parameters<F>>,
+  SuffixArgs extends BindableSuffixes<Parameters<F>>,
   RemovedSuffix extends RemoveSuffix<Parameters<F>, SuffixArgs>,
 >(
   func: F,
