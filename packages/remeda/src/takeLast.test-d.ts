@@ -1,6 +1,8 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
+import { prop } from "./prop";
+import { sortBy } from "./sortBy";
 import { takeLast } from "./takeLast";
 
 describe("data-first", () => {
@@ -52,6 +54,12 @@ describe("data-first", () => {
     const result = takeLast([] as boolean[] | string[], 2);
 
     expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+  });
+
+  test("as the data of a function with a callback", () => {
+    expectTypeOf(
+      sortBy(takeLast([] as { a: number }[], 2), prop("a")),
+    ).toEqualTypeOf<{ a: number }[]>();
   });
 });
 

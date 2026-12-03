@@ -2,6 +2,8 @@ import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { drop } from "./drop";
 import { pipe } from "./pipe";
+import { prop } from "./prop";
+import { sortBy } from "./sortBy";
 import { take } from "./take";
 
 describe("data-first", () => {
@@ -111,6 +113,12 @@ describe("data-first", () => {
     const result = drop([] as boolean[] | string[], 2);
 
     expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+  });
+
+  test("as the data of a function with a callback", () => {
+    expectTypeOf(
+      sortBy(drop([] as { a: number }[], 2), prop("a")),
+    ).toEqualTypeOf<{ a: number }[]>();
   });
 
   test("negative count", () => {

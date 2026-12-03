@@ -5,6 +5,7 @@ import {
   type StoppableLazyEvaluator,
 } from "./internal/makeStoppable";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { DeferredReturn } from "./internal/types/DeferredReturn";
 import type { Take } from "./internal/types/Take";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
@@ -50,7 +51,7 @@ export function take<T extends TupleInferringArray, N extends number>(
  */
 export function take<N extends number>(
   n: N,
-): <T extends TupleInferringArray>(data: T) => Take<T, N>;
+): DeferredReturn<<T extends TupleInferringArray>(data: T) => Take<T, N>, N>;
 
 export function take(
   dataOrN: readonly unknown[] | number,
