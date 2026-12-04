@@ -1,4 +1,4 @@
-import type { Simplify } from "type-fest";
+import type { Simplify, TupleOf } from "type-fest";
 import type { RemedaTypeError } from "./RemedaTypeError";
 
 /**
@@ -31,16 +31,69 @@ import type { RemedaTypeError } from "./RemedaTypeError";
 export type TupleParts<T extends readonly unknown[]> =
   number extends T["length"]
     ? TuplePartsByItem<T>
-    : // A fixed tuple without optional items is all required items, so it's
-      // taken whole: walking it item by item hits TypeScript's recursion limit
-      // on tuples longer than 1000 items.
-      T extends Required<T>
-      ? // Inferring the items also unwraps tuples that TypeScript otherwise
-        // keeps wrapped, like `NoInfer<T>` in a type predicate.
-        T extends readonly [...infer Items]
-        ? { required: Items; optional: []; item: never; suffix: [] }
-        : never
-      : TuplePartsByItem<T>;
+    : // Inferring the items also unwraps tuples that TypeScript otherwise
+      // keeps wrapped, like `NoInfer<T>` in a type predicate.
+      T extends readonly [...infer Items]
+      ? number extends Items["length"]
+        ? IntersectionParts<T>
+        : // A fixed tuple without optional items is all required items, so
+          // it's taken whole: walking it item by item hits TypeScript's
+          // recursion limit on tuples longer than 1000 items.
+          T extends Required<T>
+          ? { required: Items; optional: []; item: never; suffix: [] }
+          : TuplePartsByItem<T>
+      : never;
+
+// TypeScript infers `unknown[]` for an intersection with a tuple (e.g., a
+// tagged tuple), but its length and the item at each index still resolve, so
+// the parts are read from them: the items up to its shortest length are
+// required, the rest are optional.
+type IntersectionParts<
+  T extends readonly unknown[],
+  Lengths extends readonly unknown[] = TupleOf<T["length"]>,
+> =
+  // Reading an optional item adds `undefined` to its type, unless it's read
+  // through `Required`.
+  ItemsAt<Required<T>, LongestOf<Lengths>> extends readonly [
+    ...ItemsAt<T, ShortestOf<Lengths>>,
+    ...infer OptionalItems extends readonly T[number][],
+  ]
+    ? {
+        required: ItemsAt<T, ShortestOf<Lengths>>;
+        optional: OptionalItems;
+        item: never;
+        suffix: [];
+      }
+    : never;
+
+// The items of `T` at each index of the tuple `Indices`. A mapped type only
+// keeps the shape of a tuple it maps through a type parameter, so `Indices` is
+// one.
+type ItemsAt<T, Indices extends readonly unknown[]> = {
+  [Index in keyof Indices]: T[Index & keyof T];
+};
+
+// The shortest tuple in a union of tuples of `unknown` items: all the tuples
+// start with its items.
+type ShortestOf<
+  Tuples extends readonly unknown[],
+  All extends readonly unknown[] = Tuples,
+> = Tuples extends unknown
+  ? [All] extends [readonly [...Tuples, ...unknown[]]]
+    ? Tuples
+    : never
+  : never;
+
+// The longest tuple in a union of tuples of `unknown` items: none of the tuples
+// has more items.
+type LongestOf<
+  Tuples extends readonly unknown[],
+  All extends readonly unknown[] = Tuples,
+> = Tuples extends unknown
+  ? [Extract<All, readonly [...Tuples, unknown, ...unknown[]]>] extends [never]
+    ? Tuples
+    : never
+  : never;
 
 type TuplePartsByItem<
   T extends readonly unknown[],

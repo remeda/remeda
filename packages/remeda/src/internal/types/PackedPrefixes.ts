@@ -1,4 +1,6 @@
+import type { PartialArray } from "./PartialArray";
 import type { Prefixes } from "./Prefixes";
+import type { TupleParts } from "./TupleParts";
 
 /**
  * Computes all possible prefix shapes of `T` like `Prefixes`, but packs the
@@ -17,5 +19,16 @@ export type PackedPrefixes<T extends readonly unknown[]> =
       ? Prefixes<T>
       : // When the tuple doesn't have a rest item, its set of prefixes is
         // equivalent to making all its items optional.
-        { -readonly [I in keyof T]?: T[I] }
+        T extends Required<T>
+        ? PackedParts<T>
+        : { -readonly [I in keyof T]?: T[I] } extends infer Packed extends
+              readonly unknown[]
+          ? Packed
+          : // Mapping an intersection with a tuple (e.g., a tagged tuple)
+            // results in an object, but its parts see through it.
+            PackedParts<T>
     : never;
+
+type PackedParts<T extends readonly unknown[]> = PartialArray<
+  [...TupleParts<T>["required"], ...TupleParts<T>["optional"]]
+>;

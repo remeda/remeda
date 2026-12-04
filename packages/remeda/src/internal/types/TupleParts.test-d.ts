@@ -1,3 +1,4 @@
+import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $missingPropertyType } from "../../../test/$missingPropertyType";
 import { $typed } from "../../../test/$typed";
@@ -249,6 +250,72 @@ describe("interfaces that extend an array", () => {
   });
 });
 
+describe("intersections with a tuple", () => {
+  test("tagged tuple", () => {
+    expectTypeOf(
+      tupleParts($typed<Tagged<[number, string], "brand">>()),
+    ).toEqualTypeOf<{
+      required: [number, string];
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly tagged tuple", () => {
+    expectTypeOf(
+      tupleParts($typed<Tagged<readonly [number, string], "brand">>()),
+    ).toEqualTypeOf<{
+      required: [number, string];
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("array with a literal length", () => {
+    expectTypeOf(tupleParts($typed<number[] & { length: 3 }>())).toEqualTypeOf<{
+      required: [number, number, number];
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("tagged tuple with an optional item", () => {
+    expectTypeOf(
+      tupleParts($typed<Tagged<[number, string?], "brand">>()),
+    ).toEqualTypeOf<{
+      required: [number];
+      optional: [string];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("tagged tuple with an optional item that can be undefined", () => {
+    expectTypeOf(
+      tupleParts($typed<Tagged<[number, (string | undefined)?], "brand">>()),
+    ).toEqualTypeOf<{
+      required: [number];
+      optional: [string | undefined];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("array with a union of lengths", () => {
+    expectTypeOf(
+      tupleParts($typed<number[] & { length: 2 | 3 }>()),
+    ).toEqualTypeOf<{
+      required: [number, number];
+      optional: [number];
+      item: never;
+      suffix: [];
+    }>();
+  });
+});
+
 describe("fixed tuples longer than the recursion limit", () => {
   type TenItems = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
@@ -291,6 +358,17 @@ describe("fixed tuples longer than the recursion limit", () => {
 
   test("readonly", () => {
     expectTypeOf(tupleParts($typed<Readonly<LongTuple>>())).toEqualTypeOf<{
+      required: LongTuple;
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("tagged", () => {
+    expectTypeOf(
+      tupleParts($typed<Tagged<LongTuple, "brand">>()),
+    ).toEqualTypeOf<{
       required: LongTuple;
       optional: [];
       item: never;

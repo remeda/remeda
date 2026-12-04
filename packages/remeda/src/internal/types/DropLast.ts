@@ -18,12 +18,11 @@ export type DropLast<T extends readonly unknown[], N extends number> =
           // always mutable.
           WritableTuple<T>
         : IsInteger<N> extends true
-          ? N extends 0
-            ? // We need to special-case a literal `0` count so that readonly
-              // inputs aren't passed through as-is.
-              WritableTuple<T>
-            : // The real deal, a single tuple shape and a single literal count!
-              DropLastLiteral<T, N>
+          ? // The real deal, a single tuple shape and a single literal count!
+            // Rebuilding the input from its parts keeps readonly inputs from
+            // passing through as-is, and sees through intersections with a
+            // tuple (e.g., a tagged tuple).
+            DropLastLiteral<WritableTuple<T>, N>
           : // When the count is not a literal we can't say how many items would
             // be dropped so we need to consider all possible values - which
             // would result in any of the inputs prefixes. For non-integer

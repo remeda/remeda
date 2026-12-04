@@ -1,3 +1,4 @@
+import type { Tagged } from "type-fest";
 import { expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { PackedPrefixes } from "./PackedPrefixes";
@@ -46,8 +47,56 @@ test("union of tuples", () => {
   >();
 });
 
+test("tagged tuple", () => {
+  expectTypeOf(
+    packedPrefixes($typed<Tagged<[number, string], "brand">>()),
+  ).toEqualTypeOf<[number?, string?]>();
+});
+
+test("tagged tuple with an optional item", () => {
+  expectTypeOf(
+    packedPrefixes($typed<Tagged<[number, string?], "brand">>()),
+  ).toEqualTypeOf<[number?, string?]>();
+});
+
 test("arrays aren't packed", () => {
   expectTypeOf(packedPrefixes($typed<[string, ...number[]]>())).toEqualTypeOf<
     [] | [string, ...number[]]
   >();
+});
+
+test("optional tuple longer than the recursion limit", () => {
+  type TenItems = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+  type HundredItems = [
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+    ...TenItems,
+  ];
+
+  // More items than TypeScript lets a recursive type walk one at a time.
+  type LongTuple = Partial<
+    [
+      ...HundredItems,
+      ...HundredItems,
+      ...HundredItems,
+      ...HundredItems,
+      ...HundredItems,
+      ...HundredItems,
+      ...HundredItems,
+      ...HundredItems,
+      ...HundredItems,
+      ...HundredItems,
+      1,
+    ]
+  >;
+
+  expectTypeOf(packedPrefixes($typed<LongTuple>())).toEqualTypeOf<LongTuple>();
 });

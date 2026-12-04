@@ -1,3 +1,4 @@
+import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { DropLast } from "./DropLast";
@@ -81,6 +82,12 @@ test("union of tuples", () => {
   expectTypeOf(dropLast($typed<[1, 2, 3] | ["a", "b"]>(), 1)).toEqualTypeOf<
     [1, 2] | ["a"]
   >();
+});
+
+test("tagged tuple", () => {
+  expectTypeOf(
+    dropLast($typed<Tagged<[number, string], "brand">>(), 1),
+  ).toEqualTypeOf<[number]>();
 });
 
 describe("count", () => {
