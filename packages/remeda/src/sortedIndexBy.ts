@@ -96,7 +96,7 @@ export function sortedIndexBy<T extends readonly unknown[] = never>(
   // We first try to infer T through the callback to allow the type to be pulled
   // from the call site it is used in (like `pipe`).
   item: T[number],
-  valueFunction: ValueFunction<NoInfer<T>>,
+  valueFunction: NoInfer<ValueFunction<T>>,
 ): (data: T) => number;
 
 export function sortedIndexBy<T>(
