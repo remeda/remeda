@@ -52,18 +52,23 @@ type IntersectionParts<
   T extends readonly unknown[],
   Lengths extends readonly unknown[] = TupleOf<T["length"]>,
 > =
-  // Reading an optional item adds `undefined` to its type, unless it's read
-  // through `Required`.
-  ItemsAt<Required<T>, LongestOf<Lengths>> extends readonly [
-    ...ItemsAt<T, ShortestOf<Lengths>>,
-    ...infer OptionalItems extends readonly T[number][],
-  ]
-    ? {
-        required: ItemsAt<T, ShortestOf<Lengths>>;
-        optional: OptionalItems;
-        item: never;
-        suffix: [];
-      }
+  // TODO [>2]: The array constraint lets the items be spread below; TypeScript
+  // 5.3 and earlier can't derive one from the mapped type.
+  ItemsAt<T, ShortestOf<Lengths>> extends infer RequiredItems extends
+    readonly unknown[]
+    ? // Reading an optional item adds `undefined` to its type, unless it's read
+      // through `Required`.
+      ItemsAt<Required<T>, LongestOf<Lengths>> extends readonly [
+        ...RequiredItems,
+        ...infer OptionalItems extends readonly T[number][],
+      ]
+      ? {
+          required: RequiredItems;
+          optional: OptionalItems;
+          item: never;
+          suffix: [];
+        }
+      : never
     : never;
 
 // The items of `T` at each index of the tuple `Indices`. A mapped type only
