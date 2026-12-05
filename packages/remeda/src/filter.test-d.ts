@@ -524,6 +524,14 @@ describe("callback data param", () => {
   });
 });
 
+test("callback items of a tuple with optional items", () => {
+  filter($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
 describe("known issues!", () => {
   test("last doesn't compile on the result for a generic container", () => {
     // While the container is a type parameter its length is unknown, so

@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { countBy } from "./countBy";
 import { identity } from "./identity";
 import { pipe } from "./pipe";
@@ -59,5 +60,13 @@ test("inline array of differently-shaped objects", () => {
     expectTypeOf(b).toEqualTypeOf<string | undefined>();
 
     return a;
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  countBy($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return "a";
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
 import { zip } from "./zip";
 
@@ -110,7 +111,7 @@ describe("dataLast", () => {
     const actual = pipe([1, 2, 3], zip(["a", "b", "c"]));
 
     expectTypeOf(actual).toEqualTypeOf<
-      [[number, string], [number, string], [number, string]]
+      [[number, string]?, [number, string]?, [number, string]?]
     >();
   });
 
@@ -206,4 +207,22 @@ describe("dataLast", () => {
       [[number, string], ...[string, number][]]
     >();
   });
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(zip($typed<[1?, 2?]>(), $typed<["a"?, "b"?]>())).toEqualTypeOf<
+    [[1, "a"]?, [2, "b"]?]
+  >();
+});
+
+test("tuple with required and optional items", () => {
+  expectTypeOf(zip($typed<[1, 2?]>(), $typed<["a", "b"]>())).toEqualTypeOf<
+    [[1, "a"], [2, "b"]?]
+  >();
+});
+
+test("tuple and array", () => {
+  expectTypeOf(zip($typed<[1, 2]>(), $typed<string[]>())).toEqualTypeOf<
+    [[1, string]?, [2, string]?]
+  >();
 });

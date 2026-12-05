@@ -7,9 +7,9 @@ import type {
 } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
 import type { IntRangeInclusive } from "./internal/types/IntRangeInclusive";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { NTuple } from "./internal/types/NTuple";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
-import type { PartialArray } from "./internal/types/PartialArray";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
 
@@ -32,9 +32,12 @@ type Chunk<
     ? LessThan<N, 1> extends true
       ? never
       : LessThan<N, MAX_LITERAL_SIZE> extends true
-        ? // The spread here is used as a form of "Simplify" for arrays; without
-          // it our return type isn't useful.
-          [...LiteralChunk<T, N>]
+        ? TupleParts<T>["optional"] extends readonly []
+          ? // The spread here is used as a form of "Simplify" for arrays;
+            // without it our return type isn't useful.
+            [...LiteralChunk<T, N>]
+          : // Optional items make the number of chunks unknown.
+            GenericChunk<T>
         : GenericChunk<T>
     : GenericChunk<T>;
 
@@ -43,18 +46,21 @@ type LiteralChunk<T extends readonly unknown[], N extends number> =
       ? ChunkRestElement<
           // Our result will always have the prefix tuple chunked the same way,
           // so we compute it once here and send it to the main logic below
-          ChunkFixedTuple<TuplePrefix<T>, N>,
+          ChunkFixedTuple<TupleParts<T>["required"], N>,
           TupleParts<T>["item"],
           TupleParts<T>["suffix"],
           N
         >
       : // Without a rest element the whole array is a fixed tuple, so the
         // prefix chunks are the whole output.
-        ChunkFixedTuple<TuplePrefix<T>, N>)
+        ChunkFixedTuple<TupleParts<T>["required"], N>)
   // If both the prefix and suffix tuples are empty then our input is a simple
   // array of the form `Item[]`. This means it could also be empty, so we
   // need to add the empty output to our return type.
-  | ([...TuplePrefix<T>, ...TupleParts<T>["suffix"]] extends readonly []
+  | ([
+      ...TupleParts<T>["required"],
+      ...TupleParts<T>["suffix"],
+    ] extends readonly []
       ? []
       : never);
 
@@ -181,14 +187,8 @@ type SuffixChunk<
  */
 type GenericChunk<T extends readonly unknown[]> = T extends
   readonly [...unknown[], unknown] | readonly [unknown, ...unknown[]]
-  ? NonEmptyArray<NonEmptyArray<T[number]>>
-  : NonEmptyArray<T[number]>[];
-
-// TODO: Chunk was built before we handled optional elements correctly. It needs to be fixed to handle these correctly, specifically in regard to optional elements creating whole chunks that themselves need to be optional, but that their items themselves should not be optional, except the last chunk...
-type TuplePrefix<T extends readonly unknown[]> = [
-  ...TupleParts<T>["required"],
-  ...PartialArray<TupleParts<T>["optional"]>,
-];
+  ? NonEmptyArray<NonEmptyArray<ItemOf<T>>>
+  : NonEmptyArray<ItemOf<T>>[];
 
 /**
  * Split an array into groups the length of `size`. If `data` can't be split evenly, the final chunk will be the remaining elements.

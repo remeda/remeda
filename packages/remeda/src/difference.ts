@@ -1,7 +1,15 @@
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { IsNever } from "type-fest";
 import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
+
+// Values that don't share a type with any of the items can't exclude any of
+// them, so they are rejected by intersecting them with `never`.
+type SharingTypes<Items, Values> =
+  IsNever<Extract<Values, Items> | Extract<Items, Values>> extends true
+    ? never
+    : unknown;
 
 /**
  * Excludes the values from `other` array. The output maintains the same order
@@ -25,11 +33,15 @@ export function difference<T extends readonly unknown[]>(
 ): ArrayOfItems<T>;
 
 export function difference<
-  // When the values are wider than the items we infer them on their own, and
-  // only require the items to fit in them.
-  T extends readonly S[number][],
+  T extends readonly unknown[],
+  // When the values aren't all items we infer them on their own, and only
+  // require them to share a type with the items.
   S extends readonly unknown[],
->(data: T, other: S): ArrayOfItems<T>;
+>(
+  data: T,
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- `S` is readonly and `SharingTypes` is `unknown` or `never`; the rule doesn't resolve the conditional type (suspected typescript-eslint limitation).
+  other: S & SharingTypes<T[number], S[number]>,
+): ArrayOfItems<T>;
 
 /**
  * Excludes the values from `other` array. The output maintains the same order
@@ -55,12 +67,11 @@ export function difference<T extends readonly unknown[] = never>(
 export function difference<S extends readonly unknown[]>(
   // Otherwise we allow S to be inferred directly from the operand.
   other: S,
-): <
-  // The values can be wider than the items, so we only require the items to
-  // fit in them.
-  T extends readonly S[number][],
->(
-  data: T,
+): <T extends readonly unknown[]>(
+  // The values don't have to be items, they only need to share a type with
+  // them.
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- `T` is readonly and `SharingTypes` is `unknown` or `never`; the rule doesn't resolve the conditional type (suspected typescript-eslint limitation).
+  data: T & SharingTypes<T[number], S[number]>,
 ) => ArrayOfItems<T>;
 
 export function difference(

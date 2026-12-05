@@ -1,4 +1,5 @@
 import { purry1 } from "./internal/purryByArity";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 type Only<T extends readonly unknown[]> = T extends
@@ -8,8 +9,8 @@ type Only<T extends readonly unknown[]> = T extends
   | readonly [unknown, unknown, ...unknown[]]
   ? undefined
   : T extends readonly [unknown]
-    ? T[number]
-    : T[number] | undefined;
+    ? ItemOf<T>
+    : ItemOf<T> | undefined;
 
 /**
  * Returns the first and only element of `data`, or undefined otherwise.

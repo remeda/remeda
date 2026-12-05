@@ -62,7 +62,7 @@ describe("some items match", () => {
         $typed<[number, number | string, string]>(),
         $typed<number>(),
       ),
-    ).toEqualTypeOf<[number] | [number, number]>();
+    ).toEqualTypeOf<[number, number?]>();
   });
 
   test("fixed tuple starting with a narrowed item", () => {
@@ -77,13 +77,13 @@ describe("some items match", () => {
         $typed<[number | string, number | string]>(),
         $typed<number>(),
       ),
-    ).toEqualTypeOf<[] | [number] | [number, number]>();
+    ).toEqualTypeOf<[number?, number?]>();
   });
 
   test("optional tuple", () => {
     expectTypeOf(
       narrowedPrefixes($typed<[number?, string?]>(), $typed<number>()),
-    ).toEqualTypeOf<[] | [number]>();
+    ).toEqualTypeOf<[number?]>();
   });
 
   test("mixed tuple", () => {
@@ -92,7 +92,7 @@ describe("some items match", () => {
         $typed<[number, (number | string)?]>(),
         $typed<number>(),
       ),
-    ).toEqualTypeOf<[number] | [number, number]>();
+    ).toEqualTypeOf<[number, number?]>();
   });
 
   test("array", () => {
@@ -128,7 +128,7 @@ describe("some items match", () => {
   test("optional-prefix array", () => {
     expectTypeOf(
       narrowedPrefixes($typed<[number?, ...string[]]>(), $typed<number>()),
-    ).toEqualTypeOf<[] | [number]>();
+    ).toEqualTypeOf<[number?]>();
   });
 
   test("fixed-suffix array", () => {

@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { add } from "./add";
 import { constant } from "./constant";
 import { first } from "./first";
@@ -246,4 +247,12 @@ test("compiles inside a generic wrapper", () => {
     );
 
   expectTypeOf(firstItems([1, 2, 3])).toEqualTypeOf<number[]>();
+});
+
+test("callback items of a tuple with optional items", () => {
+  map($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
+  });
 });

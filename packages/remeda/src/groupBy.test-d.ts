@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { groupBy } from "./groupBy";
 import { identity } from "./identity";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
@@ -165,4 +166,18 @@ test("inline array of differently-shaped objects", () => {
 
     return a;
   });
+});
+
+test("callback items of a tuple with optional items", () => {
+  groupBy($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return "a";
+  });
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(groupBy($typed<[1?, 2?]>(), () => "a")).toEqualTypeOf<
+    Partial<Record<"a", NonEmptyArray<1 | 2>>>
+  >();
 });

@@ -6,8 +6,10 @@ import type {
 } from "type-fest";
 import type { DisjointUnionFields } from "./internal/types/DisjointUnionFields";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
-import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 import type { TupleParts } from "./internal/types/TupleParts";
+import type { WithoutOptionalItems } from "./internal/types/WithoutOptionalItems";
 
 /**
  * Merge a tuple of object types, where props from later objects override earlier props.
@@ -30,13 +32,17 @@ type MergeUnion<T extends object> = Simplify<
   SharedUnionFields<T> & Partial<DisjointUnionFields<T>>
 >;
 
-type MergeAll<T extends readonly object[]> =
+type MergeAll<T extends readonly unknown[]> =
   // determine if it's a tuple or array
   TupleParts<T> extends { item: never }
-    ? T extends readonly []
-      ? EmptyObject
-      : MergeTuple<T>
-    : MergeUnion<T[number]> | EmptyObject;
+    ? // Any number of the optional objects might be missing from the end, so
+      // each number of present objects is merged on its own.
+      WithoutOptionalItems<T> extends infer Shape extends readonly unknown[]
+      ? Shape extends readonly []
+        ? EmptyObject
+        : MergeTuple<Shape>
+      : never
+    : MergeUnion<Extract<ItemOf<T>, object>> | EmptyObject;
 
 /**
  * Merges a list of objects into a single object.
@@ -54,7 +60,7 @@ type MergeAll<T extends readonly object[]> =
 export function mergeAll<T extends object>(
   objects: Readonly<NonEmptyArray<T>>,
 ): MergeUnion<T>;
-export function mergeAll<T extends TupleInferringArray<object>>(
+export function mergeAll<T extends TupleInferringShape<T, object>>(
   objects: T,
 ): MergeAll<T>;
 export function mergeAll(objects: readonly object[]): object {

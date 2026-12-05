@@ -108,6 +108,15 @@ describe("simple rest param case", () => {
     ).toEqualTypeOf<(...parts: readonly (string | undefined)[]) => number>();
   });
 
+  test("undefined bound to a rest param typed with TypeScript's internal `missing` type", () => {
+    expectTypeOf(
+      partialLastBind(
+        (...{ length }: ReturnType<typeof $missingPropertyType>) => length,
+        undefined,
+      ),
+    ).toEqualTypeOf<(...parts: readonly (string | undefined)[]) => number>();
+  });
+
   test("should accept tuple typed partial arg with prefix", () => {
     expectTypeOf(
       partialLastBind(fn, ...(["hello"] as [string, ...string[]])),
@@ -131,6 +140,32 @@ describe("simple rest param case", () => {
   test("should not accept tuple typed partial arg with incorrect suffix", () => {
     // @ts-expect-error [ts2345] - wrong arg type
     partialLastBind(fn, ...(["hello", 1] as [...string[], number]));
+  });
+});
+
+describe("union of parameter lists", () => {
+  const fn = (
+    ...args: [id: number] | [name: string, isActive: boolean]
+  ): number => args.length;
+
+  test("bound argument fits the longer list", () => {
+    expectTypeOf(partialLastBind(fn, true)).toEqualTypeOf<
+      (name: string) => number
+    >();
+  });
+
+  test("bound argument fits the shorter list", () => {
+    expectTypeOf(partialLastBind(fn, 1)).toEqualTypeOf<() => number>();
+  });
+
+  test("bound argument fits an optional parameter", () => {
+    const withOptional = (
+      ...args: [id: number, count?: number] | [name: string, isActive?: boolean]
+    ): number => args.length;
+
+    expectTypeOf(partialLastBind(withOptional, true)).toEqualTypeOf<
+      (name: string) => number
+    >();
   });
 });
 

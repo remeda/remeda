@@ -6,11 +6,12 @@ import {
   type StoppableLazyEvaluator,
 } from "./internal/makeStoppable";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 type Intersected<T extends readonly unknown[], S extends readonly unknown[]> =
   // We distribute the array type so that each array in a union of arrays keeps
   // its own items.
-  T extends unknown ? (T[number] & S[number])[] : never;
+  T extends unknown ? (ItemOf<T> & ItemOf<S>)[] : never;
 
 /**
  * Returns a list of elements that exist in both array. The output maintains the

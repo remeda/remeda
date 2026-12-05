@@ -1,4 +1,5 @@
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Removes elements from an array and, optionally, inserts new elements in
@@ -29,8 +30,8 @@ export function splice<T extends readonly unknown[]>(
   data: T,
   start: number,
   deleteCount: number,
-  replacement?: readonly T[number][],
-): T[number][];
+  replacement?: readonly ItemOf<T>[],
+): ItemOf<T>[];
 
 /**
  * Removes elements from an array and, optionally, inserts new elements in
@@ -59,8 +60,8 @@ export function splice<T extends readonly unknown[]>(
 export function splice<T extends readonly unknown[]>(
   start: number,
   deleteCount: number,
-  replacement?: readonly T[number][],
-): (data: T) => T[number][];
+  replacement?: readonly ItemOf<T>[],
+): (data: T) => ItemOf<T>[];
 
 export function splice(
   dataOrStart: readonly unknown[] | number,

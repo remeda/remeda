@@ -1,6 +1,8 @@
 import type { IsEqual, Join } from "type-fest";
 import { purry3 } from "./internal/purryByArity";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { TupleParts } from "./internal/types/TupleParts";
 
 type Difference<A extends number, B extends number> =
   TupleOfLength<A> extends [...infer U, ...TupleOfLength<B>]
@@ -66,6 +68,17 @@ type SwapArray<
   K1 extends number,
   K2 extends number,
 > =
+  // Whether the indices are in range depends on how many optional items are
+  // there.
+  TupleParts<T>["optional"] extends readonly []
+    ? SwapArrayInRange<T, K1, K2>
+    : ItemOf<T>[];
+
+type SwapArrayInRange<
+  T extends readonly unknown[],
+  K1 extends number,
+  K2 extends number,
+> =
   IsNonNegative<K1> extends true
     ? IsNonNegative<K2> extends true
       ? isLessThan<K1, T["length"]> extends true
@@ -76,8 +89,8 @@ type SwapArray<
             T
         : T
       : // TODO [>3]: Because of limitations on the typescript version used in Remeda we can't build a proper Absolute number type so we can't implement proper typing for negative indices and have to opt for a less-strict type instead. Check out the history for the PR that introduced this TODO to see how it could be implemented.
-        T[number][]
-    : T[number][];
+        ItemOf<T>[]
+    : ItemOf<T>[];
 
 type SwappedIndices<
   T extends readonly unknown[] | string,

@@ -7,6 +7,7 @@ import {
 } from "./internal/makeStoppable";
 import { requireDataByArity } from "./internal/requireData";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { NonEmptyPrefix } from "./internal/types/NonEmptyPrefix";
 
 type ZippingFunction<
@@ -14,8 +15,8 @@ type ZippingFunction<
   S extends readonly unknown[] = readonly unknown[],
   Value = unknown,
 > = (
-  first: T[number],
-  second: S[number],
+  first: ItemOf<T>,
+  second: ItemOf<S>,
   index: number,
   data: readonly [first: T, second: S],
 ) => Value;
@@ -28,8 +29,8 @@ type LazyZippingFunction<
   S extends readonly unknown[] = readonly unknown[],
   Value = unknown,
 > = (
-  first: T[number],
-  second: S[number],
+  first: ItemOf<T>,
+  second: ItemOf<S>,
   index: number,
   data: readonly [first: Readonly<NonEmptyPrefix<T>>, second: S],
 ) => Value;
@@ -134,11 +135,11 @@ const bothListsLast =
   (data: readonly unknown[], other: readonly unknown[]) =>
     zipWithImplementation(data, other, fn);
 
-function zipWithImplementation<
-  T extends readonly unknown[],
-  S extends readonly unknown[],
-  Value,
->(data: T, other: S, fn: ZippingFunction<T, S, Value>): Value[] {
+function zipWithImplementation<Value>(
+  data: readonly unknown[],
+  other: readonly unknown[],
+  fn: ZippingFunction<readonly unknown[], readonly unknown[], Value>,
+): Value[] {
   const datum = [data, other] as const;
   return data.length < other.length
     ? data.map((item, index) => fn(item, other[index], index, datum))
@@ -146,9 +147,9 @@ function zipWithImplementation<
 }
 
 const lazyImplementation = makeStoppable(
-  <T, S extends readonly unknown[], Value>([other, fn]: readonly [
-    other: S,
-    fn: ZippingFunction<readonly T[], S, Value>,
+  <T, Value>([other, fn]: readonly [
+    other: readonly unknown[],
+    fn: ZippingFunction<readonly T[], readonly unknown[], Value>,
   ]): StoppableLazyEvaluator<T, Value> =>
     other.length === 0
       ? LAZY_EMPTY_EVALUATOR

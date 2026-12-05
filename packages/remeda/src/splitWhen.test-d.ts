@@ -4,6 +4,7 @@
  */
 
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { isStrictEqual } from "./isStrictEqual";
 import { pipe } from "./pipe";
 import { splitWhen } from "./splitWhen";
@@ -39,6 +40,14 @@ test("compiles inside a generic wrapper", () => {
   expectTypeOf(splitAtFirst([1, 2, 3], (item) => item > 1)).toEqualTypeOf<
     [number[], number[]]
   >();
+});
+
+test("callback items of a tuple with optional items", () => {
+  splitWhen($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
 });
 
 describe("known issues!", () => {

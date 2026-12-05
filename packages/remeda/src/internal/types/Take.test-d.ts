@@ -1,3 +1,4 @@
+import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { Take } from "./Take";
@@ -94,6 +95,18 @@ describe("count", () => {
     expectTypeOf(take($typed<[1, 2]>(), $typed<number>())).toEqualTypeOf<
       [1?, 2?]
     >();
+  });
+
+  test("branded", () => {
+    expectTypeOf(
+      take($typed<[1, 2]>(), $typed<Tagged<number, "brand">>()),
+    ).toEqualTypeOf<[1?, 2?]>();
+  });
+
+  test("branded literal", () => {
+    expectTypeOf(
+      take($typed<[1, 2]>(), $typed<Tagged<1, "brand">>()),
+    ).toEqualTypeOf<[1]>();
   });
 
   test("not an integer", () => {

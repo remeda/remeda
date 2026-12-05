@@ -316,6 +316,30 @@ describe("intersections with a tuple", () => {
   });
 });
 
+describe("intersections with an array", () => {
+  test("tagged array", () => {
+    expectTypeOf(
+      tupleParts($typed<Tagged<string[], "brand">>()),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [];
+      item: string;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly tagged array", () => {
+    expectTypeOf(
+      tupleParts($typed<Tagged<readonly string[], "brand">>()),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [];
+      item: string;
+      suffix: [];
+    }>();
+  });
+});
+
 describe("fixed tuples longer than the recursion limit", () => {
   type TenItems = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
@@ -371,6 +395,26 @@ describe("fixed tuples longer than the recursion limit", () => {
     ).toEqualTypeOf<{
       required: LongTuple;
       optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("optional items", () => {
+    expectTypeOf(tupleParts($typed<Partial<LongTuple>>())).toEqualTypeOf<{
+      required: [];
+      optional: LongTuple;
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("required and optional items", () => {
+    expectTypeOf(
+      tupleParts($typed<[...HundredItems, ...Partial<LongTuple>]>()),
+    ).toEqualTypeOf<{
+      required: HundredItems;
+      optional: LongTuple;
       item: never;
       suffix: [];
     }>();
@@ -516,5 +560,72 @@ describe("handling of undefined values", () => {
       item: boolean | undefined;
       suffix: [string | undefined];
     }>();
+  });
+});
+
+describe("known issues!", () => {
+  // TypeScript infers `unknown` for the items of an intersection with an
+  // array, except for its first item when it's required, so the other items
+  // can only be typed as any of the array's items.
+  describe("intersections with an array only read their first item", () => {
+    test("prefix", () => {
+      const result =
+        tupleParts($typed<Tagged<[number, ...string[]], "brand">>());
+
+      expectTypeOf(result).not.toEqualTypeOf<{
+        required: [number];
+        optional: [];
+        item: string;
+        suffix: [];
+      }>();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<{
+        required: [number];
+        optional: [];
+        item: number | string;
+        suffix: [];
+      }>();
+    });
+
+    test("optional prefix", () => {
+      const result =
+        tupleParts($typed<Tagged<[number, string?, ...boolean[]], "brand">>());
+
+      expectTypeOf(result).not.toEqualTypeOf<{
+        required: [number];
+        optional: [string];
+        item: boolean;
+        suffix: [];
+      }>();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<{
+        required: [number];
+        optional: [];
+        item: number | string | boolean | undefined;
+        suffix: [];
+      }>();
+    });
+
+    test("suffix", () => {
+      const result =
+        tupleParts($typed<Tagged<[...string[], number], "brand">>());
+
+      expectTypeOf(result).not.toEqualTypeOf<{
+        required: [];
+        optional: [];
+        item: string;
+        suffix: [number];
+      }>();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<{
+        required: [];
+        optional: [];
+        item: string | number;
+        suffix: [string | number];
+      }>();
+    });
   });
 });

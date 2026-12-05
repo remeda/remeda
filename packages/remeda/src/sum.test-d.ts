@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
 import { sum } from "./sum";
 
@@ -93,6 +94,10 @@ test("doesn't allow mixed arrays", () => {
 
 test("array literals are inferred as tuples", () => {
   expectTypeOf(sum([1n, 2n])).toEqualTypeOf<bigint>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(sum($typed<[1?, 2?]>())).toEqualTypeOf<number>();
 });
 
 describe("known issues!", () => {

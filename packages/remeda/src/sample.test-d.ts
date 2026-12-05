@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { first } from "./first";
 import { sample } from "./sample";
 
@@ -1290,4 +1291,10 @@ test("compiles inside a generic wrapper", () => {
   const pick = <T>(data: readonly T[]): T | undefined => first(sample(data, 1));
 
   expectTypeOf(pick([1, 2, 3])).toEqualTypeOf<number | undefined>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(sample($typed<[1?, 2?]>(), 1)).toEqualTypeOf<
+    [] | [1?, 2?] | [2?] | [1?]
+  >();
 });

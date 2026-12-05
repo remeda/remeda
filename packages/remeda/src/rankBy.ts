@@ -3,6 +3,7 @@ import {
   type OrderRules,
 } from "./internal/purryOrderRules";
 import type { CompareFunction } from "./internal/types/CompareFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Calculates the rank of an item in an array based on `rules`. The rank is the position where the item would appear in the sorted array. This function provides an efficient way to determine the rank in *O(n)* time, compared to *O(nlogn)* for the equivalent `sortedIndex(sortBy(data, ...rules), item)`.
@@ -25,8 +26,8 @@ import type { CompareFunction } from "./internal/types/CompareFunction";
 export function rankBy<T extends readonly unknown[]>(
   // We first try to infer T from the data alone, to support unions of arrays.
   data: T,
-  item: T[number],
-  ...rules: OrderRules<T[number]>
+  item: ItemOf<T>,
+  ...rules: OrderRules<ItemOf<T>>
 ): number;
 
 export function rankBy<T>(
@@ -57,8 +58,8 @@ export function rankBy<T>(
 export function rankBy<T extends readonly unknown[] = never>(
   // We first try to infer T through the callback to allow the type to be pulled
   // from the call site it is used in (like `pipe`).
-  item: T[number],
-  ...rules: OrderRules<T[number]>
+  item: ItemOf<T>,
+  ...rules: OrderRules<ItemOf<T>>
 ): (data: T) => number;
 
 export function rankBy<T>(

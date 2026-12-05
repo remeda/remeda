@@ -12,12 +12,16 @@ type Sampled<T extends readonly unknown[], N extends number> = [N] extends [0]
     ? []
     : IsNever<NonNegativeInteger<N>> extends true
       ? SampledPrimitive<T>
-      : IsLongerThan<T, N> extends true
-        ? SampledLiteral<T, N>
-        : // If our tuple can never fulfil the sample size the only valid sample
-          // is the whole input tuple. Because it's a shallow clone we also
-          // strip any readonly-ness.
-          Writable<T>;
+      : TupleParts<T>["optional"] extends readonly []
+        ? IsLongerThan<T, N> extends true
+          ? SampledLiteral<T, N>
+          : // If our tuple can never fulfil the sample size the only valid
+            // sample is the whole input tuple. Because it's a shallow clone we
+            // also strip any readonly-ness.
+            Writable<T>
+        : // Optional items make the input's length unknown, so samples of
+          // every size are possible.
+          SampledPrimitive<T>;
 
 /**
  * When N is not a non-negative integer **literal** we can't use it in our
@@ -26,7 +30,6 @@ type Sampled<T extends readonly unknown[], N extends number> = [N] extends [0]
  */
 type SampledPrimitive<T extends readonly unknown[]> = [
   ...FixedSubTuples<TupleParts<T>["required"]>,
-  // TODO: This might be accurate, but We currently have no tests that check optional elements!
   ...PartialArray<FixedSubTuples<TupleParts<T>["optional"]>>,
   ...RestItemsOf<T>,
   ...FixedSubTuples<TupleParts<T>["suffix"]>,
@@ -40,7 +43,6 @@ type SampledLiteral<T extends readonly unknown[], N extends number> =
   | Combinations<
       [
         ...TupleParts<T>["required"],
-        // TODO: This deliberately ignores optional elements which we don't have tests for either. In order to handle optional elements we can treat the "optional" tuple-part as more required elements.
         // We add N elements of the `item` type to the tuple so that we
         // consider any combination possible of elements of the prefix items,
         // any amount of rest items, and suffix items.
@@ -54,7 +56,6 @@ type SampledLiteral<T extends readonly unknown[], N extends number> =
   // one sub-tuple at each length from the minimum length of T and up to N-1.
   | SubSampled<
       TupleParts<T>["required"],
-      // TODO: This deliberately ignores optional elements which we don't have tests for either. In order to handle optional elements we can treat the "optional" tuple-part as more required elements.
       TupleParts<T>["item"],
       TupleParts<T>["suffix"],
       N

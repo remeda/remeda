@@ -1,3 +1,5 @@
+import type { ItemOf } from "./ItemOf";
+
 /**
  * The result of a function that takes T and returns its items back as-is in
  * an array, but might also drop (filter) and/or reorder them in the process
@@ -10,8 +12,8 @@ export type ArrayOfItems<T extends readonly unknown[]> =
       // parameter, so TypeScript can resolve this inside generic functions. It
       // also keeps `any` from resolving to a union of both branches below.
       number extends T["length"]
-      ? T[number][]
+      ? ItemOf<T>[]
       : T extends readonly []
         ? []
-        : T[number][]
+        : ItemOf<T>[]
     : never;

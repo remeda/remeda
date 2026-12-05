@@ -1,7 +1,8 @@
 import { purry1 } from "./internal/purryByArity";
-import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 
-type Sum<T extends readonly bigint[] | readonly number[]> =
+type Sum<T extends readonly unknown[]> =
   // Empty arrays would always result in a sum of (a non-bigint) 0.
   T extends readonly []
     ? 0
@@ -9,7 +10,7 @@ type Sum<T extends readonly bigint[] | readonly number[]> =
       T extends readonly [bigint, ...(readonly unknown[])]
       ? bigint
       : // But an empty bigint array would result in a non-bigint 0.
-        T[number] extends bigint
+        ItemOf<T> extends bigint
         ? bigint | 0
         : // Non-bigint arrays are always handled correctly.
           number;
@@ -36,7 +37,7 @@ type Sum<T extends readonly bigint[] | readonly number[]> =
  * @category Number
  */
 export function sum<
-  T extends TupleInferringArray<bigint> | TupleInferringArray<number>,
+  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
 >(data: T): Sum<T>;
 
 /**
@@ -60,7 +61,7 @@ export function sum<
  * @category Number
  */
 export function sum(): <
-  T extends TupleInferringArray<bigint> | TupleInferringArray<number>,
+  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
 >(
   data: T,
 ) => Sum<T>;

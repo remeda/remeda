@@ -381,3 +381,11 @@ describe("data-last", () => {
 test("array literals are inferred as tuples", () => {
   expectTypeOf(findLast([1, "a"], isString)).toEqualTypeOf<string>();
 });
+
+test("callback items of a tuple with optional items", () => {
+  findLast($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});

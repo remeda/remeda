@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { mean } from "./mean";
 import { pipe } from "./pipe";
 
@@ -62,4 +63,8 @@ describe("dataLast", () => {
 
 test("array literals are inferred as tuples", () => {
   expectTypeOf(mean([1, 2])).toEqualTypeOf<number>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(mean($typed<[1?, 2?]>())).toEqualTypeOf<number | undefined>();
 });

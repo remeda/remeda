@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative } from "type-fest";
+import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
 import type { PartialArray } from "./PartialArray";
 import type { RestItemsOf } from "./RestItemsOf";
 import type { Suffixes } from "./Suffixes";
@@ -17,7 +17,9 @@ export type TakeLast<T extends readonly unknown[], N extends number> =
       ? IsNegative<N> extends true
         ? // We take nothing...
           []
-        : IsInteger<N> extends true
+        : // `IsInteger` also accepts a branded `number` (e.g.,
+          // `Tagged<number, "brand">`), which isn't a literal.
+          [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
           ? TakeLastFromParts<
               TupleParts<T>["required"],
               TupleParts<T>["optional"],
@@ -25,14 +27,10 @@ export type TakeLast<T extends readonly unknown[], N extends number> =
               TupleParts<T>["suffix"],
               N
             >
-          : // When the count is not a literal we can't say how many items would
-            // be taken so we need to consider all possible values - which
-            // would result in any of the inputs suffixes. For non-integer
-            // literals we fallback to the same type, although we know it's
-            // technically much wider than the output (but still correct),
-            // instead of rounding the literal up - this makes our type cheaper
-            // and lighter to compute, for a rare edge-case that doesn't make a
-            // lot of sense anyway (why would someone `takeLast(data, 1.5)`?).
+          : // When the count isn't a literal we can't say how many items are
+            // taken, so the output could be any of the input's suffixes. A
+            // non-integer literal gets the same output, which includes the
+            // suffix for its count rounded up.
             Suffixes<T>
       : never
     : never;
@@ -49,34 +47,38 @@ type TakeLastFromParts<
   Suffix,
   N,
   Taken extends readonly unknown[] = [],
-> = Taken["length"] extends N
-  ? // We've reached the stop condition of the recursion.
-    Taken
-  : Suffix extends readonly [...infer Rest, infer Last]
-    ? TakeLastFromParts<
-        Required,
-        Optional,
-        RestItems,
-        Rest,
-        N,
-        [Last, ...Taken]
-      >
-    : RestItems extends readonly []
-      ? TakeLastFixedTuple<
-          // Without rest items the input is a fixed tuple with an optional part
-          // (which could be empty), so we need to consider all possible ways
-          // the optional part "plays out", and then take N items from each one
-          // of those.
-          WithIncrementalOptionals<Required, Optional>,
+> =
+  // A branded literal count (e.g., `Tagged<2, "brand">`) only matches the
+  // length from its own side.
+  N extends Taken["length"]
+    ? // We've reached the stop condition of the recursion.
+      Taken
+    : Suffix extends readonly [...infer Rest, infer Last]
+      ? TakeLastFromParts<
+          Required,
+          Optional,
+          RestItems,
+          Rest,
           N,
-          Taken
+          [Last, ...Taken]
         >
-      : // The number of rest items isn't known, so the result is any suffix of
-        // what's left.
-        [
-          ...Suffixes<[...Required, ...PartialArray<Optional>, ...RestItems]>,
-          ...Taken,
-        ];
+      : RestItems extends readonly []
+        ? TakeLastFixedTuple<
+            // Without rest items the input is a fixed tuple with an optional part
+            // (which could be empty), so we need to consider all possible ways
+            // the optional part "plays out", and then take N items from each one
+            // of those.
+            WithIncrementalOptionals<Required, Optional>,
+            N,
+            Taken
+          >
+        : // The number of rest items isn't known, so the items taken before
+          // `Taken` could be any suffix of what's left. Suffixes longer than the
+          // items left to take never happen, but are part of the output too.
+          [
+            ...Suffixes<[...Required, ...PartialArray<Optional>, ...RestItems]>,
+            ...Taken,
+          ];
 
 // Take a literal integer `N` amount of items from the tail of a fixed-tuple.
 type TakeLastFixedTuple<
@@ -86,7 +88,7 @@ type TakeLastFixedTuple<
   // once the suffix is consumed, it **shares** the `Taken` array which contains
   // the items already taken from the suffix and adds to it.
   Taken extends readonly unknown[],
-> = Taken["length"] extends N
+> = N extends Taken["length"]
   ? Taken
   : T extends readonly [...infer Rest, infer Last]
     ? TakeLastFixedTuple<Rest, N, [Last, ...Taken]>

@@ -47,113 +47,166 @@ type TuplePartsNarrowedSuffixes<
   Required extends readonly unknown[],
   Optional extends readonly unknown[],
   Item,
-  Suffix,
+  Suffix extends readonly unknown[],
   Condition,
 > =
   IsNever<Item> extends true
     ? // Without a rest item the input is one of a few fixed tuples, each
       // ending with a different item.
-      FixedTupleNarrowedSuffixes<
+      ItemsNarrowedSuffixes<
         WithIncrementalOptionals<Required, Optional>,
         Condition
       >
-    : Suffix extends readonly []
-      ? NormalizedUnion<
-          ArrayNarrowedSuffixes<
-            Item,
+    : Optional extends readonly []
+      ? ItemsNarrowedSuffixes<Suffix, Condition, Item, Required>
+      : // Tuples can't have both optional items and a suffix.
+        NormalizedUnion<
+          // Rest items only follow the optional items when all of them are
+          // present.
+          ItemsNarrowedSuffixes<
+            [],
             Condition,
-            // Rest items only follow the optional items when all of them are
-            // present.
+            Item,
             [...Required, ...Optional]
           >,
           // With an empty rest, the input is one of the fixed tuples.
-          FixedTupleNarrowedSuffixes<
+          ItemsNarrowedSuffixes<
             WithIncrementalOptionals<Required, Optional>,
             Condition
           >
-        >
-      : // The input always ends with its suffix. Tuples can't have both
-        // optional items and a suffix, so only the required items come before
-        // the rest items.
-        FixedTupleNarrowedSuffixes<
-          Suffix,
-          Condition,
-          ArrayNarrowedSuffixes<Item, Condition, Required>
         >;
 
-// We go from the beginning, so that the outputs of the items before each item
-// are known when we get to it. They are accumulated so that the recursion is a
-// tail call, which TypeScript allows to go much deeper, as needed for long
-// tuples.
-type FixedTupleNarrowedSuffixes<
+// We go from the end, adding each item to the start of the output that keeps
+// all the items so far (`Output`). Wherever the output could stop, the output
+// so far is one of the outcomes. The recursion is in tail position, which
+// TypeScript allows to go much deeper, as needed for long tuples.
+//
+// The outcomes hold the items as they are in the input, and are narrowed when
+// the walk ends. TypeScript resolves an item narrowed by a long union
+// `Condition` again each time it copies a tuple holding it, so the cost would
+// otherwise grow with the cube of the number of items.
+type ItemsNarrowedSuffixes<
   T,
   Condition,
-  // The outputs of whatever comes before the items of `T`.
+  // The rest items before the items of `T`, if there are any.
+  RestItem = never,
+  // The items before the rest items.
+  Before extends readonly unknown[] = [],
   Output extends readonly unknown[] = [],
-> = T extends readonly [infer Head, ...infer Rest]
-  ? FixedTupleNarrowedSuffixes<
-      Rest,
-      Condition,
-      // We check if the item matches the condition.
-      Assignability<
-        Head,
+  Outcomes = never,
+> = T extends readonly [...infer Rest, infer Last]
+  ? Assignability<Last, Condition, MatchKind> extends "full"
+    ? // An item that always matches can't stop the output.
+      ItemsNarrowedSuffixes<
+        Rest,
         Condition,
-        {
-          // When it always matches it's added to the outputs that precede it.
-          full: [...Output, Head];
-
-          // When it only partially matches we narrow down the item too.
-          partial: EmptyOrEndingWith<Output, Narrowed<Head, Condition>>;
-
-          // When it never matches everything before it would never be part of
-          // the output.
-          none: [];
-        }
+        RestItem,
+        Before,
+        [Last, ...Output],
+        Outcomes
       >
-    >
-  : Output;
+    : Assignability<Last, Condition, MatchKind> extends "partial"
+      ? ItemsNarrowedSuffixes<
+          Rest,
+          Condition,
+          RestItem,
+          Before,
+          [Last, ...Output],
+          Outcomes | Output
+        >
+      : // The output always stops after an item that never matches.
+        NarrowedItems<Outcomes | Output, Condition>
+  : IsNever<RestItem> extends true
+    ? NarrowedItems<Outcomes | Output, Condition>
+    : RestNarrowedSuffixes<RestItem, Before, Condition, Output, Outcomes>;
 
-type ArrayNarrowedSuffixes<Item, Condition, Before> = Assignability<
+type MatchKind = { full: "full"; partial: "partial"; none: "none" };
+
+type RestNarrowedSuffixes<
+  Item,
+  Before extends readonly unknown[],
+  Condition,
+  Output extends readonly unknown[],
+  Outcomes,
+> =
+  Assignability<Item, Condition, MatchKind> extends "none"
+    ? // The output stops at the last rest item, or goes on into the items
+      // before them when there are none.
+      ItemsNarrowedSuffixes<
+        Before,
+        Condition,
+        never,
+        [],
+        Output,
+        Outcomes | Output
+      >
+    : [
+          Assignability<Item, Condition, MatchKind>,
+          LastItemMatch<Before, Condition>,
+        ] extends ["full", "full"]
+      ? // Neither the rest items nor the item before them can stop the output.
+        ItemsNarrowedSuffixes<
+          Before,
+          Condition,
+          never,
+          [],
+          [...Item[], ...Output],
+          Outcomes
+        >
+      : // The output can stop anywhere in the rest items, or right before them.
+        StoppingRestNarrowedSuffixes<Item, Before, Condition, Output, Outcomes>;
+
+type LastItemMatch<
+  T extends readonly unknown[],
+  Condition,
+> = T extends readonly [...unknown[], infer Last]
+  ? Assignability<Last, Condition, MatchKind>
+  : // With no items before the rest items, the output stops before them.
+    "none";
+
+// The outcomes that go on into the items before the rest items are often
+// already covered by the outcome that stops in the rest items, so they are left
+// out.
+type StoppingRestNarrowedSuffixes<
+  Item,
+  Before extends readonly unknown[],
+  Condition,
+  Output extends readonly unknown[],
+  Outcomes,
+> =
+  WithoutCoveredOutcomes<Item, Condition, Output, Outcomes> extends [
+    infer RestOutcome,
+    infer OtherOutcomes,
+  ]
+    ? | NarrowedItems<OtherOutcomes, Condition>
+      | NormalizedUnion<
+          NarrowedItems<RestOutcome, Condition>,
+          ItemsNarrowedSuffixes<
+            Before,
+            Condition,
+            never,
+            [],
+            [...Item[], ...Output]
+          >
+        >
+    : never;
+
+// The outcome that stops in the rest items (`[...Item[], ...Output]`) also
+// covers the outcomes that stop after the items at the start of `Output` that
+// are narrowed to the same type as the rest items, so they are merged into it.
+type WithoutCoveredOutcomes<
   Item,
   Condition,
-  {
-    // No rest item stops the output, so it always goes through all of them and
-    // on into the fixed items before them.
-    full: FixedTupleNarrowedSuffixes<
-      Before,
-      Condition
-    > extends infer BeforeOutputs extends readonly unknown[]
-      ? [] extends BeforeOutputs
-        ? // When `[]` is one of the outputs of the fixed items, the output can
-          // also be just rest items, and that `Item[]` already covers every
-          // output whose fixed items are all assignable to `Item`.
-          NormalizedUnion<Item[], [...BeforeOutputs, ...Item[]]>
-        : [...BeforeOutputs, ...Item[]]
-      : never;
+  Output extends readonly unknown[],
+  Outcomes,
+> = Output extends readonly [infer First, ...infer Rest]
+  ? IsEqual<Narrowed<First, Condition>, Narrowed<Item, Condition>> extends true
+    ? Rest extends Outcomes
+      ? WithoutCoveredOutcomes<Item, Condition, Rest, Exclude<Outcomes, Rest>>
+      : [[...Item[], ...Output], Outcomes]
+    : [[...Item[], ...Output], Outcomes]
+  : [[...Item[], ...Output], Outcomes];
 
-    // On partial matches we also need to narrow the item type we use.
-    partial: NormalizedUnion<
-      Narrowed<Item, Condition>[],
-      [
-        ...FixedTupleNarrowedSuffixes<Before, Condition>,
-        ...Narrowed<Item, Condition>[],
-      ]
-    >;
-
-    // When there is no match the rest item either stopped us, or when it is
-    // empty, we act as if it didn't exist.
-    none: [] | FixedTupleNarrowedSuffixes<Before, Condition>;
-  }
->;
-
-// Either the empty tuple, or each of the tuples in `T` followed by `Item`.
-type EmptyOrEndingWith<T extends readonly unknown[], Item> = NormalizedUnion<
-  T extends unknown
-    ? IsEqual<T, Item[]> extends true
-      ? // An `Item[]` stays as is, since `[] | [...Item[], Item]` is `Item[]`,
-        // which then also covers the empty tuple.
-        T
-      : [...T, Item]
-    : never,
-  []
->;
+type NarrowedItems<T, Condition> = T extends unknown
+  ? { [Index in keyof T]: Narrowed<T[Index], Condition> }
+  : never;

@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { dropFirstBy } from "./dropFirstBy";
 import { identity } from "./identity";
 import { map } from "./map";
@@ -91,5 +92,13 @@ test("inline array of differently-shaped objects", () => {
     expectTypeOf(b).toEqualTypeOf<string | undefined>();
 
     return a;
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  dropFirstBy($typed<[1?, 2?]>(), 1, (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
   });
 });

@@ -1,4 +1,5 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { constant } from "./constant";
 import { identity } from "./identity";
 import { pipe } from "./pipe";
@@ -111,5 +112,17 @@ test("inline array of differently-shaped objects", () => {
       return a;
     },
     identity(),
+  );
+});
+
+test("callback items of a tuple with optional items", () => {
+  pullObject(
+    $typed<[1?, 2?]>(),
+    (item) => {
+      expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+      return "a";
+    },
+    (item) => item,
   );
 });

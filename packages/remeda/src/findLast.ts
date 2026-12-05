@@ -1,3 +1,4 @@
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { LastArrayElement } from "type-fest";
 import type { Assignability } from "./internal/types/Assignability";
 import type {
@@ -64,7 +65,7 @@ type FoundLastNonRefined<
   T extends readonly unknown[],
   IsItemIncluded extends boolean,
 > = boolean extends IsItemIncluded
-  ? T[number] | undefined
+  ? ItemOf<T> | undefined
   : IsItemIncluded extends true
     ? // `findLast(data, constant(true))` is equivalent to `last(data)`.
       LastArrayElement<T>

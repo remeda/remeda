@@ -2,7 +2,8 @@ import type { Simplify } from "type-fest";
 import type { BoundedPartial } from "./internal/types/BoundedPartial";
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 
 // Takes a union of literals and creates a union of records with the value V for
 // each key **separately**
@@ -14,8 +15,8 @@ type FromKeys<T extends readonly unknown[], V> = T extends readonly []
     {}
   : T extends readonly [infer Head, ...infer Rest]
     ? ExactlyOneKey<Head, V> & FromKeys<Rest, V>
-    : T[number] extends PropertyKey
-      ? BoundedPartial<Record<T[number], V>>
+    : ItemOf<T> extends PropertyKey
+      ? BoundedPartial<Record<ItemOf<T>, V>>
       : never;
 
 /**
@@ -42,7 +43,7 @@ type FromKeys<T extends readonly unknown[], V> = T extends readonly []
  * @dataFirst
  * @category Object
  */
-export function fromKeys<T extends TupleInferringArray<PropertyKey>, V>(
+export function fromKeys<T extends TupleInferringShape<T, PropertyKey>, V>(
   data: T,
   mapper: ArrayCallback<T, V>,
 ): Simplify<FromKeys<T, V>>;
@@ -69,7 +70,7 @@ export function fromKeys<T extends TupleInferringArray<PropertyKey>, V>(
  * @dataLast
  * @category Object
  */
-export function fromKeys<T extends TupleInferringArray<PropertyKey>, V>(
+export function fromKeys<T extends TupleInferringShape<T, PropertyKey>, V>(
   mapper: ArrayCallback<T, V>,
 ): (data: T) => Simplify<FromKeys<T, V>>;
 

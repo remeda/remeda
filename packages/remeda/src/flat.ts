@@ -6,11 +6,14 @@ import {
 } from "./internal/lazyControl";
 import { withLazyImplementation } from "./internal/lazyDataLastImplementation";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
+import type { Concatenated } from "./internal/types/Concatenated";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { TupleParts } from "./internal/types/TupleParts";
+import type { WithoutOptionalItems } from "./internal/types/WithoutOptionalItems";
 
 type FlatArray<
-  T,
+  T extends readonly unknown[],
   Depth extends number,
   Iteration extends readonly unknown[] = [],
 > = Depth extends Iteration["length"]
@@ -23,18 +26,22 @@ type FlatArray<
       ? // Tuples could be special-cased by "iterating" over each item
         // separately so that we maintain more information from the input type,
         // instead of putting all values in a union.
-        [
-          ...(Item extends readonly unknown[]
+        Concatenated<
+          Item extends readonly unknown[]
             ? // If the item itself is an array we continue going deeper
               FlatArray<Item, Depth, [...Iteration, unknown]>
             : // But if it isn't we add it to the output tuple
-              [Item]),
+              [Item],
           // And we merge this with the result from the rest of the tuple.
-          ...FlatArray<Rest, Depth, Iteration>,
-        ]
-      : // For simple arrays we compute the item type, and wrap it with an
-        // array.
-        FlatSimpleArrayItems<T, Depth, Iteration>[];
+          FlatArray<Rest, Depth, Iteration>
+        >
+      : TupleParts<T>["optional"] extends readonly []
+        ? // For simple arrays we compute the item type, and wrap it with an
+          // array.
+          FlatSimpleArrayItems<T, Depth, Iteration>[]
+        : // A tuple that starts with an optional item is flattened for each
+          // number of optional items present.
+          FlatArray<WithoutOptionalItems<T>, Depth, Iteration>;
 
 // This type is based on the built-in type for `Array.prototype.flat` from the
 // ES2019 Array typescript library, but we improved it to handle any depth

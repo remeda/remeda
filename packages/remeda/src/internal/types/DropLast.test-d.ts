@@ -113,6 +113,18 @@ describe("count", () => {
     >();
   });
 
+  test("branded", () => {
+    expectTypeOf(
+      dropLast($typed<[1, 2]>(), $typed<Tagged<number, "brand">>()),
+    ).toEqualTypeOf<[1?, 2?]>();
+  });
+
+  test("branded literal", () => {
+    expectTypeOf(
+      dropLast($typed<[1, 2]>(), $typed<Tagged<1, "brand">>()),
+    ).toEqualTypeOf<[1]>();
+  });
+
   test("not an integer", () => {
     expectTypeOf(dropLast($typed<[1, 2]>(), 1.5)).toEqualTypeOf<[1?, 2?]>();
   });

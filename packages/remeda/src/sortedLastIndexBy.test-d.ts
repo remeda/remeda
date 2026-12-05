@@ -181,6 +181,14 @@ test("inline array of differently-shaped objects", () => {
   });
 });
 
+test("callback items of a tuple with optional items", () => {
+  sortedLastIndexBy($typed<[1?, 2?]>(), 1, (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
+  });
+});
+
 describe("known issues!", () => {
   test("a value function typed on an item wider than the items", () => {
     // The item isn't one of the items, so `T` is inferred from the item alone,

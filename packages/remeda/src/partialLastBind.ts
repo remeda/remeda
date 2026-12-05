@@ -21,18 +21,25 @@ type RemoveSuffix<
 > = Suffix extends readonly []
   ? T
   : T extends readonly [...infer TRest, infer TLast]
-    ? Suffix extends readonly [...infer SuffixRest, infer _SuffixLast]
-      ? // SuffixLast extends TLast.
-        RemoveSuffix<TRest, SuffixRest>
+    ? Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
+      ? // A parameter list in a union that the bound argument doesn't fit
+        // isn't the one that is called.
+        [SuffixLast] extends [TLast]
+        ? RemoveSuffix<TRest, SuffixRest>
+        : never
       : // Suffix (as a whole) extends readonly TLast[].
         // Suffix could possibly be empty, so this has to be TLast?.
         [...RemoveSuffix<TRest, Suffix>, TLast?]
     : // T has an optional or rest parameter last. If T is a parameter list,
       // this can only happen if we have optional arguments or a rest param;
       // both cases are similar.
-      T extends readonly [...infer TRest, unknown?]
-      ? Suffix extends readonly [...infer SuffixRest, infer _SuffixLast]
-        ? RemoveSuffix<TRest, SuffixRest>
+      T extends readonly [...infer TRest, (infer TLast)?]
+      ? Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
+        ? // A rest item is read through its index: inferring it strips
+          // TypeScript's internal `missing` type (see `TupleParts`).
+          [SuffixLast] extends [number extends T["length"] ? T[number] : TLast]
+          ? RemoveSuffix<TRest, SuffixRest>
+          : never
         : TRest
       : // We got passed a parameter list that isn't what we expected; this
         // is an internal error.

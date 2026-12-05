@@ -257,6 +257,14 @@ test("array literals are inferred as tuples", () => {
   >();
 });
 
+test("callback items of a tuple with optional items", () => {
+  dropWhile($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
 describe("known issues!", () => {
   test("the callback can't read a property only some inline objects have", () => {
     // An inline array is inferred as a tuple, which skips the normalization

@@ -1,6 +1,7 @@
 import type { BoundedPartial } from "./internal/types/BoundedPartial";
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Converts a list of objects into an object indexing the objects by the given
@@ -25,7 +26,7 @@ import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 export function indexBy<T extends readonly unknown[], K extends PropertyKey>(
   data: T,
   mapper: ArrayCallback<T, K>,
-): BoundedPartial<Record<K, T[number]>>;
+): BoundedPartial<Record<K, ItemOf<T>>>;
 
 /**
  * Converts a list of objects into an object indexing the objects by the given
@@ -51,7 +52,7 @@ export function indexBy<T extends readonly unknown[], K extends PropertyKey>(
  */
 export function indexBy<T extends readonly unknown[], K extends PropertyKey>(
   mapper: ArrayCallback<T, K>,
-): (data: T) => BoundedPartial<Record<K, T[number]>>;
+): (data: T) => BoundedPartial<Record<K, ItemOf<T>>>;
 
 export function indexBy(
   dataOrMapper:

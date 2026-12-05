@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative } from "type-fest";
+import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
 import type { PartialArray } from "./PartialArray";
 import type { RestItemsOf } from "./RestItemsOf";
 import type { Suffixes } from "./Suffixes";
@@ -18,20 +18,18 @@ export type Drop<T extends readonly unknown[], N extends number> =
         ? // `drop` effectively clamps the count to 0. Our outputs are always
           // mutable.
           WritableTuple<T>
-        : IsInteger<N> extends true
+        : // `IsInteger` also accepts a branded `number` (e.g.,
+          // `Tagged<number, "brand">`), which isn't a literal.
+          [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
           ? // The real deal, a single tuple shape and a single literal count!
             // Rebuilding the input from its parts keeps readonly inputs from
             // passing through as-is, and sees through intersections with a
             // tuple (e.g., a tagged tuple).
             DropLiteral<WritableTuple<T>, N>
-          : // When the count is not a literal we can't say how many items would
-            // be dropped so we need to consider all possible values - which
-            // would result in any of the inputs suffixes. For non-integer
-            // literals we fallback to the same type, although we know it's
-            // technically much wider than the output (but still correct),
-            // instead of flooring the literal - this makes our type cheaper and
-            // lighter to compute, for a rare edge-case that doesn't make a lot
-            // of sense anyway (why would someone `drop(data, 1.5)`?).
+          : // When the count isn't a literal we can't say how many items are
+            // dropped, so the output could be any of the input's suffixes. A
+            // non-integer literal gets the same output, which includes the
+            // suffix for its count rounded down.
             Suffixes<T>
       : never
     : never;
@@ -43,35 +41,37 @@ type DropLiteral<
   T extends readonly unknown[],
   N,
   Dropped extends readonly unknown[] = [],
-> = Dropped["length"] extends N
-  ? // We've reached the stop condition of the recursion, T holds the input with
-    // exactly `N` items dropped.
-    T
-  : T extends readonly [unknown, ...infer Rest]
-    ? // If the input has a required item we know it needs to be dropped and we
-      // can recurse on the rest.
-      DropLiteral<Rest, N, [...Dropped, unknown]>
-    : // The prefix of the input contains optional items and/or is an array, so
-      // the items dropped could come from those parts.
-      | [
-          // Drop as many items from the optional part as needed.
-          ...PartialArray<
-            DropFixedTuple<TupleParts<T>["optional"], N, Dropped>
-          >,
-          // An array with dropped items is still just an array.
-          ...RestItemsOf<T>,
-          // We drop items from the optional part, so we copy the suffix back in
-          // as-is.
-          ...TupleParts<T>["suffix"],
-        ]
-      // When the optional parts are all not present, the dropped item would
-      // come from the suffix.
-      | Exclude<
-          DropFixedTuple<TupleParts<T>["suffix"], N, Dropped, true>,
-          // Remove the actual suffix as-is, with no items dropped, that already
-          // considered in the type above.
-          TupleParts<T>["suffix"]
-        >;
+> =
+  // A branded literal count (e.g., `Tagged<2, "brand">`) only matches the
+  // length from its own side.
+  N extends Dropped["length"]
+    ? // We've reached the stop condition of the recursion, T holds the input with
+      // exactly `N` items dropped.
+      T
+    : T extends readonly [unknown, ...infer Rest]
+      ? // If the input has a required item we know it needs to be dropped and we
+        // can recurse on the rest.
+        DropLiteral<Rest, N, [...Dropped, unknown]>
+      : // The prefix of the input contains optional items and/or is an array, so
+        // the items dropped could come from those parts.
+        | [
+            // Drop as many items from the optional part as needed.
+            ...PartialArray<
+              DropFixedTuple<TupleParts<T>["optional"], N, Dropped>
+            >,
+            // An array with dropped items is still just an array.
+            ...RestItemsOf<T>,
+            // We drop items from the optional part, so we copy the suffix back in
+            // as-is.
+            ...TupleParts<T>["suffix"],
+          ]
+        // When there are fewer rest items than items left to drop, the rest of
+        // them are dropped from the suffix.
+        | Exclude<
+            DropFixedTuple<TupleParts<T>["suffix"], N, Dropped, true>,
+            // The whole suffix is already in the output above.
+            TupleParts<T>["suffix"]
+          >;
 
 // Drop a literal integer `N` amount of items from the head of a fixed-tuple.
 type DropFixedTuple<
@@ -85,7 +85,7 @@ type DropFixedTuple<
   // Instead of just returning the result, also returns all intermediate values
   // of length "at most" `N`.
   IsAtMost = false,
-> = Dropped["length"] extends N
+> = N extends Dropped["length"]
   ? T
   : T extends readonly [unknown, ...infer Rest]
     ? | DropFixedTuple<Rest, N, [...Dropped, unknown], IsAtMost>

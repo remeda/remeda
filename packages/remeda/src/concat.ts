@@ -1,4 +1,5 @@
 import { purry2 } from "./internal/purryByArity";
+import type { Concatenated } from "./internal/types/Concatenated";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
@@ -21,7 +22,7 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 export function concat<
   T1 extends TupleInferringArray,
   T2 extends TupleInferringArray,
->(data: T1, other: T2): [...T1, ...T2];
+>(data: T1, other: T2): Concatenated<T1, T2>;
 
 /**
  * Merge two or more arrays. This method does not change the existing arrays,
@@ -40,7 +41,7 @@ export function concat<
  */
 export function concat<T2 extends TupleInferringArray>(
   other: T2,
-): <T1 extends TupleInferringArray>(data: T1) => [...T1, ...T2];
+): <T1 extends TupleInferringArray>(data: T1) => Concatenated<T1, T2>;
 
 export function concat(
   dataOrOther: readonly unknown[],

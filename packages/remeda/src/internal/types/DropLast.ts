@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative } from "type-fest";
+import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
 import type { PackedPrefixes } from "./PackedPrefixes";
 import type { TupleParts } from "./TupleParts";
 import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
@@ -17,20 +17,18 @@ export type DropLast<T extends readonly unknown[], N extends number> =
         ? // `dropLast` effectively clamps the count to 0. Our outputs are
           // always mutable.
           WritableTuple<T>
-        : IsInteger<N> extends true
+        : // `IsInteger` also accepts a branded `number` (e.g.,
+          // `Tagged<number, "brand">`), which isn't a literal.
+          [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
           ? // The real deal, a single tuple shape and a single literal count!
             // Rebuilding the input from its parts keeps readonly inputs from
             // passing through as-is, and sees through intersections with a
             // tuple (e.g., a tagged tuple).
             DropLastLiteral<WritableTuple<T>, N>
-          : // When the count is not a literal we can't say how many items would
-            // be dropped so we need to consider all possible values - which
-            // would result in any of the inputs prefixes. For non-integer
-            // literals we fallback to the same type, although we know it's
-            // technically much wider than the output (but still correct),
-            // instead of flooring the literal - this makes our type cheaper and
-            // lighter to compute, for a rare edge-case that doesn't make a lot
-            // of sense anyway (why would someone `dropLast(data, 1.5)`?).
+          : // When the count isn't a literal we can't say how many items are
+            // dropped, so the output could be any of the input's prefixes. A
+            // non-integer literal gets the same output, which includes the
+            // prefix for its count rounded up.
             PackedPrefixes<T>
       : never
     : never;
@@ -42,37 +40,40 @@ type DropLastLiteral<
   T extends readonly unknown[],
   N,
   Dropped extends readonly unknown[] = [],
-> = Dropped["length"] extends N
-  ? // We've reached the stop condition of the recursion, T holds the input with
-    // exactly `N` items dropped.
-    T
-  : T extends readonly [...infer Rest, unknown]
-    ? // If the input has a required item we know it needs to be dropped and we
-      // can recurse on the rest.
-      DropLastLiteral<Rest, N, [...Dropped, unknown]>
-    : number extends T["length"]
-      ? // Arrays, with or without a prefix: dropping from the rest items can
-        // also reach into the required and optional items when there are only
-        // a few rest items, so the result is any prefix that's long enough.
-        AtLeast<
-          PackedPrefixes<T>,
-          // The shortest prefix that can remain: the required items without
-          // the `N - Dropped` items still left to drop.
-          DropLastFixedTuple<TupleParts<T>["required"], N, Dropped>
-        >
-      : // When there is no required suffix **and** no rest item our input is a
-        // fixed tuple with an optional part (which could be empty).
-        DropLastFixedTuple<
-          // We need to drop the items from the end so we need to consider all
-          // possible ways the optional part "plays out", and then drop N items
-          // from each one of those.
-          WithIncrementalOptionals<
-            TupleParts<T>["required"],
-            TupleParts<T>["optional"]
-          >,
-          N,
-          Dropped
-        >;
+> =
+  // A branded literal count (e.g., `Tagged<2, "brand">`) only matches the
+  // length from its own side.
+  N extends Dropped["length"]
+    ? // We've reached the stop condition of the recursion, T holds the input with
+      // exactly `N` items dropped.
+      T
+    : T extends readonly [...infer Rest, unknown]
+      ? // If the input has a required item we know it needs to be dropped and we
+        // can recurse on the rest.
+        DropLastLiteral<Rest, N, [...Dropped, unknown]>
+      : number extends T["length"]
+        ? // Arrays, with or without a prefix: dropping from the rest items can
+          // also reach into the required and optional items when there are only
+          // a few rest items, so the result is any prefix that's long enough.
+          AtLeast<
+            PackedPrefixes<T>,
+            // The shortest prefix that can remain: the required items without
+            // the `N - Dropped` items still left to drop.
+            DropLastFixedTuple<TupleParts<T>["required"], N, Dropped>
+          >
+        : // When there is no required suffix **and** no rest item our input is a
+          // fixed tuple with an optional part (which could be empty).
+          DropLastFixedTuple<
+            // We need to drop the items from the end so we need to consider all
+            // possible ways the optional part "plays out", and then drop N items
+            // from each one of those.
+            WithIncrementalOptionals<
+              TupleParts<T>["required"],
+              TupleParts<T>["optional"]
+            >,
+            N,
+            Dropped
+          >;
 
 // Drop a literal integer `N` amount of items from the tail of a fixed-tuple.
 type DropLastFixedTuple<
@@ -84,7 +85,7 @@ type DropLastFixedTuple<
   // compute a new value `N` via `ClampedIntegerSubtract` which is more
   // expensive.
   Dropped extends readonly unknown[],
-> = Dropped["length"] extends N
+> = N extends Dropped["length"]
   ? T
   : T extends readonly [...infer Rest, unknown]
     ? DropLastFixedTuple<Rest, N, [...Dropped, unknown]>

@@ -3,6 +3,7 @@ import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy3 } from "./internal/purryWithLazyByArity";
 import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
 import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Excludes the values from `other` array.
@@ -29,7 +30,7 @@ export function differenceWith<
 >(
   data: T,
   other: Other,
-  isEqual: IsEqualFunction<T[number], Other[number]>,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<Other>>,
 ): ArrayOfItems<T>;
 
 /**
@@ -54,7 +55,7 @@ export function differenceWith<
   Other extends readonly unknown[],
 >(
   other: Other,
-  isEqual: IsEqualFunction<T[number], Other[number]>,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<Other>>,
 ): (data: T) => ArrayOfItems<T>;
 
 export function differenceWith(

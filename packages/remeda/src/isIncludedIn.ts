@@ -1,5 +1,6 @@
 import type { IsLiteral, IsUnion } from "type-fest";
-import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 
 /**
  * A "constant" tuple is a type that has a single runtime value that can fulfil
@@ -52,7 +53,7 @@ type IsConstantTuple<T extends readonly unknown[]> = T extends readonly []
  *   }
  * }
  */
-type IsNarrowable<T, S extends readonly T[]> =
+type IsNarrowable<T, S extends readonly unknown[]> =
   IsLiteral<T> extends true
     ? // When T is literal (i.g. it isn't a primitive type like `string` or
       // `number`) then the criteria for narrowing is that the container is a
@@ -65,7 +66,7 @@ type IsNarrowable<T, S extends readonly T[]> =
     : // When T isn't a literal type but the items in S are we can narrow the
       // type because it won't affect the negated side (`Exclude<number, 3>`
       // is still `number`).
-      IsLiteral<S[number]>;
+      IsLiteral<ItemOf<S>>;
 
 /**
  * Checks if the item is included in the container. This is a wrapper around
@@ -92,10 +93,10 @@ type IsNarrowable<T, S extends readonly T[]> =
  * @dataFirst
  * @category Guard
  */
-export function isIncludedIn<T, S extends TupleInferringArray<T>>(
+export function isIncludedIn<T, S extends TupleInferringShape<S, T>>(
   data: T,
   container: IsNarrowable<T, S> extends true ? S : never,
-): data is S[number];
+): data is Extract<ItemOf<S>, T>;
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- S keeps the data the only inference site for T, so its constraint rejects container items outside T (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inlinable.
 export function isIncludedIn<T, S extends T>(
   data: T,
@@ -129,9 +130,9 @@ export function isIncludedIn<T, S extends T>(
  * @dataLast
  * @category Guard
  */
-export function isIncludedIn<T, S extends TupleInferringArray<T>>(
+export function isIncludedIn<T, S extends TupleInferringShape<S, T>>(
   container: IsNarrowable<T, S> extends true ? S : never,
-): (data: T) => data is S[number];
+): (data: T) => data is Extract<ItemOf<S>, T>;
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- S keeps the data the only inference site for T, so its constraint rejects container items outside T (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inlinable.
 export function isIncludedIn<T, S extends T>(
   container: readonly S[],

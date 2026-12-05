@@ -3,6 +3,7 @@ import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy3 } from "./internal/purryWithLazyByArity";
 import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
 import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Returns a list of intersecting values based on a custom
@@ -32,7 +33,7 @@ export function intersectionWith<
 >(
   data: T,
   other: S,
-  isEqual: IsEqualFunction<T[number], S[number]>,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<S>>,
 ): ArrayOfItems<T>;
 
 /**
@@ -64,7 +65,7 @@ export function intersectionWith<
    * Type inference doesn't work properly for the comparator's first parameter
    * in data last variant.
    */
-  isEqual: IsEqualFunction<T[number], S[number]>,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<S>>,
 ): (data: T) => ArrayOfItems<T>;
 
 export function intersectionWith(

@@ -1,8 +1,9 @@
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 type Reducer<T extends readonly unknown[] = readonly unknown[], U = unknown> = (
   previousValue: U,
-  currentValue: T[number],
+  currentValue: ItemOf<T>,
   currentIndex: number,
   data: T,
 ) => U;

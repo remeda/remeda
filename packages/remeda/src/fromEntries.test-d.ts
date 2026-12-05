@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { fromEntries } from "./fromEntries";
 
 describe("readonly inputs", () => {
@@ -238,4 +239,23 @@ describe("compiles inside a generic wrapper", () => {
 
     expectTypeOf(valueOfA([["a", 1]])).toEqualTypeOf<1 | undefined>();
   });
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(fromEntries($typed<[["a", 1]?, ["b", 2]?]>())).toEqualTypeOf<{
+    a?: 1;
+    b?: 2;
+  }>();
+});
+
+test("tuple with a union of entries", () => {
+  expectTypeOf(
+    fromEntries($typed<[["a", 1] | ["b", 2], ["c", 3]]>()),
+  ).toEqualTypeOf<{ a: 1; c: 3 } | { b: 2; c: 3 }>();
+});
+
+test("tuple entry with a union of keys", () => {
+  expectTypeOf(fromEntries($typed<[["a" | "b", 1]]>())).toEqualTypeOf<
+    { a: 1 } | { b: 1 }
+  >();
 });

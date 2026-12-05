@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { meanBy } from "./meanBy";
 import { pipe } from "./pipe";
 
@@ -28,5 +29,13 @@ test("inline array of differently-shaped objects", () => {
     expectTypeOf(b).toEqualTypeOf<string | undefined>();
 
     return a;
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  meanBy($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
   });
 });

@@ -478,3 +478,11 @@ test("guard that always matches the fixed item before the rest items", () => {
     takeLastWhile($typed<[number | string, string, ...string[]]>(), isString),
   ).toEqualTypeOf<[string, ...string[]] | [string, string, ...string[]]>();
 });
+
+test("callback items of a tuple with optional items", () => {
+  takeLastWhile($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});

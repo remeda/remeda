@@ -258,3 +258,11 @@ describe("data-last", () => {
     );
   });
 });
+
+test("callback items of a tuple with optional items", () => {
+  partition($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});

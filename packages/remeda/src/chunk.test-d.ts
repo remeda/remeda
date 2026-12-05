@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { chunk } from "./chunk";
 import { first } from "./first";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
@@ -424,4 +425,10 @@ test("compiles inside a generic wrapper", () => {
     first(chunk(data, 2));
 
   expectTypeOf(firstChunk([1, 2, 3])).toEqualTypeOf<number[] | undefined>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(chunk($typed<[1?, 2?]>(), 2)).toEqualTypeOf<
+    NonEmptyArray<1 | 2>[]
+  >();
 });

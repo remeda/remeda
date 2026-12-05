@@ -23,6 +23,12 @@ describe("dataFirst", () => {
     >();
   });
 
+  test("values sharing only some of their types with the items", () => {
+    expectTypeOf(difference([] as (1 | 2)[], [] as (2 | 3)[])).toEqualTypeOf<
+      (1 | 2)[]
+    >();
+  });
+
   test("rejects values unrelated to the items", () => {
     // @ts-expect-error [ts2769] -- The values aren't strings like the items.
     difference(["a"], [2]);
@@ -110,8 +116,14 @@ describe("dataLast", () => {
     ).toEqualTypeOf<Animal[]>();
   });
 
+  test("values sharing only some of their types with the items", () => {
+    expectTypeOf(
+      pipe([] as (1 | 2)[], difference([] as (2 | 3)[])),
+    ).toEqualTypeOf<(1 | 2)[]>();
+  });
+
   test("rejects values unrelated to the items", () => {
-    // @ts-expect-error [ts2322] -- The items aren't numbers like the values.
+    // @ts-expect-error [ts2345] -- The items aren't numbers like the values.
     pipe(["a"], difference([2]));
   });
 });
@@ -144,4 +156,8 @@ describe("union of arrays", () => {
       ).toEqualTypeOf<(number | string)[]>();
     });
   });
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(difference($typed<[1?, 2?]>(), [1])).toEqualTypeOf<(1 | 2)[]>();
 });

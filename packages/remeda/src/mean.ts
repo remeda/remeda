@@ -1,7 +1,7 @@
 import { purry1 } from "./internal/purryByArity";
-import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 
-type Mean<T extends readonly number[]> =
+type Mean<T extends readonly unknown[]> =
   | (T extends readonly [] ? never : number)
   | (T extends readonly [unknown, ...unknown[]] ? never : undefined);
 
@@ -25,7 +25,9 @@ type Mean<T extends readonly number[]> =
  * @dataFirst
  * @category Number
  */
-export function mean<T extends TupleInferringArray<number>>(data: T): Mean<T>;
+export function mean<T extends TupleInferringShape<T, number>>(
+  data: T,
+): Mean<T>;
 
 /**
  * Returns the mean of the elements of an array.
@@ -46,7 +48,7 @@ export function mean<T extends TupleInferringArray<number>>(data: T): Mean<T>;
  * @dataLast
  * @category Number
  */
-export function mean(): <T extends TupleInferringArray<number>>(
+export function mean(): <T extends TupleInferringShape<T, number>>(
   data: T,
 ) => Mean<T>;
 

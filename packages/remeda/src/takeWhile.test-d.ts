@@ -480,13 +480,13 @@ test("array literals are inferred as tuples", () => {
 test("guard on a tuple item that might match", () => {
   expectTypeOf(
     takeWhile($typed<[number, number | string, string]>(), isNumber),
-  ).toEqualTypeOf<[number] | [number, number]>();
+  ).toEqualTypeOf<[number, number?]>();
 });
 
 test("guard on an optional item", () => {
   expectTypeOf(
     takeWhile($typed<[number, (number | string)?]>(), isNumber),
-  ).toEqualTypeOf<[number] | [number, number]>();
+  ).toEqualTypeOf<[number, number?]>();
 });
 
 test("guard that might stop inside the rest items or go past them", () => {
@@ -526,4 +526,12 @@ test("guard that always matches the optional and rest items", () => {
   expectTypeOf(
     takeWhile($typed<[number | string, number?, ...number[]]>(), isNumber),
   ).toEqualTypeOf<number[]>();
+});
+
+test("callback items of a tuple with optional items", () => {
+  takeWhile($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
 });

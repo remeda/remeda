@@ -110,6 +110,15 @@ describe("some items match", () => {
     ).toEqualTypeOf<number[]>();
   });
 
+  test("fixed-prefix array with a narrowed prefix item", () => {
+    expectTypeOf(
+      narrowedSuffixes(
+        $typed<[number | string, ...number[]]>(),
+        $typed<number>(),
+      ),
+    ).toEqualTypeOf<number[]>();
+  });
+
   test("optional-prefix array", () => {
     expectTypeOf(
       narrowedSuffixes($typed<[string?, ...number[]]>(), $typed<number>()),

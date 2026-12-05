@@ -29,18 +29,25 @@ type RemovePrefix<
 > = Prefix extends readonly []
   ? T
   : T extends readonly [infer THead, ...infer TRest]
-    ? Prefix extends readonly [infer _PrefixHead, ...infer PrefixRest]
-      ? // PrefixHead extends THead.
-        RemovePrefix<TRest, PrefixRest>
+    ? Prefix extends readonly [infer PrefixHead, ...infer PrefixRest]
+      ? // A parameter list in a union that the bound argument doesn't fit
+        // isn't the one that is called.
+        [PrefixHead] extends [THead]
+        ? RemovePrefix<TRest, PrefixRest>
+        : never
       : // Prefix (as a whole) extends readonly THead[].
         // Prefix could possibly be empty, so this has to be THead?.
         [THead?, ...RemovePrefix<TRest, Prefix>]
     : // T has an optional or rest parameter last. If T is a parameter list,
       // this can only happen if we have optional arguments or a rest param;
       // both cases are similar.
+      // The first item is read through its index: inferring it fails on
+      // arrays of TypeScript's internal `missing` type (see `TupleParts`).
       T extends readonly [unknown?, ...infer TRest]
-      ? Prefix extends readonly [infer _PrefixHead, ...infer PrefixRest]
-        ? RemovePrefix<TRest, PrefixRest>
+      ? Prefix extends readonly [infer PrefixHead, ...infer PrefixRest]
+        ? [PrefixHead] extends [T[0]]
+          ? RemovePrefix<TRest, PrefixRest>
+          : never
         : TRest
       : // We got passed a parameter list that isn't what we expected; this is
         // an internal error.

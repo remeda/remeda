@@ -1,5 +1,6 @@
 import { purryOrderRules, type OrderRules } from "./internal/purryOrderRules";
 import type { CompareFunction } from "./internal/types/CompareFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { ReorderedArray } from "./internal/types/ReorderedArray";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
@@ -34,7 +35,7 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
  * @category Array
  */
 export function sortBy<T extends TupleInferringArray>(
-  ...sortRules: OrderRules<T[number]>
+  ...sortRules: OrderRules<ItemOf<T>>
 ): (data: T) => ReorderedArray<T>;
 
 /**
@@ -85,7 +86,7 @@ export function sortBy<T extends TupleInferringArray>(
  */
 export function sortBy<T extends TupleInferringArray>(
   data: T,
-  ...sortRules: OrderRules<T[number]>
+  ...sortRules: OrderRules<ItemOf<T>>
 ): ReorderedArray<T>;
 
 export function sortBy(...args: readonly unknown[]): unknown {

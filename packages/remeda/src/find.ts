@@ -16,6 +16,7 @@ import type {
 } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { First } from "./internal/types/First";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { Narrowed } from "./internal/types/Narrowed";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
@@ -75,7 +76,7 @@ type FoundNonRefined<
   T extends readonly unknown[],
   IsItemIncluded extends boolean,
 > = boolean extends IsItemIncluded
-  ? T[number] | undefined
+  ? ItemOf<T> | undefined
   : IsItemIncluded extends true
     ? // `find(data, constant(true))` is equivalent to `first(data)`.
       First<T>

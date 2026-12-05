@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { intersectionWith } from "./intersectionWith";
 import { isStrictEqual } from "./isStrictEqual";
 import { pipe } from "./pipe";
@@ -38,4 +39,17 @@ describe("union of arrays", () => {
       );
     });
   });
+});
+
+test("callback items of a tuple with optional items", () => {
+  intersectionWith(
+    $typed<[1?, 2?]>(),
+    $typed<["a"?, "b"?]>(),
+    (item, other) => {
+      expectTypeOf(item).toEqualTypeOf<1 | 2>();
+      expectTypeOf(other).toEqualTypeOf<"a" | "b">();
+
+      return true;
+    },
+  );
 });

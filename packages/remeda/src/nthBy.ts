@@ -4,6 +4,7 @@ import {
 } from "./internal/purryOrderRules";
 import { swapInPlace } from "./internal/swapInPlace";
 import type { CompareFunction } from "./internal/types/CompareFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Retrieves the element that would be at the given index if the array were sorted according to specified rules. This function uses the *QuickSelect* algorithm running at an average complexity of *O(n)*. Semantically it is equivalent to `sortBy(data, ...rules).at(index)` which would run at *O(nlogn)*.
@@ -24,8 +25,8 @@ import type { CompareFunction } from "./internal/types/CompareFunction";
 export function nthBy<T extends readonly unknown[]>(
   data: T,
   index: number,
-  ...rules: OrderRules<T[number]>
-): T[number] | undefined;
+  ...rules: OrderRules<ItemOf<T>>
+): ItemOf<T> | undefined;
 
 /**
  * Retrieves the element that would be at the given index if the array were sorted according to specified rules. This function uses the *QuickSelect* algorithm running at an average complexity of *O(n)*. Semantically it is equivalent to `sortBy(data, ...rules)[index]` which would run at *O(nlogn)*.
@@ -44,8 +45,8 @@ export function nthBy<T extends readonly unknown[]>(
  */
 export function nthBy<T extends readonly unknown[]>(
   index: number,
-  ...rules: OrderRules<T[number]>
-): (data: T) => T[number] | undefined;
+  ...rules: OrderRules<ItemOf<T>>
+): (data: T) => ItemOf<T> | undefined;
 
 export function nthBy(...args: readonly unknown[]): unknown {
   return purryOrderRulesWithArgument(nthByImplementation, args);

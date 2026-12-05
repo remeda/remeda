@@ -1,4 +1,7 @@
-import type { ArrayCallback } from "./internal/types/Callback";
+import type {
+  ArrayCallback,
+  ArrayTypePredicate,
+} from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { NarrowedSuffixes } from "./internal/types/NarrowedSuffixes";
 import type { Suffixes } from "./internal/types/Suffixes";
@@ -33,7 +36,7 @@ type TakenLastWhile<
  */
 export function takeLastWhile<T extends TupleInferringArray, Condition>(
   data: T,
-  predicate: (item: T[number], index: number, data: T) => item is Condition,
+  predicate: ArrayTypePredicate<T, Condition>,
 ): NarrowedSuffixes<T, Condition>;
 
 export function takeLastWhile<
@@ -41,7 +44,7 @@ export function takeLastWhile<
   IsItemIncluded extends boolean,
 >(
   data: T,
-  predicate: (item: T[number], index: number, data: T) => IsItemIncluded,
+  predicate: ArrayCallback<T, IsItemIncluded>,
 ): TakenLastWhile<T, IsItemIncluded>;
 
 /**
@@ -59,14 +62,14 @@ export function takeLastWhile<
  * @category Array
  */
 export function takeLastWhile<T extends TupleInferringArray, Condition>(
-  predicate: (item: T[number], index: number, data: T) => item is Condition,
+  predicate: ArrayTypePredicate<T, Condition>,
 ): (data: T) => NarrowedSuffixes<T, Condition>;
 
 export function takeLastWhile<
   T extends TupleInferringArray,
   IsItemIncluded extends boolean,
 >(
-  predicate: (item: T[number], index: number, data: T) => IsItemIncluded,
+  predicate: ArrayCallback<T, IsItemIncluded>,
 ): (data: T) => TakenLastWhile<T, IsItemIncluded>;
 
 export function takeLastWhile(

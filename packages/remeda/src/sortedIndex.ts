@@ -1,5 +1,6 @@
 import { binarySearchCutoffIndex } from "./internal/binarySearchCutoffIndex";
 import { purry2 } from "./internal/purryByArity";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Find the insertion position (index) of an item in an array with items sorted
@@ -24,7 +25,7 @@ import { purry2 } from "./internal/purryByArity";
 export function sortedIndex<T extends readonly unknown[]>(
   // We first try to infer T from the data alone, to support unions of arrays.
   data: T,
-  item: T[number],
+  item: ItemOf<T>,
 ): number;
 
 export function sortedIndex<T>(
@@ -56,7 +57,7 @@ export function sortedIndex<T>(
 export function sortedIndex<T extends readonly unknown[] = never>(
   // We first try to infer T through the callback to allow the type to be pulled
   // from the call site it is used in (like `pipe`).
-  item: T[number],
+  item: ItemOf<T>,
 ): (data: T) => number;
 
 export function sortedIndex<T>(

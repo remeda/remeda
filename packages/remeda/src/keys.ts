@@ -2,6 +2,7 @@ import type { IsNever } from "type-fest";
 import { purry1 } from "./internal/purryByArity";
 import type { EnumerableStringKeyOf } from "./internal/types/EnumerableStringKeyOf";
 import type { ToString } from "./internal/types/ToString";
+import type { TupleParts } from "./internal/types/TupleParts";
 
 type Keys<T> = T extends readonly unknown[] ? ArrayKeys<T> : ObjectKeys<T>;
 
@@ -22,11 +23,14 @@ type IsIndexAfterSpread<
   T extends readonly unknown[],
   Index extends number | string,
 > =
-  IsNever<IndicesAfterSpread<T>> extends true
+  // Only the items of a suffix have fixed indices after a spread.
+  TupleParts<T>["suffix"] extends readonly []
     ? false
-    : Index extends `${IndicesAfterSpread<T>}`
-      ? true
-      : false;
+    : IsNever<IndicesAfterSpread<T>> extends true
+      ? false
+      : Index extends `${IndicesAfterSpread<T>}`
+        ? true
+        : false;
 
 // Find the index of the tuple where a spread item is located, and return all
 // indices in the tuple which are located after it. The tuple could be prefixed

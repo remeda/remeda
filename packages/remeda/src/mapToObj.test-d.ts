@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { mapToObj } from "./mapToObj";
 import { pipe } from "./pipe";
 
@@ -24,5 +25,13 @@ test("inline array of differently-shaped objects", () => {
     expectTypeOf(b).toEqualTypeOf<string | undefined>();
 
     return [a, b];
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  mapToObj($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return ["a", item];
   });
 });

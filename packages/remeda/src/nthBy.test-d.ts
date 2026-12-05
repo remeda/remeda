@@ -1,4 +1,5 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { identity } from "./identity";
 import { nthBy } from "./nthBy";
 
@@ -27,4 +28,18 @@ test("inline array of differently-shaped objects", () => {
 
     return a;
   });
+});
+
+test("callback items of a tuple with optional items", () => {
+  nthBy($typed<[1?, 2?]>(), 0, (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
+  });
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(nthBy($typed<[1?, 2?]>(), 0, identity())).toEqualTypeOf<
+    1 | 2 | undefined
+  >();
 });

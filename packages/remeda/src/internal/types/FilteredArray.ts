@@ -34,15 +34,21 @@ export type FilteredArray<
     : never;
 
 // We assume that T is a fixed tuple without any optional items or a rest item.
-type FilteredFixedTuple<T, Condition, IsNegated> = T extends readonly [
-  infer Head,
-  ...infer Rest,
-]
-  ? [
-      ...FilteredItem<Head, Condition, IsNegated>,
-      ...FilteredFixedTuple<Rest, Condition, IsNegated>,
-    ]
-  : [];
+// The outputs are accumulated so that the recursion is in tail position, which
+// TypeScript allows to go much deeper, as needed for long tuples.
+type FilteredFixedTuple<
+  T,
+  Condition,
+  IsNegated,
+  Output extends readonly unknown[] = [],
+> = T extends readonly [infer Head, ...infer Rest]
+  ? FilteredFixedTuple<
+      Rest,
+      Condition,
+      IsNegated,
+      [...Output, ...FilteredItem<Head, Condition, IsNegated>]
+    >
+  : Output;
 
 // What we add to the output depends on two things, how well does the item
 // match the condition, and if we are negating the condition or not.

@@ -5,6 +5,7 @@ import { requireData } from "./internal/requireData";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { Deduped } from "./internal/types/Deduped";
 import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
@@ -26,7 +27,7 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
  */
 export function uniqueWith<T extends TupleInferringArray>(
   data: T,
-  isEquals: IsEqualFunction<T[number]>,
+  isEquals: IsEqualFunction<ItemOf<T>>,
 ): Deduped<T>;
 
 /**
@@ -49,7 +50,7 @@ export function uniqueWith<T extends TupleInferringArray>(
  * @category Array
  */
 export function uniqueWith<T extends TupleInferringArray>(
-  isEquals: IsEqualFunction<T[number]>,
+  isEquals: IsEqualFunction<ItemOf<T>>,
 ): (data: T) => Deduped<T>;
 
 export function uniqueWith(

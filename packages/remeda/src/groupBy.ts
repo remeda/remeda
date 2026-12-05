@@ -1,6 +1,7 @@
 import type { BoundedPartial } from "./internal/types/BoundedPartial";
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 
 /**
@@ -36,7 +37,7 @@ export function groupBy<
 >(
   data: T,
   callbackfn: ArrayCallback<T, Key | undefined>,
-): BoundedPartial<Record<Key, NonEmptyArray<T[number]>>>;
+): BoundedPartial<Record<Key, NonEmptyArray<ItemOf<T>>>>;
 
 /**
  * Groups the elements of a given iterable according to the string values
@@ -75,7 +76,7 @@ export function groupBy<
   Key extends PropertyKey = PropertyKey,
 >(
   callbackfn: ArrayCallback<T, Key | undefined>,
-): (data: T) => BoundedPartial<Record<Key, NonEmptyArray<T[number]>>>;
+): (data: T) => BoundedPartial<Record<Key, NonEmptyArray<ItemOf<T>>>>;
 
 export function groupBy(
   dataOrCallbackfn:

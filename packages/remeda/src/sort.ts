@@ -1,5 +1,6 @@
 import type { CompareFunction } from "./internal/types/CompareFunction";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { ReorderedArray } from "./internal/types/ReorderedArray";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
@@ -20,7 +21,7 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
  */
 export function sort<T extends TupleInferringArray>(
   data: T,
-  comparator: CompareFunction<T[number]>,
+  comparator: CompareFunction<ItemOf<T>>,
 ): ReorderedArray<T>;
 
 /**
@@ -38,7 +39,7 @@ export function sort<T extends TupleInferringArray>(
  * @category Array
  */
 export function sort<T extends TupleInferringArray>(
-  comparator: CompareFunction<T[number]>,
+  comparator: CompareFunction<ItemOf<T>>,
 ): (data: T) => ReorderedArray<T>;
 
 export function sort(

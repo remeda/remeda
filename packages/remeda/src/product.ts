@@ -1,7 +1,8 @@
 import { purry1 } from "./internal/purryByArity";
-import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 
-type Product<T extends readonly bigint[] | readonly number[]> =
+type Product<T extends readonly unknown[]> =
   // Empty arrays would always result in a product of (a non-bigint) 1
   T extends readonly []
     ? 1
@@ -9,7 +10,7 @@ type Product<T extends readonly bigint[] | readonly number[]> =
       T extends readonly [bigint, ...(readonly unknown[])]
       ? bigint
       : // But an empty bigint array would result in a non-bigint 1.
-        T[number] extends bigint
+        ItemOf<T> extends bigint
         ? bigint | 1
         : // Non-bigint arrays are always handled correctly.
           number;
@@ -37,7 +38,7 @@ type Product<T extends readonly bigint[] | readonly number[]> =
  * @category Number
  */
 export function product<
-  T extends TupleInferringArray<bigint> | TupleInferringArray<number>,
+  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
 >(data: T): Product<T>;
 
 /**
@@ -62,7 +63,7 @@ export function product<
  * @category Number
  */
 export function product(): <
-  T extends TupleInferringArray<bigint> | TupleInferringArray<number>,
+  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
 >(
   data: T,
 ) => Product<T>;

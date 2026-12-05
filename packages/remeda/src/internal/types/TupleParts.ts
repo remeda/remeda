@@ -29,20 +29,63 @@ import type { RemedaTypeError } from "./RemedaTypeError";
  * ].
  */
 export type TupleParts<T extends readonly unknown[]> =
-  number extends T["length"]
-    ? TuplePartsByItem<T>
-    : // Inferring the items also unwraps tuples that TypeScript otherwise
-      // keeps wrapped, like `NoInfer<T>` in a type predicate.
-      T extends readonly [...infer Items]
-      ? number extends Items["length"]
+  // Inferring the items also unwraps tuples that TypeScript otherwise keeps
+  // wrapped, like `NoInfer<T>` in a type predicate. For an intersection with an
+  // array (e.g., a tagged tuple) and for an interface that extends one,
+  // TypeScript infers `unknown[]` instead.
+  T extends readonly [...infer Items]
+    ? number extends T["length"]
+      ? [Items] extends [T]
+        ? TuplePartsByItem<T>
+        : IndexedArrayParts<T>
+      : number extends Items["length"]
         ? IntersectionParts<T>
         : // A fixed tuple without optional items is all required items, so
           // it's taken whole: walking it item by item hits TypeScript's
           // recursion limit on tuples longer than 1000 items.
           T extends Required<T>
           ? { required: Items; optional: []; item: never; suffix: [] }
-          : TuplePartsByItem<T>
-      : never;
+          : FixedTupleParts<Items>
+    : never;
+
+// A fixed tuple with optional items is split at its shortest length: the items
+// before it are required, the rest are optional. Reading all the items in one
+// pass keeps the cost linear in the tuple's length.
+type FixedTupleParts<
+  T extends readonly unknown[],
+  Items extends readonly unknown[] = ExactItems<T>,
+  Shortest extends readonly unknown[] = ShortestLength<T>,
+> = Items extends readonly [...Shortest, ...infer OptionalItems]
+  ? {
+      required: ItemsAt<Items, Shortest>;
+      optional: OptionalItems;
+      item: never;
+      suffix: [];
+    }
+  : never;
+
+// The items of a fixed tuple, all required, each typed as declared. Removing
+// the optional modifier (`-?`) also strips `undefined` from an optional item
+// that declares it, so each item is inferred on its own and wrapped in a tuple
+// that the modifier leaves alone.
+type ExactItems<T extends readonly unknown[]> = UnwrappedItems<{
+  [Index in keyof T]-?: T extends Readonly<Partial<Record<Index, infer Item>>>
+    ? [Item]
+    : never;
+}>;
+
+type UnwrappedItems<T> = {
+  [Index in keyof T]: T[Index] extends readonly [infer Item] ? Item : never;
+};
+
+// A tuple of `unknown` items as long as the shortest of `T`'s lengths: growing
+// it one item at a time reaches that length first.
+type ShortestLength<
+  T extends readonly unknown[],
+  Counter extends readonly unknown[] = [],
+> = Counter["length"] extends T["length"]
+  ? Counter
+  : ShortestLength<T, [...Counter, unknown]>;
 
 // TypeScript infers `unknown[]` for an intersection with a tuple (e.g., a
 // tagged tuple), but its length and the item at each index still resolve, so
@@ -70,6 +113,16 @@ type IntersectionParts<
         }
       : never
     : never;
+
+// Only the first item of an array that TypeScript can't infer whole (see
+// above) is still inferred, when it's required. The other items are typed as
+// any of the array's items, and the suffix only keeps whether there is one.
+type IndexedArrayParts<T extends readonly unknown[]> = {
+  required: T extends readonly [infer Item, ...unknown[]] ? [Item] : [];
+  optional: [];
+  item: T[number];
+  suffix: T extends readonly [...unknown[], unknown] ? [T[number]] : [];
+};
 
 // The items of `T` at each index of the tuple `Indices`. A mapped type only
 // keeps the shape of a tuple it maps through a type parameter, so `Indices` is

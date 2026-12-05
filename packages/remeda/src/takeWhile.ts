@@ -7,6 +7,7 @@ import {
 import { requireDataByArity } from "./internal/requireData";
 import type {
   ArrayCallback,
+  ArrayTypePredicate,
   LazyCallback,
   LazyTypePredicate,
 } from "./internal/types/Callback";
@@ -44,7 +45,7 @@ type TakenWhile<
  */
 export function takeWhile<T extends TupleInferringArray, Condition>(
   data: T,
-  predicate: (item: T[number], index: number, data: T) => item is Condition,
+  predicate: ArrayTypePredicate<T, Condition>,
 ): NarrowedPrefixes<T, Condition>;
 
 export function takeWhile<
@@ -52,7 +53,7 @@ export function takeWhile<
   IsItemIncluded extends boolean,
 >(
   data: T,
-  predicate: (item: T[number], index: number, data: T) => IsItemIncluded,
+  predicate: ArrayCallback<T, IsItemIncluded>,
 ): TakenWhile<T, IsItemIncluded>;
 
 /**

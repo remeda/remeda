@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative } from "type-fest";
+import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
 import type { PackedPrefixes } from "./PackedPrefixes";
 import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
@@ -16,7 +16,9 @@ export type Take<T extends readonly unknown[], N extends number> =
     ? N extends unknown
       ? IsNegative<N> extends true
         ? []
-        : IsInteger<N> extends true
+        : // `IsInteger` also accepts a branded `number` (e.g.,
+          // `Tagged<number, "brand">`), which isn't a literal.
+          [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
           ? TakeFromParts<
               TupleParts<T>["required"],
               TupleParts<T>["optional"],
@@ -33,11 +35,14 @@ type TakeFromParts<
   RestAndSuffix extends readonly unknown[],
   N,
   Taken extends readonly unknown[] = [],
-> = Taken["length"] extends N
-  ? Taken
-  : Required extends readonly [infer Head, ...infer Rest]
-    ? TakeFromParts<Rest, Optional, RestAndSuffix, N, [...Taken, Head]>
-    : Optional extends readonly [infer Head, ...infer Rest]
-      ? // The input might end before this item.
-        Taken | TakeFromParts<[], Rest, RestAndSuffix, N, [...Taken, Head]>
-      : [...Taken, ...PackedPrefixes<RestAndSuffix>];
+> =
+  // A branded literal count (e.g., `Tagged<2, "brand">`) only matches the
+  // length from its own side.
+  N extends Taken["length"]
+    ? Taken
+    : Required extends readonly [infer Head, ...infer Rest]
+      ? TakeFromParts<Rest, Optional, RestAndSuffix, N, [...Taken, Head]>
+      : Optional extends readonly [infer Head, ...infer Rest]
+        ? // The input might end before this item.
+          Taken | TakeFromParts<[], Rest, RestAndSuffix, N, [...Taken, Head]>
+        : [...Taken, ...PackedPrefixes<RestAndSuffix>];

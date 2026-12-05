@@ -5,9 +5,10 @@
 
 import { binarySearchCutoffIndex } from "./internal/binarySearchCutoffIndex";
 import { purry3 } from "./internal/purryByArity";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 type ValueFunction<T extends readonly unknown[] = readonly unknown[]> = (
-  item: T[number],
+  item: ItemOf<T>,
   index: number | undefined,
   data: T,
 ) => {};
@@ -48,7 +49,7 @@ type ValueFunction<T extends readonly unknown[] = readonly unknown[]> = (
 export function sortedLastIndexBy<T extends readonly unknown[]>(
   // We first try to infer T from the data alone, to support unions of arrays.
   data: T,
-  item: T[number],
+  item: ItemOf<T>,
   valueFunction: ValueFunction<T>,
 ): number;
 
@@ -96,7 +97,7 @@ export function sortedLastIndexBy<T>(
 export function sortedLastIndexBy<T extends readonly unknown[] = never>(
   // We first try to infer T through the callback to allow the type to be pulled
   // from the call site it is used in (like `pipe`).
-  item: T[number],
+  item: ItemOf<T>,
   valueFunction: NoInfer<ValueFunction<T>>,
 ): (data: T) => number;
 

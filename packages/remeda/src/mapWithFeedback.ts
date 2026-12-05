@@ -2,6 +2,7 @@ import { withLazyImplementation } from "./internal/lazyDataLastImplementation";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { requireDataByArity } from "./internal/requireData";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { Mapped } from "./internal/types/Mapped";
 import type { NonEmptyPrefix } from "./internal/types/NonEmptyPrefix";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
@@ -12,7 +13,7 @@ type FeedbackCallback<
   Data = T,
 > = (
   previousValue: U,
-  currentValue: T[number],
+  currentValue: ItemOf<T>,
   currentIndex: number,
   data: Data,
 ) => U;

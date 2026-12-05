@@ -1,5 +1,6 @@
 import type { EnumerableStringKeyOf } from "./EnumerableStringKeyOf";
 import type { EnumerableStringKeyedValueOf } from "./EnumerableStringKeyedValueOf";
+import type { ItemOf } from "./ItemOf";
 import type { NonEmptyPrefix } from "./NonEmptyPrefix";
 
 /**
@@ -8,16 +9,18 @@ import type { NonEmptyPrefix } from "./NonEmptyPrefix";
 export type ArrayCallback<
   T extends readonly unknown[] = readonly unknown[],
   R = unknown,
-> = (value: T[number], index: number, data: T) => R;
+> = (value: ItemOf<T>, index: number, data: T) => R;
 
 /**
  * `ArrayCallback` as a type predicate; TypeScript has no
  * `ArrayCallback<T, is S>` syntax.
  */
 export type ArrayTypePredicate<T extends readonly unknown[], S> = (
-  value: T[number],
+  value: ItemOf<T>,
   index: number,
   data: T,
+  // @ts-expect-error [ts2677] -- `S` is inferred from the caller's type predicate, which
+  // TypeScript already checks against the item type where it's written.
 ) => value is S;
 
 /**
@@ -27,7 +30,7 @@ export type ArrayTypePredicate<T extends readonly unknown[], S> = (
  * @see NonEmptyPrefix
  */
 export type LazyCallback<T extends readonly unknown[], R = unknown> = (
-  value: T[number],
+  value: ItemOf<T>,
   index: number,
   data: Readonly<NonEmptyPrefix<T>>,
 ) => R;
@@ -36,9 +39,11 @@ export type LazyCallback<T extends readonly unknown[], R = unknown> = (
  * `LazyCallback` as a type predicate.
  */
 export type LazyTypePredicate<T extends readonly unknown[], S> = (
-  value: T[number],
+  value: ItemOf<T>,
   index: number,
   data: Readonly<NonEmptyPrefix<T>>,
+  // @ts-expect-error [ts2677] -- `S` is inferred from the caller's type predicate, which
+  // TypeScript already checks against the item type where it's written.
 ) => value is S;
 
 /**

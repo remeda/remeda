@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
 import { reduce } from "./reduce";
 
@@ -34,6 +35,18 @@ test("inline array of differently-shaped objects", () => {
       expectTypeOf(b).toEqualTypeOf<string | undefined>();
 
       return accumulator + a;
+    },
+    0,
+  );
+});
+
+test("callback items of a tuple with optional items", () => {
+  reduce(
+    $typed<[1?, 2?]>(),
+    (accumulator, item) => {
+      expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+      return accumulator;
     },
     0,
   );

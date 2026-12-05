@@ -409,3 +409,11 @@ describe("callback data param", () => {
 test("array literals are inferred as tuples", () => {
   expectTypeOf(find([1, "a"], isString)).toEqualTypeOf<string>();
 });
+
+test("callback items of a tuple with optional items", () => {
+  find($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
