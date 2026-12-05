@@ -260,7 +260,13 @@ type RestOutcomes<
   Packed extends readonly unknown[],
   Outcomes,
 > = NormalizedUnion<
-  Outcomes | [...Start, ...Partial<WithoutTrailing<Packed, Item>>, ...[Item][]],
+  | Outcomes
+  // TODO [>2]: The array constraint lets the items be spread below; TypeScript
+  // 5.3 and earlier can't derive one from the conditional type.
+  | (WithoutTrailing<Packed, Item> extends infer Trimmed extends
+      readonly unknown[]
+      ? [...Start, ...Partial<Trimmed>, ...[Item][]]
+      : never),
   // Optional items only keep their positions when nothing comes before them
   // but fixed items.
   [

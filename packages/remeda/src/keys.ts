@@ -1,4 +1,3 @@
-import type { IsNever } from "type-fest";
 import { purry1 } from "./internal/purryByArity";
 import type { EnumerableStringKeyOf } from "./internal/types/EnumerableStringKeyOf";
 import type { ToString } from "./internal/types/ToString";
@@ -23,34 +22,30 @@ type IsIndexAfterSpread<
   T extends readonly unknown[],
   Index extends number | string,
 > =
-  // Only the items of a suffix have fixed indices after a spread.
-  TupleParts<T>["suffix"] extends readonly []
-    ? false
-    : IsNever<IndicesAfterSpread<T>> extends true
-      ? false
-      : Index extends `${IndicesAfterSpread<T>}`
-        ? true
-        : false;
+  // Only arrays with a rest element have indices after it.
+  number extends T["length"]
+    ? Index extends ToString<
+        IndicesFromRest<
+          [...TupleParts<T>["required"], ...TupleParts<T>["optional"]],
+          TupleParts<T>["suffix"]
+        >
+      >
+      ? true
+      : false
+    : false;
 
-// Find the index of the tuple where a spread item is located, and return all
-// indices in the tuple which are located after it. The tuple could be prefixed
-// by any number of literal items. If the input is a simple array it would
-// return 0 (as expected), and if the tuple doesn't contain a spread element it
-// would return never.
-type IndicesAfterSpread<
-  T extends readonly unknown[] | [],
-  // We use this type to count how many items we consumed, it's just a pseudo-
-  // element that is used for its length.
-  Iterations extends readonly unknown[] = [],
+// The index of the rest element, which follows the `Prefix` items, and the
+// indices of the `Suffix` items after it.
+type IndicesFromRest<
+  Prefix extends readonly unknown[],
+  Suffix extends readonly unknown[],
 > =
-  IsNever<T[number]> extends true
-    ? never
-    : T extends readonly [unknown, ...infer Tail]
-      ? IndicesAfterSpread<Tail, [unknown, ...Iterations]>
-      : T extends readonly [...infer Head, unknown]
-        ? | IndicesAfterSpread<Head, [unknown, ...Iterations]>
-          | Iterations["length"]
-        : Iterations["length"];
+  // TODO [>2]: TypeScript 5.3 and earlier map the rest element at its index
+  // instead of at `number`, so it's included here too.
+  | Prefix["length"]
+  | (Suffix extends readonly [unknown, ...infer Rest]
+      ? IndicesFromRest<[...Prefix, unknown], Rest>
+      : never);
 
 type ObjectKeys<T> =
   T extends Record<PropertyKey, never> ? [] : EnumerableStringKeyOf<T>[];

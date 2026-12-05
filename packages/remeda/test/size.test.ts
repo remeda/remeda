@@ -19,7 +19,7 @@ const SIZE_UNIT = 1000;
 // and doc comment moves it, so the tests only fail once it drifts past the
 // threshold, and the changes accumulate across PRs until this baseline is
 // updated.
-const EXPECTED_PACKAGE_SIZE = 1461;
+const EXPECTED_PACKAGE_SIZE = 1515;
 const PACKAGE_SIZE_THRESHOLD = 0.03;
 
 const NUM_FILES_REPORTED = 5;

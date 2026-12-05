@@ -189,3 +189,9 @@ test("tuple with optional items", () => {
 test("tuple with required and optional items", () => {
   expectTypeOf(keys($typed<[1, 2?]>())).toEqualTypeOf<["0", "1"?]>();
 });
+
+test("tuple with optional items and a rest tail", () => {
+  expectTypeOf(keys($typed<[1, 2?, ...3[]]>())).toEqualTypeOf<
+    ["0", "1"?, ...`${number}`[]]
+  >();
+});

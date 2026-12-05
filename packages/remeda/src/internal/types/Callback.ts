@@ -16,11 +16,9 @@ export type ArrayCallback<
  * `ArrayCallback<T, is S>` syntax.
  */
 export type ArrayTypePredicate<T extends readonly unknown[], S> = (
-  value: ItemOf<T>,
+  value: PredicateValue<T>,
   index: number,
   data: T,
-  // @ts-expect-error [ts2677] -- `S` is inferred from the caller's type predicate, which
-  // TypeScript already checks against the item type where it's written.
 ) => value is S;
 
 /**
@@ -39,12 +37,20 @@ export type LazyCallback<T extends readonly unknown[], R = unknown> = (
  * `LazyCallback` as a type predicate.
  */
 export type LazyTypePredicate<T extends readonly unknown[], S> = (
-  value: ItemOf<T>,
+  value: PredicateValue<T>,
   index: number,
   data: Readonly<NonEmptyPrefix<T>>,
-  // @ts-expect-error [ts2677] -- `S` is inferred from the caller's type predicate, which
-  // TypeScript already checks against the item type where it's written.
 ) => value is S;
+
+/**
+ * `ItemOf<T>` as an indexed access into a generic array. TypeScript checks a
+ * type predicate against the constraint of its parameter's type, which for
+ * this indexed access is `unknown`, so the predicate can narrow to any type,
+ * including types that aren't items (supertypes, disjoint types).
+ */
+type PredicateValue<T extends readonly unknown[]> =
+  // The conditional keeps the array generic while `T` is.
+  (T extends unknown ? ItemOf<T>[] : never)[number];
 
 /**
  * The callback for each enumerable string-keyed entry of an object, the ones

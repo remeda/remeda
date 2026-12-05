@@ -34,20 +34,26 @@ type OmitBounded<T, Keys extends readonly PropertyKey[]> =
     Partial<
       Pick<
         T,
-        Exclude<
-          // Find all keys that can either be omitted or not, these are all keys
-          // in unions in the required parts of the keys tuple (the prefix and
-          // the suffix), as well as all keys in the optional parts and the rest
-          // item.
-          | PartitionByUnion<TupleParts<Keys>["required"]>["union"]
-          | TupleParts<Keys>["optional"][number]
-          | TupleParts<Keys>["item"]
-          | PartitionByUnion<TupleParts<Keys>["suffix"]>["union"],
-          // We then need to remove from these any items which *also* are
-          // ensured to always exist in the keys tuple, these are the elements
-          // of the required parts of the tuple which are singular (not unions).
-          | PartitionByUnion<TupleParts<Keys>["required"]>["singular"]
-          | PartitionByUnion<TupleParts<Keys>["suffix"]>["singular"]
+        // When T is a union the keys need to be narrowed to just those that are
+        // keys of the specific sub-type being built.
+        Extract<
+          Exclude<
+            // Find all keys that can either be omitted or not, these are all
+            // keys in unions in the required parts of the keys tuple (the
+            // prefix and the suffix), as well as all keys in the optional parts
+            // and the rest item.
+            | PartitionByUnion<TupleParts<Keys>["required"]>["union"]
+            | TupleParts<Keys>["optional"][number]
+            | TupleParts<Keys>["item"]
+            | PartitionByUnion<TupleParts<Keys>["suffix"]>["union"],
+            // We then need to remove from these any items which *also* are
+            // ensured to always exist in the keys tuple, these are the elements
+            // of the required parts of the tuple which are singular (not
+            // unions).
+            | PartitionByUnion<TupleParts<Keys>["required"]>["singular"]
+            | PartitionByUnion<TupleParts<Keys>["suffix"]>["singular"]
+          >,
+          keyof T
         >
       >
     >;
