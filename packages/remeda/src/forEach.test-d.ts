@@ -49,3 +49,9 @@ test("data param is lazily reconstructed in data-last", () => {
     }),
   );
 });
+
+test("inline array of differently-shaped objects", () => {
+  forEach([{ a: 1 }, { a: 2, b: "x" }], ({ b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+  });
+});

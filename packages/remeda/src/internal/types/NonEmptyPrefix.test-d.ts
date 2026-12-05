@@ -1,15 +1,14 @@
 import { describe, expectTypeOf, test } from "vitest";
-import type { IterableContainer } from "./IterableContainer";
 import type { NonEmptyArray } from "./NonEmptyArray";
 import type { NonEmptyPrefix } from "./NonEmptyPrefix";
 
-declare function nonEmptyPrefix<T extends IterableContainer>(
+declare function nonEmptyPrefix<T extends readonly unknown[]>(
   data: T,
 ): NonEmptyPrefix<T>;
 
 describe("tuple shapes", () => {
   test("empty tuple", () => {
-    expectTypeOf(nonEmptyPrefix([])).toEqualTypeOf<never>();
+    expectTypeOf(nonEmptyPrefix([] as [])).toEqualTypeOf<never>();
   });
 
   test("fixed tuple", () => {
@@ -96,7 +95,7 @@ test("union of tuples with different shapes", () => {
 
 describe("known issues!", () => {
   test("tuple prefixes aren't assignable to arrays", () => {
-    const result = nonEmptyPrefix(["a", "b", "c"]);
+    const result = nonEmptyPrefix(["a", "b", "c"] as [string, string, string]);
 
     expectTypeOf(result).toEqualTypeOf<[string, string?, string?]>();
 

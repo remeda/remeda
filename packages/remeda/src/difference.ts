@@ -1,6 +1,7 @@
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
 
 /**
  * Excludes the values from `other` array. The output maintains the same order
@@ -18,7 +19,17 @@ import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
  * @lazy
  * @category Array
  */
-export function difference<T>(data: readonly T[], other: readonly T[]): T[];
+export function difference<T extends readonly unknown[]>(
+  data: T,
+  other: readonly T[number][],
+): ArrayOfItems<T>;
+
+export function difference<
+  // When the values are wider than the items we infer them on their own, and
+  // only require the items to fit in them.
+  T extends readonly S[number][],
+  S extends readonly unknown[],
+>(data: T, other: S): ArrayOfItems<T>;
 
 /**
  * Excludes the values from `other` array. The output maintains the same order
@@ -35,22 +46,22 @@ export function difference<T>(data: readonly T[], other: readonly T[]): T[];
  * @lazy
  * @category Array
  */
-export function difference<T = never>(
+export function difference<T extends readonly unknown[] = never>(
   // We first try to infer T through the callback to allow the type to be pulled
   // from the call site it is used in (like `pipe`).
-  other: readonly NoInfer<T>[],
-): (data: readonly T[]) => T[];
+  other: readonly NoInfer<T[number]>[],
+): (data: T) => ArrayOfItems<T>;
 
-export function difference<T>(
-  // Otherwise we allow T to be inferred directly from the operand.
-  other: readonly T[],
+export function difference<S extends readonly unknown[]>(
+  // Otherwise we allow S to be inferred directly from the operand.
+  other: S,
 ): <
-  // We allow the actual type of `data` to be wider than the operand type to
-  // allow TypeScript the most freedom inferring types.
-  D extends T,
+  // The values can be wider than the items, so we only require the items to
+  // fit in them.
+  T extends readonly S[number][],
 >(
-  data: readonly D[],
-) => D[];
+  data: T,
+) => ArrayOfItems<T>;
 
 export function difference(
   dataOrOther: readonly unknown[],

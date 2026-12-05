@@ -1,18 +1,23 @@
-import type { IterableContainer } from "./internal/types/IterableContainer";
 import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
 import type { StrictFunction } from "./internal/types/StrictFunction";
-import type { TupleSplits } from "./internal/types/TupleSplits";
+import type { Suffixes } from "./internal/types/Suffixes";
 
 type PartialLastBindError<
   Message extends string,
   Metadata = never,
 > = RemedaTypeError<"partialLastBind", Message, { metadata: Metadata }>;
 
-type TupleSuffix<T extends IterableContainer> = TupleSplits<T>["right"];
+// Inside a generic function, `Suffixes` stays deferred on generic rest params
+// (`...args: [...Args, Last]`), and TypeScript can't check an argument against
+// a deferred conditional type. Through an indexed access it checks the
+// argument against the type's constraint instead, where `Args` is `unknown[]`.
+type BindableSuffixes<T extends readonly unknown[]> = (T extends unknown
+  ? { suffixes: Suffixes<T> }
+  : never)["suffixes"];
 
 type RemoveSuffix<
-  T extends IterableContainer,
-  Suffix extends TupleSuffix<T>,
+  T extends readonly unknown[],
+  Suffix extends readonly unknown[],
 > = Suffix extends readonly []
   ? T
   : T extends readonly [...infer TRest, infer TLast]
@@ -67,13 +72,13 @@ type RemoveSuffix<
  */
 export function partialLastBind<
   F extends StrictFunction,
-  SuffixArgs extends TupleSuffix<Parameters<F>>,
+  SuffixArgs extends BindableSuffixes<Parameters<F>>,
   RemovedSuffix extends RemoveSuffix<Parameters<F>, SuffixArgs>,
 >(
   func: F,
   ...partial: SuffixArgs
 ): (
-  ...rest: RemovedSuffix extends IterableContainer ? RemovedSuffix : never
+  ...rest: RemovedSuffix extends readonly unknown[] ? RemovedSuffix : never
 ) => ReturnType<F> {
   // @ts-expect-error [ts2345, ts2322] -- TypeScript infers the generic sub-
   // types too eagerly, making itself blind to the fact that the types match

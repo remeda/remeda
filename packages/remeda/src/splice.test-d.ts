@@ -168,3 +168,9 @@ describe("data-last", () => {
     expectTypeOf(pipe([] as number[], splice(0, 0))).toEqualTypeOf<number[]>();
   });
 });
+
+test("inline array of differently-shaped objects", () => {
+  expectTypeOf(splice([{ a: 1 }, { a: 2, b: "x" }], 0, 1)).items.toEqualTypeOf<
+    { a: number; b?: never } | { a: number; b: string }
+  >();
+});

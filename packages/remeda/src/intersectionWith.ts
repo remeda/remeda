@@ -1,6 +1,7 @@
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy3 } from "./internal/purryWithLazyByArity";
+import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
 import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
 
 /**
@@ -25,11 +26,14 @@ import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
  * @lazy
  * @category Array
  */
-export function intersectionWith<T, S>(
-  data: readonly T[],
-  other: readonly S[],
-  isEqual: IsEqualFunction<T, S>,
-): T[];
+export function intersectionWith<
+  T extends readonly unknown[],
+  S extends readonly unknown[],
+>(
+  data: T,
+  other: S,
+  isEqual: IsEqualFunction<T[number], S[number]>,
+): ArrayOfItems<T>;
 
 /**
  * Returns a list of intersecting values based on a custom
@@ -51,14 +55,17 @@ export function intersectionWith<T, S>(
  * @lazy
  * @category Array
  */
-export function intersectionWith<T, S>(
-  other: readonly S[],
+export function intersectionWith<
+  T extends readonly unknown[],
+  S extends readonly unknown[],
+>(
+  other: S,
   /**
    * Type inference doesn't work properly for the comparator's first parameter
    * in data last variant.
    */
-  isEqual: IsEqualFunction<T, S>,
-): (data: readonly T[]) => T[];
+  isEqual: IsEqualFunction<T[number], S[number]>,
+): (data: T) => ArrayOfItems<T>;
 
 export function intersectionWith(
   dataOrOther: readonly unknown[],

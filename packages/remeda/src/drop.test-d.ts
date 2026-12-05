@@ -1,6 +1,9 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { drop } from "./drop";
 import { pipe } from "./pipe";
+import { sortBy } from "./sortBy";
+import { take } from "./take";
 
 describe("data-first", () => {
   test("empty array", () => {
@@ -108,7 +111,13 @@ describe("data-first", () => {
   test("union of arrays", () => {
     const result = drop([] as boolean[] | string[], 2);
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | string)[]>();
+    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+  });
+
+  test("as the data of a function with a callback", () => {
+    expectTypeOf(
+      sortBy(drop([] as { a: number }[], 2), (item) => item.a),
+    ).toEqualTypeOf<{ a: number }[]>();
   });
 
   test("negative count", () => {
@@ -117,10 +126,16 @@ describe("data-first", () => {
     expectTypeOf(result).toEqualTypeOf<number[]>();
   });
 
+  test("zero count", () => {
+    expectTypeOf(drop([1, 2, 3] as const, 0)).toEqualTypeOf<[1, 2, 3]>();
+  });
+
   test("generalized typed count", () => {
     const result = drop(["a", 1, true] as const, 1 as number);
 
-    expectTypeOf(result).toEqualTypeOf<("a" | 1 | true)[]>();
+    expectTypeOf(result).toEqualTypeOf<
+      [] | [true] | [1, true] | ["a", 1, true]
+    >();
   });
 
   test("union of tuples of different length", () => {
@@ -131,6 +146,24 @@ describe("data-first", () => {
 
   test("dropping more than available", () => {
     expectTypeOf(drop([1, 2, 3] as const, 10)).toEqualTypeOf<[]>();
+  });
+
+  test("reaching the optional items", () => {
+    expectTypeOf(drop($typed<[number, string?, boolean?]>(), 2)).toEqualTypeOf<
+      [boolean?]
+    >();
+  });
+
+  test("negative count on optional items", () => {
+    expectTypeOf(drop($typed<[number?, string?]>(), -1)).toEqualTypeOf<
+      [number?, string?]
+    >();
+  });
+
+  test("union of counts", () => {
+    expectTypeOf(drop([1, 2, 3] as const, $typed<1 | 2>())).toEqualTypeOf<
+      [2, 3] | [3]
+    >();
   });
 });
 
@@ -180,7 +213,7 @@ describe("data-last", () => {
   test("union of arrays", () => {
     const result = pipe([] as boolean[] | string[], drop(2));
 
-    expectTypeOf(result).toEqualTypeOf<(boolean | string)[]>();
+    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
   });
 
   test("negative count", () => {
@@ -194,4 +227,16 @@ describe("data-last", () => {
 
     expectTypeOf(result).toEqualTypeOf<number[]>();
   });
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(drop([1, "a", true], 1)).toEqualTypeOf<[string, boolean]>();
+});
+
+test("compiles inside a generic wrapper", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the item is still a type parameter the result has to resolve to an array of it. The call inside the wrapper is what's under test, we pass its result on because an unresolved result can still be assignable to the wrapper's return type.
+  const firstAfterDroppingNone = <T>(data: readonly T[]): T[] =>
+    pipe(data, drop(0), take(1));
+
+  expectTypeOf(firstAfterDroppingNone([1, 2, 3])).toEqualTypeOf<number[]>();
 });

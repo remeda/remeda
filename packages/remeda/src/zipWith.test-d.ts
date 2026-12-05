@@ -58,3 +58,11 @@ describe("callback data param", () => {
     );
   });
 });
+
+test("inline array of differently-shaped objects", () => {
+  zipWith([{ a: 1 }, { a: 2, b: "x" }], [1, 2], ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+    return a;
+  });
+});

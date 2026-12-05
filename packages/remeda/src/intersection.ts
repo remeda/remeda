@@ -7,6 +7,11 @@ import {
 } from "./internal/makeStoppable";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
 
+type Intersected<T extends readonly unknown[], S extends readonly unknown[]> =
+  // We distribute the array type so that each array in a union of arrays keeps
+  // its own items.
+  T extends unknown ? (T[number] & S[number])[] : never;
+
 /**
  * Returns a list of elements that exist in both array. The output maintains the
  * same order as the input. The inputs are treated as multi-sets/bags (multiple
@@ -23,10 +28,10 @@ import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
  * @lazy
  * @category Array
  */
-export function intersection<T, S>(
-  data: readonly T[],
-  other: readonly S[],
-): (T & S)[];
+export function intersection<
+  T extends readonly unknown[],
+  S extends readonly unknown[],
+>(data: T, other: S): Intersected<T, S>;
 
 /**
  * Returns a list of elements that exist in both array. The output maintains the
@@ -43,9 +48,9 @@ export function intersection<T, S>(
  * @lazy
  * @category Array
  */
-export function intersection<S>(
-  other: readonly S[],
-): <T>(data: readonly T[]) => (T & S)[];
+export function intersection<S extends readonly unknown[]>(
+  other: S,
+): <T extends readonly unknown[]>(data: T) => Intersected<T, S>;
 
 export function intersection(
   dataOrOther: readonly unknown[],

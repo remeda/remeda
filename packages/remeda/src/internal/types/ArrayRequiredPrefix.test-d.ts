@@ -1,10 +1,9 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { ArrayRequiredPrefix } from "./ArrayRequiredPrefix";
-import type { IterableContainer } from "./IterableContainer";
 
 declare function arrayRequiredPrefix<
-  T extends IterableContainer,
+  T extends readonly unknown[],
   Min extends number,
 >(data: T, min: Min): ArrayRequiredPrefix<T, Min>;
 

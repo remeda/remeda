@@ -1,5 +1,4 @@
-import type { Simplify } from "type-fest";
-import type { IterableContainer } from "./IterableContainer";
+import type { Simplify, TupleOf } from "type-fest";
 import type { RemedaTypeError } from "./RemedaTypeError";
 
 /**
@@ -25,17 +24,89 @@ import type { RemedaTypeError } from "./RemedaTypeError";
  * @example [
  *   ...TupleParts<T>["required"],
  *   ...PartialArray<TupleParts<T>["optional"]>,
- *   ...CoercedArray<TupleParts<T>["item"]>,
+ *   ...RestItemsOf<T>,
  *   ...TupleParts<T>["suffix"],
  * ].
  */
-export type TupleParts<
-  T extends IterableContainer,
-  Prefix extends unknown[] = [],
+export type TupleParts<T extends readonly unknown[]> =
+  number extends T["length"]
+    ? TuplePartsByItem<T>
+    : // Inferring the items also unwraps tuples that TypeScript otherwise
+      // keeps wrapped, like `NoInfer<T>` in a type predicate.
+      T extends readonly [...infer Items]
+      ? number extends Items["length"]
+        ? IntersectionParts<T>
+        : // A fixed tuple without optional items is all required items, so
+          // it's taken whole: walking it item by item hits TypeScript's
+          // recursion limit on tuples longer than 1000 items.
+          T extends Required<T>
+          ? { required: Items; optional: []; item: never; suffix: [] }
+          : TuplePartsByItem<T>
+      : never;
+
+// TypeScript infers `unknown[]` for an intersection with a tuple (e.g., a
+// tagged tuple), but its length and the item at each index still resolve, so
+// the parts are read from them: the items up to its shortest length are
+// required, the rest are optional.
+type IntersectionParts<
+  T extends readonly unknown[],
+  Lengths extends readonly unknown[] = TupleOf<T["length"]>,
+> =
+  // TODO [>2]: The array constraint lets the items be spread below; TypeScript
+  // 5.3 and earlier can't derive one from the mapped type.
+  ItemsAt<T, ShortestOf<Lengths>> extends infer RequiredItems extends
+    readonly unknown[]
+    ? // Reading an optional item adds `undefined` to its type, unless it's read
+      // through `Required`.
+      ItemsAt<Required<T>, LongestOf<Lengths>> extends readonly [
+        ...RequiredItems,
+        ...infer OptionalItems extends readonly T[number][],
+      ]
+      ? {
+          required: RequiredItems;
+          optional: OptionalItems;
+          item: never;
+          suffix: [];
+        }
+      : never
+    : never;
+
+// The items of `T` at each index of the tuple `Indices`. A mapped type only
+// keeps the shape of a tuple it maps through a type parameter, so `Indices` is
+// one.
+type ItemsAt<T, Indices extends readonly unknown[]> = {
+  [Index in keyof Indices]: T[Index & keyof T];
+};
+
+// The shortest tuple in a union of tuples of `unknown` items: all the tuples
+// start with its items.
+type ShortestOf<
+  Tuples extends readonly unknown[],
+  All extends readonly unknown[] = Tuples,
+> = Tuples extends unknown
+  ? [All] extends [readonly [...Tuples, ...unknown[]]]
+    ? Tuples
+    : never
+  : never;
+
+// The longest tuple in a union of tuples of `unknown` items: none of the tuples
+// has more items.
+type LongestOf<
+  Tuples extends readonly unknown[],
+  All extends readonly unknown[] = Tuples,
+> = Tuples extends unknown
+  ? [Extract<All, readonly [...Tuples, unknown, ...unknown[]]>] extends [never]
+    ? Tuples
+    : never
+  : never;
+
+type TuplePartsByItem<
+  T extends readonly unknown[],
+  Prefix extends readonly unknown[] = [],
 > = T extends readonly [infer Head, ...infer Tail]
   ? // The first step to building the tuple parts is to remove the extract (and
     // remove) the required prefix from the tuple.
-    TupleParts<Tail, [...Prefix, Head]>
+    TuplePartsByItem<Tail, [...Prefix, Head]>
   : // We wrap everything with `Simplify` to flatten all the intersections we
     // use to construct the type.
     Simplify<
@@ -53,8 +124,8 @@ export type TupleParts<
 
 // This is an internal type and assumes that the tuple has no required prefix!
 type TuplePartsWithoutRequired<
-  T extends IterableContainer,
-  Suffix extends unknown[] = [],
+  T extends readonly unknown[],
+  Suffix extends readonly unknown[] = [],
 > = T extends readonly [...infer Head, infer Tail]
   ? // Our tuple has no required prefix, now we extract (and remove) the
     // required suffix from the tuple.
@@ -78,8 +149,8 @@ type TuplePartsWithoutRequired<
 // This is an internal type and assumes that the tuple has no required parts
 // (neither prefix nor suffix).
 type TuplePartsWithoutFixed<
-  T extends IterableContainer,
-  Optional extends unknown[] = [],
+  T extends readonly unknown[],
+  Optional extends readonly unknown[] = [],
 > =
   // Don't infer the head yet: for arrays of TypeScript's internal `missing`
   // type, TypeScript strips `missing` from an inferred optional element but
@@ -114,25 +185,20 @@ type TuplePartsWithoutFixed<
             "Could not infer optional tuple element",
             { type: never; metadata: T }
           >
-    : RemedaTypeError<
-        "TupleParts",
-        "Unexpected tuple shape",
-        { type: never; metadata: T }
-      >;
+    : // Interfaces that extend an array (e.g., `RegExpMatchArray`) don't match
+      // tuple shapes, even though they are arrays.
+      { optional: Optional } & TuplePartsRest<T>;
 
 // This is an internal type and assumes that the tuple is either an empty tuple
 // `[]` or a simple array, all other parts of the tuple should be stripped
 // before using it.
-type TuplePartsRest<T extends IterableContainer> = {
+type TuplePartsRest<T extends readonly unknown[]> = {
   /**
    * The type for the rest parameter of the tuple, if any. Unlike the
    * other parts of the tuple, this is a single type and not
    * represented as an array/tuple. When a tuple doesn't have a rest
-   * element, this will be `never`. To convert this to a matching array
-   * type that could be spread into a new type use the `CoercedArray`
-   * type which handles the `never` case correctly.
-   *
-   * @example CoercedArray<TupleParts<T>["item"]>
+   * element, this will be `never`. To spread the rest items into a new
+   * type use `RestItemsOf<T>`, which is `[]` when there aren't any.
    */
   item: T extends readonly [] ? never : T[number];
 };

@@ -20,3 +20,11 @@ test("works with tuples", () => {
 
   expectTypeOf(result).toEqualTypeOf<boolean | number | string | undefined>();
 });
+
+test("inline array of differently-shaped objects", () => {
+  nthBy([{ a: 1 }, { a: 2, b: "x" }], 0, ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+    return a;
+  });
+});

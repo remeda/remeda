@@ -101,3 +101,15 @@ test("template string keys", () => {
     ),
   ).toEqualTypeOf<Record<`prefix_${number}`, "value">>();
 });
+
+test("inline array of differently-shaped objects", () => {
+  pullObject(
+    [{ a: 1 }, { a: 2, b: "x" }],
+    ({ a, b }) => {
+      expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+      return a;
+    },
+    identity(),
+  );
+});

@@ -1,12 +1,11 @@
-import type { GreaterThan, IsEqual, IsLiteral, IsNever } from "type-fest";
+import type { GreaterThan, IsEqual, IsLiteral } from "type-fest";
 import type { ClampedIntegerSubtract } from "./ClampedIntegerSubtract";
-import type { CoercedArray } from "./CoercedArray";
-import type { IterableContainer } from "./IterableContainer";
 import type { NTuple } from "./NTuple";
 import type { RemedaTypeError } from "./RemedaTypeError";
+import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
-export type ArrayRequiredPrefix<T extends IterableContainer, N extends number> =
+export type ArrayRequiredPrefix<T extends readonly unknown[], N> =
   IsLiteral<N> extends true
     ? // Distribute T to support union types
       T extends unknown
@@ -24,15 +23,14 @@ export type ArrayRequiredPrefix<T extends IterableContainer, N extends number> =
                 Remainder,
                 TupleParts<T>["optional"]["length"]
               > extends true
-            ? // ...but there is no rest element we can use.
-              IsNever<TupleParts<T>["item"]> extends true
-              ? RemedaTypeError<
+            ? // ...so we need a rest element.
+              number extends T["length"]
+              ? ExpandedRequiredPrefix<T, Remainder>
+              : RemedaTypeError<
                   "ArrayRequiredPrefix",
                   "The input tuple cannot satisfy the minimum",
                   { type: never; metadata: [T, N] }
                 >
-              : // When there *is* a rest element we can use
-                ExpandedRequiredPrefix<T, Remainder>
             : // Or the optional part has enough items
               ExpandedRequiredPrefix<T, Remainder>
         : RemedaTypeError<
@@ -52,8 +50,8 @@ export type ArrayRequiredPrefix<T extends IterableContainer, N extends number> =
       >;
 
 type ExpandedRequiredPrefix<
-  T extends IterableContainer,
-  Remainder extends number,
+  T extends readonly unknown[],
+  Remainder,
 > = WithSameReadonly<
   T,
   [
@@ -77,7 +75,7 @@ type ExpandedRequiredPrefix<
 
     // We then get back to copying the input tuple to the output,
     // we add the rest element itself, and the required suffix.
-    ...CoercedArray<TupleParts<T>["item"]>,
+    ...RestItemsOf<T>,
     ...TupleParts<T>["suffix"],
   ]
 >;
@@ -94,9 +92,9 @@ type WithSameReadonly<Source, Destination> =
 // simpler iterative solution to make the beginning of the optional part
 // required and the rest of it optional.
 type OptionalTupleRequiredPrefix<
-  T extends unknown[],
+  T extends readonly unknown[],
   N,
-  Prefix extends unknown[] = [],
+  Prefix extends readonly unknown[] = [],
 > = Prefix["length"] extends N
   ? // This case happens when N is smaller than the number of items in T, it
     // means that Prefix contains the required part of the optional part, and

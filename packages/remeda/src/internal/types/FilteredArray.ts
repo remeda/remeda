@@ -1,6 +1,5 @@
+import type { IsNever } from "type-fest";
 import type { Assignability } from "./Assignability";
-import type { CoercedArray } from "./CoercedArray";
-import type { IterableContainer } from "./IterableContainer";
 import type { Narrowed } from "./Narrowed";
 import type { PartialArray } from "./PartialArray";
 import type { TupleParts } from "./TupleParts";
@@ -14,9 +13,9 @@ import type { TupleParts } from "./TupleParts";
  * @see partition (uses `IsNegated`)
  */
 export type FilteredArray<
-  T extends IterableContainer,
+  T extends readonly unknown[],
   Condition,
-  IsNegated extends boolean = false,
+  IsNegated = false,
 > =
   // We distribute the array type to support unions of arrays/tuples.
   T extends unknown
@@ -35,11 +34,10 @@ export type FilteredArray<
     : never;
 
 // We assume that T is a fixed tuple without any optional items or a rest item.
-type FilteredFixedTuple<
-  T,
-  Condition,
-  IsNegated extends boolean,
-> = T extends readonly [infer Head, ...infer Rest]
+type FilteredFixedTuple<T, Condition, IsNegated> = T extends readonly [
+  infer Head,
+  ...infer Rest,
+]
   ? [
       ...FilteredItem<Head, Condition, IsNegated>,
       ...FilteredFixedTuple<Rest, Condition, IsNegated>,
@@ -48,7 +46,7 @@ type FilteredFixedTuple<
 
 // What we add to the output depends on two things, how well does the item
 // match the condition, and if we are negating the condition or not.
-type FilteredItem<Item, Condition, IsNegated extends boolean> = Assignability<
+type FilteredItem<Item, Condition, IsNegated> = Assignability<
   Item,
   Condition,
   {
@@ -65,11 +63,7 @@ type FilteredItem<Item, Condition, IsNegated extends boolean> = Assignability<
   }
 >;
 
-type RefinedItem<
-  Item,
-  Condition,
-  IsNegated extends boolean,
-> = IsNegated extends true
+type RefinedItem<Item, Condition, IsNegated> = IsNegated extends true
   ? // This is the closest type TypeScript provides to what the `else` branch of
     // `if` statements with narrowing conditions produces.
     Exclude<Item, Condition>
@@ -77,3 +71,5 @@ type RefinedItem<
     // wider than the `Item` type, generating a type that can still be
     // assignable to both types.
     Narrowed<Item, Condition>;
+
+type CoercedArray<T> = IsNever<T> extends true ? [] : T[];

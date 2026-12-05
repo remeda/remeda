@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { first } from "./first";
 import { sample } from "./sample";
 
 // We rely on the tuple shapes defined and described in TupleParts. We extracted
@@ -1282,4 +1283,11 @@ describe("primitive sampleSize", () => {
       | true[]
     >();
   });
+});
+
+test("compiles inside a generic wrapper", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the item is still a type parameter the result has to resolve to tuples of it. The call inside the wrapper is what's under test, we pass its result on because an unresolved result can still be assignable to the wrapper's return type.
+  const pick = <T>(data: readonly T[]): T | undefined => first(sample(data, 1));
+
+  expectTypeOf(pick([1, 2, 3])).toEqualTypeOf<number | undefined>();
 });

@@ -17,7 +17,9 @@ import { isNullish } from "./isNullish";
 import { isNumber } from "./isNumber";
 import { isStrictEqual } from "./isStrictEqual";
 import { isString } from "./isString";
+import { last } from "./last";
 import { pipe } from "./pipe";
+import { shuffle } from "./shuffle";
 
 describe("primitives arrays", () => {
   test("predicate", () => {
@@ -119,6 +121,10 @@ describe("fixed tuple", () => {
 
     expectTypeOf(result).toEqualTypeOf<["world", 1, "world"]>();
   });
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(filter([1, "hello", true], isString)).toEqualTypeOf<[string]>();
 });
 
 describe("special tuple shapes", () => {
@@ -318,6 +324,12 @@ describe("union of array types", () => {
     >();
   });
 
+  test("non-guard predicate", () => {
+    expectTypeOf(
+      filter([] as string[] | number[], constant($typed<boolean>())),
+    ).toEqualTypeOf<string[] | number[]>();
+  });
+
   test("fixed tuples", () => {
     expectTypeOf(
       filter(
@@ -424,6 +436,62 @@ test("`unknown` data", () => {
   expectTypeOf(filter([] as unknown[], isString)).toEqualTypeOf<string[]>();
 });
 
+describe("compiles inside a generic wrapper", () => {
+  // While the items are still a type parameter the result has to resolve to an
+  // array of them. The call inside each wrapper is what's under test, we pass
+  // its result on because an unresolved result can still be assignable to the
+  // wrapper's return type.
+
+  test("data-first", () => {
+    const shuffledMatches = <T>(
+      data: readonly T[],
+      predicate: (item: T) => boolean,
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[] => shuffle(filter(data, predicate));
+
+    expectTypeOf(shuffledMatches([1, 2, 3], (item) => item > 1)).toEqualTypeOf<
+      number[]
+    >();
+  });
+
+  test("data-last", () => {
+    const shuffledMatches = <T>(
+      data: readonly T[],
+      predicate: (item: T) => boolean,
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[] => pipe(data, filter(predicate), shuffle());
+
+    expectTypeOf(shuffledMatches([1, 2, 3], (item) => item > 1)).toEqualTypeOf<
+      number[]
+    >();
+  });
+
+  test("before last", () => {
+    const lastMatch = <T>(
+      data: readonly T[],
+      predicate: (item: T) => boolean,
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T | undefined => last(filter(data, predicate));
+
+    expectTypeOf(lastMatch([1, 2, 3], (item) => item > 1)).toEqualTypeOf<
+      number | undefined
+    >();
+  });
+
+  test("generic container", () => {
+    const hasMatch = <T extends readonly unknown[]>(
+      data: T,
+      item: T[number],
+      predicate: (item: T[number]) => boolean,
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): boolean => filter(data, predicate).includes(item);
+
+    expectTypeOf(
+      hasMatch([1, 2, 3], 2, (item) => item > 1),
+    ).toEqualTypeOf<boolean>();
+  });
+});
+
 describe("callback data param", () => {
   test("complete in data-first", () => {
     filter([1, 2, 3] as const, (_value, _index, data) => {
@@ -453,5 +521,24 @@ describe("callback data param", () => {
         return value === 2;
       }),
     );
+  });
+});
+
+describe("known issues!", () => {
+  test("last doesn't compile on the result for a generic container", () => {
+    // While the container is a type parameter its length is unknown, so
+    // `ArrayOfItems` stays unresolved, and computing the return type of `last`
+    // from it exceeds the depth that TypeScript allows.
+
+    // @ts-expect-error [ts2589] -- The call is valid, the result is an array of the container's items.
+    const lastMatch = <T extends readonly unknown[]>(
+      data: T,
+      predicate: (item: T[number]) => boolean,
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[number] | undefined => last(filter(data, predicate));
+
+    expectTypeOf(
+      lastMatch([1, 2, 3] as number[], (item) => item > 1),
+    ).toEqualTypeOf<number | undefined>();
   });
 });

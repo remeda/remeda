@@ -1,7 +1,9 @@
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
+import type { DropLast } from "./internal/types/DropLast";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Removes last `n` elements from `data`.
@@ -21,10 +23,10 @@ import type { IterableContainer } from "./internal/types/IterableContainer";
  * @lazy
  * @category Array
  */
-export function dropLast<T extends IterableContainer>(
+export function dropLast<T extends TupleInferringArray, N extends number>(
   data: T,
-  n: number,
-): T[number][];
+  n: N,
+): DropLast<T, N>;
 
 /**
  * Removes last `n` elements from `data`.
@@ -43,12 +45,15 @@ export function dropLast<T extends IterableContainer>(
  * @lazy
  * @category Array
  */
-export function dropLast(
-  n: number,
-): <T extends IterableContainer>(data: T) => T[number][];
+export function dropLast<N extends number>(
+  n: N,
+): DeferredFunction<
+  <T extends TupleInferringArray>(data: T) => DropLast<T, N>,
+  N
+>;
 
 export function dropLast(
-  dataOrN: IterableContainer | number,
+  dataOrN: readonly unknown[] | number,
   n?: number,
 ): unknown {
   return purryWithLazy2(
@@ -60,7 +65,7 @@ export function dropLast(
   );
 }
 
-const dropLastImplementation = <T extends IterableContainer>(
+const dropLastImplementation = <T extends readonly unknown[]>(
   data: T,
   n: number,
 ): T[number][] =>

@@ -4,7 +4,8 @@ import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { requireDataByArity } from "./internal/requireData";
 import type { ArrayCallback, LazyCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { Suffixes } from "./internal/types/Suffixes";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Removes elements from the beginning of the array until the predicate returns false.
@@ -21,10 +22,10 @@ import type { IterableContainer } from "./internal/types/IterableContainer";
  * @lazy
  * @category Array
  */
-export function dropWhile<T extends IterableContainer>(
+export function dropWhile<T extends TupleInferringArray>(
   data: T,
   predicate: ArrayCallback<T, boolean>,
-): T[number][];
+): Suffixes<T>;
 
 /**
  * Removes elements from the beginning of the array until the predicate returns false.
@@ -41,13 +42,14 @@ export function dropWhile<T extends IterableContainer>(
  * @lazy
  * @category Array
  */
-export function dropWhile<T extends IterableContainer>(
+export function dropWhile<T extends TupleInferringArray>(
   predicate: LazyCallback<T, boolean>,
-): (data: T) => T[number][];
+): (data: T) => Suffixes<T>;
 
 export function dropWhile(
-  dataOrPredicate: IterableContainer | LazyCallback<IterableContainer, boolean>,
-  predicate?: ArrayCallback<IterableContainer, boolean>,
+  dataOrPredicate:
+    readonly unknown[] | LazyCallback<readonly unknown[], boolean>,
+  predicate?: ArrayCallback<readonly unknown[], boolean>,
 ): unknown {
   return typeof dataOrPredicate === "function"
     ? withLazyImplementation(

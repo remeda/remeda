@@ -25,7 +25,7 @@ describe("dataFirst", () => {
   });
 
   test("rejects an item unrelated to the items", () => {
-    // @ts-expect-error [ts2345] -- The items aren't numbers like the item.
+    // @ts-expect-error [ts2769] -- The items aren't numbers like the item.
     sortedLastIndex(["a"], 2);
   });
 });
@@ -80,5 +80,31 @@ describe("dataLast", () => {
   test("rejects an item unrelated to the items", () => {
     // @ts-expect-error [ts2322] -- The items aren't numbers like the item.
     pipe(["a"], sortedLastIndex(2));
+  });
+});
+
+describe("union of arrays", () => {
+  test("data-first", () => {
+    expectTypeOf(
+      sortedLastIndex([] as number[] | string[], 2),
+    ).toEqualTypeOf<number>();
+  });
+
+  test("data-last", () => {
+    expectTypeOf(
+      pipe([] as number[] | string[], sortedLastIndex(2)),
+    ).toEqualTypeOf<number>();
+  });
+
+  describe("rejects an item unrelated to the items", () => {
+    test("data-first", () => {
+      // @ts-expect-error [ts2769] -- The items aren't booleans like the item.
+      sortedLastIndex([] as number[] | string[], true);
+    });
+
+    test("data-last", () => {
+      // @ts-expect-error [ts2345] -- The items aren't booleans like the item.
+      pipe([] as number[] | string[], sortedLastIndex(true));
+    });
   });
 });

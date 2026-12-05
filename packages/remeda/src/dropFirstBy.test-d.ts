@@ -4,6 +4,7 @@ import { identity } from "./identity";
 import { map } from "./map";
 import { pipe } from "./pipe";
 import { prop } from "./prop";
+import { shuffle } from "./shuffle";
 
 describe("dataFirst", () => {
   test("a projection typed on a supertype of the items", () => {
@@ -56,5 +57,39 @@ describe("dataLast", () => {
     expectTypeOf(
       pipe([{ a: 5, b: "x" }], dropFirstBy(1, prop("a"))),
     ).toEqualTypeOf<{ a: number; b: string }[]>();
+  });
+});
+
+describe("union of arrays", () => {
+  test("data-first", () => {
+    expectTypeOf(
+      dropFirstBy([] as number[] | string[], 1, identity()),
+    ).toEqualTypeOf<number[] | string[]>();
+  });
+
+  test("data-last", () => {
+    expectTypeOf(
+      pipe([] as number[] | string[], dropFirstBy(1, identity())),
+    ).toEqualTypeOf<number[] | string[]>();
+  });
+});
+
+test("compiles inside a generic wrapper", () => {
+  const shuffledRest = <T>(
+    data: readonly T[],
+    projection: (item: T) => number,
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the items are still a type parameter the result has to resolve to an array of them. The call inside the wrapper is what's under test, we pass its result on because an unresolved result can still be assignable to the wrapper's return type.
+  ): T[] => pipe(data, dropFirstBy(2, projection), shuffle());
+
+  expectTypeOf(shuffledRest(["a", "b"], (item) => item.length)).toEqualTypeOf<
+    string[]
+  >();
+});
+
+test("inline array of differently-shaped objects", () => {
+  dropFirstBy([{ a: 1 }, { a: 2, b: "x" }], 1, ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+    return a;
   });
 });
