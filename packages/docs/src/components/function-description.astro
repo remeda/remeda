@@ -2,12 +2,16 @@
 import { Badge } from "@/components/ui/badge";
 import { extractTags } from "@/lib/tags";
 import type { FunctionEntry } from "@/lib/typedoc/schema";
+import { parse as markedParse, type MarkedOptions } from "marked";
 import { hasAtLeast } from "remeda";
 import GithubSource from "./github-source.astro";
 import { H3CardTitle } from "./h3-card-title";
-import Markdown from "./markdown.astro";
 import Prose from "./prose.astro";
 import { TagBadge } from "./tag-badge";
+
+const MARKED_OPTIONS = {
+  gfm: true,
+} satisfies MarkedOptions;
 
 type Props = {
   readonly func: FunctionEntry;
@@ -37,32 +41,36 @@ const [{ comment }] = signatures;
     {hasAtLeast(sources, 1) && <GithubSource url={sources[0].url} />}
   </div>
   {hasAtLeast(comment.summary, 1) && <Prose>
-    <Markdown
-      markdown={comment.summary
-        .map(({ kind, text }, i) => {
-          if (kind !== "code") {
-            return text;
-          }
+    <Fragment
+      // eslint-disable-next-line astro/no-set-html-directive -- The summary is the library's own JSDoc, which is trusted.
+      set:html={markedParse(
+        comment.summary
+          .map(({ kind, text }, i) => {
+            if (kind !== "code") {
+              return text;
+            }
 
-          const codeContent = text.slice(1, -1);
-          if (!internalNames.has(codeContent)) {
-            return text;
-          }
+            const codeContent = text.slice(1, -1);
+            if (!internalNames.has(codeContent)) {
+              return text;
+            }
 
-          const previous = comment.summary[i - 1];
-          const next = comment.summary[i + 1];
+            const previous = comment.summary[i - 1];
+            const next = comment.summary[i + 1];
 
-          return previous?.kind === "text" &&
-            previous.text.endsWith("[") &&
-            next?.kind === "text" &&
-            next.text.startsWith("]")
-            ? // Already the text of a markdown link the author wrote
-              // (e.g., `[`toLowerCase`](MDN_URL)`).
-              text
-            : // Link to its anchor.
-              `[${text}](#${codeContent})`;
-        })
-        .join("")}
+            return previous?.kind === "text" &&
+              previous.text.endsWith("[") &&
+              next?.kind === "text" &&
+              next.text.startsWith("]")
+              ? // Already the text of a markdown link the author wrote
+                // (e.g., `[`toLowerCase`](MDN_URL)`).
+                text
+              : // Link to its anchor.
+                `[${text}](#${codeContent})`;
+          })
+          .join(""),
+        MARKED_OPTIONS,
+      )}
     />
   </Prose>}
 </>
