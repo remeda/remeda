@@ -44,7 +44,7 @@
     "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-jsx-a11y-x": "^0.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-unicorn": "^79.0.0",
+    "eslint-plugin-unicorn": "^80.0.0",
     "globals": "^17.14.0",
     "jiti": "^2.7.0",
     "lint-staged": "^17.6.3",
