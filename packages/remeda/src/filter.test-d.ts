@@ -482,6 +482,17 @@ describe("compiles inside a generic wrapper", () => {
     >();
   });
 
+  test("data-last inline type predicate", () => {
+    const shuffledDefined = <T>(data: readonly (T | undefined)[]): T[] =>
+      pipe(
+        data,
+        filter((item): item is T => item !== undefined),
+        shuffle(),
+      );
+
+    expectTypeOf(shuffledDefined([1, undefined])).toEqualTypeOf<number[]>();
+  });
+
   test("before last", () => {
     const lastMatch = <T>(
       data: readonly T[],
