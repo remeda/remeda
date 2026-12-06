@@ -49,28 +49,42 @@ test("tuple with rest tail", () => {
   const array: ["a" | "b", ...("c" | "d")[]] = ["a", "c"];
   const result = join(array, ",");
 
-  expectTypeOf(result).toEqualTypeOf<`${"a" | "b"},${string}`>();
+  expectTypeOf(result).toEqualTypeOf<"a" | "b" | `${"a" | "b"},${string}`>();
 });
 
 test("readonly tuple with rest tail", () => {
   const array: readonly ["a" | "b", ...("c" | "d")[]] = ["a", "c"];
   const result = join(array, ",");
 
-  expectTypeOf(result).toEqualTypeOf<`${"a" | "b"},${string}`>();
+  expectTypeOf(result).toEqualTypeOf<"a" | "b" | `${"a" | "b"},${string}`>();
 });
 
 test("tuple with rest head", () => {
   const array: [...("a" | "b")[], "c" | "d"] = ["a", "c"];
   const result = join(array, ",");
 
-  expectTypeOf(result).toEqualTypeOf<`${string},${"c" | "d"}`>();
+  expectTypeOf(result).toEqualTypeOf<"c" | "d" | `${string},${"c" | "d"}`>();
 });
 
 test("readonly tuple with rest head", () => {
   const array: readonly [...("a" | "b")[], "c" | "d"] = ["a", "c"];
   const result = join(array, ",");
 
-  expectTypeOf(result).toEqualTypeOf<`${string},${"c" | "d"}`>();
+  expectTypeOf(result).toEqualTypeOf<"c" | "d" | `${string},${"c" | "d"}`>();
+});
+
+test("tuple with rest middle", () => {
+  const array: ["a", ...string[], "z"] = ["a", "z"];
+  const result = join(array, ",");
+
+  expectTypeOf(result).toEqualTypeOf<"a,z" | `a,${string},z`>();
+});
+
+test("tuple with optional tail", () => {
+  const array: ["a", "b"?] = ["a"];
+  const result = join(array, ",");
+
+  expectTypeOf(result).toEqualTypeOf<"a" | "a," | "a,b">();
 });
 
 describe("tuple item types", () => {

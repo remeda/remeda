@@ -1,8 +1,40 @@
-import type { Join } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
 
-// Copied from type-fest, from the Join type.
+// Based on type-fest's `Join`.
 type JoinableItem = bigint | boolean | number | string | null | undefined;
+
+type Joined<
+  T extends readonly JoinableItem[],
+  Glue extends string,
+> = T extends readonly []
+  ? ""
+  : T extends readonly [JoinableItem?]
+    ? `${EmptyIfNullish<T[0]>}`
+    : T extends readonly [
+          infer First extends JoinableItem,
+          ...infer Tail extends readonly JoinableItem[],
+        ]
+      ? // A tail that can be empty (a rest element, or only optional items)
+        // means the first item can also be the whole result, without glue.
+        [] extends Tail
+        ? | `${EmptyIfNullish<First>}${Glue}${Joined<Tail, Glue>}`
+          | `${EmptyIfNullish<First>}`
+        : `${EmptyIfNullish<First>}${Glue}${Joined<Tail, Glue>}`
+      : T extends readonly [
+            ...infer Head extends readonly JoinableItem[],
+            infer Last extends JoinableItem,
+          ]
+        ? [] extends Head
+          ? | `${Joined<Head, Glue>}${Glue}${EmptyIfNullish<Last>}`
+            | `${EmptyIfNullish<Last>}`
+          : `${Joined<Head, Glue>}${Glue}${EmptyIfNullish<Last>}`
+        : string;
+
+// `Array.prototype.join` converts nullish items to an empty string, while
+// template literal types print them as "null" and "undefined".
+type EmptyIfNullish<Item extends JoinableItem> = Item extends null | undefined
+  ? ""
+  : Item;
 
 /**
  * Joins the elements of the array by: casting them to a string and
@@ -26,7 +58,7 @@ type JoinableItem = bigint | boolean | number | string | null | undefined;
 export function join<
   T extends readonly JoinableItem[] | [],
   Glue extends string,
->(data: T, glue: Glue): Join<T, Glue>;
+>(data: T, glue: Glue): Joined<T, Glue>;
 
 /**
  * Joins the elements of the array by: casting them to a string and
@@ -49,7 +81,7 @@ export function join<
 export function join<
   T extends readonly JoinableItem[] | [],
   Glue extends string,
->(glue: Glue): (data: T) => Join<T, Glue>;
+>(glue: Glue): (data: T) => Joined<T, Glue>;
 
 export function join(
   dataOrGlue: readonly JoinableItem[] | string,

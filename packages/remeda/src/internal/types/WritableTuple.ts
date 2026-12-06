@@ -3,7 +3,6 @@ import type { IterableContainer } from "./IterableContainer";
 import type { PartialArray } from "./PartialArray";
 import type { TupleParts } from "./TupleParts";
 
-// TODO: Migrate all usages of type-fest's `Writable` to this one!
 /**
  * Drop-in replacement for type-fest's `Writable` type (for arrays/tuples) that
  * retains the input's shape.

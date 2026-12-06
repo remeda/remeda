@@ -1,10 +1,5 @@
-import type {
-  AllUnionFields,
-  ConditionalKeys,
-  EmptyObject,
-  IsNever,
-  Simplify,
-} from "type-fest";
+import type { AllUnionFields, EmptyObject, IsNever, Simplify } from "type-fest";
+import type { ConditionalKeys } from "./internal/types/ConditionalKeys";
 import { purry2 } from "./internal/purryByArity";
 import type { ArrayRequiredPrefix } from "./internal/types/ArrayRequiredPrefix";
 import type { BoundedPartial } from "./internal/types/BoundedPartial";

@@ -1,4 +1,5 @@
-import type { Tagged, Writable } from "type-fest";
+import type { Tagged } from "type-fest";
+import type { SimplifiedWritable } from "./types/SimplifiedWritable";
 import type { LazyResult, LazySlot } from "./lazyControl";
 import type { BaseEvaluator } from "./lazyEvaluator";
 import type { StrictFunction } from "./types/StrictFunction";
@@ -64,7 +65,7 @@ export const makeStoppable = <Func extends StrictFunction>(
 export function lastLazyValue<T>(
   value: T,
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- The slot exists to carry the payload back to the pipe; this is one of the two helpers that write it.
-  slot: Writable<LazySlot>,
+  slot: SimplifiedWritable<LazySlot>,
 ): LazyLast<T> {
   slot.value = value;
   // @ts-expect-error [ts2322] -- The tag exists only at compile time; at runtime the control is the bare symbol, and its payload is the `value` just written to the slot.

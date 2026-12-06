@@ -1,4 +1,4 @@
-import type { IsLiteral, IsUnion, Simplify, Writable } from "type-fest";
+import type { IsLiteral, IsUnion, Simplify } from "type-fest";
 
 export type UpsertProp<T, K extends PropertyKey, V> = Simplify<
   // Copy any uninvolved props from the object, they are unaffected by the type.
@@ -7,7 +7,7 @@ export type UpsertProp<T, K extends PropertyKey, V> = Simplify<
     (IsSingleLiteral<K> extends true
       ? // the value as we know this prop would be exactly this value in the
         // output.
-        Writable<Required<Record<K, V>>>
+        Record<K, V>
       : // ('cat' | 'dog') so we can't say anything for sure, we need to narrow
         // the types of all relevant props, this has 2 parts, for props already
         // in the object this means the value _might_ change, or it might not.

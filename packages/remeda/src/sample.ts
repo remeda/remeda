@@ -1,4 +1,5 @@
-import type { IsNever, NonNegativeInteger, Writable } from "type-fest";
+import type { IsNever, NonNegativeInteger } from "type-fest";
+import type { SimplifiedWritable } from "./internal/types/SimplifiedWritable";
 import { purry2 } from "./internal/purryByArity";
 import type { CoercedArray } from "./internal/types/CoercedArray";
 import type { IterableContainer } from "./internal/types/IterableContainer";
@@ -18,7 +19,7 @@ type Sampled<T extends IterableContainer, N extends number> = [N] extends [0]
         : // If our tuple can never fulfil the sample size the only valid sample
           // is the whole input tuple. Because it's a shallow clone we also
           // strip any readonly-ness.
-          Writable<T>;
+          SimplifiedWritable<T>;
 
 /**
  * When N is not a non-negative integer **literal** we can't use it in our

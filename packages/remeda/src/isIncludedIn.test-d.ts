@@ -49,6 +49,24 @@ describe("narrowing", () => {
     }
   });
 
+  test("data is nullable literal union, container is pure tuple === NARROWED", () => {
+    const data = "a" as "a" | "b" | undefined;
+    if (isIncludedIn(data, ["a"] as ["a"])) {
+      expectTypeOf(data).toEqualTypeOf<"a">();
+    } else {
+      expectTypeOf(data).toEqualTypeOf<"b" | undefined>();
+    }
+  });
+
+  test("data is nullable literal union, container is array === NOT NARROWED", () => {
+    const data = "a" as "a" | "b" | undefined;
+    if (isIncludedIn(data, ["a"] as "a"[])) {
+      expectTypeOf(data).toEqualTypeOf<"a" | "b" | undefined>();
+    } else {
+      expectTypeOf(data).toEqualTypeOf<"a" | "b" | undefined>();
+    }
+  });
+
   test("data is primitive, container is pure tuple of typeof data === NOT NARROWED", () => {
     const data = 1 as number;
     if (isIncludedIn(data, [1] as [number])) {
