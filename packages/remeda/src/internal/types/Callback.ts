@@ -2,6 +2,7 @@ import type { EnumerableStringKeyOf } from "./EnumerableStringKeyOf";
 import type { EnumerableStringKeyedValueOf } from "./EnumerableStringKeyedValueOf";
 import type { ItemOf } from "./ItemOf";
 import type { NonEmptyPrefix } from "./NonEmptyPrefix";
+import type { TupleParts } from "./TupleParts";
 
 /**
  * The callback the native array methods take.
@@ -9,14 +10,14 @@ import type { NonEmptyPrefix } from "./NonEmptyPrefix";
 export type ArrayCallback<
   T extends readonly unknown[] = readonly unknown[],
   R = unknown,
-> = (value: ItemOf<T>, index: number, data: T) => R;
+> = (value: CallbackValue<T>, index: number, data: T) => R;
 
 /**
  * `ArrayCallback` as a type predicate; TypeScript has no
  * `ArrayCallback<T, is S>` syntax.
  */
 export type ArrayTypePredicate<T extends readonly unknown[], S> = (
-  value: PredicateValue<T>,
+  value: CallbackValue<T>,
   index: number,
   data: T,
 ) => value is S;
@@ -28,7 +29,7 @@ export type ArrayTypePredicate<T extends readonly unknown[], S> = (
  * @see NonEmptyPrefix
  */
 export type LazyCallback<T extends readonly unknown[], R = unknown> = (
-  value: ItemOf<T>,
+  value: CallbackValue<T>,
   index: number,
   data: Readonly<NonEmptyPrefix<T>>,
 ) => R;
@@ -37,7 +38,7 @@ export type LazyCallback<T extends readonly unknown[], R = unknown> = (
  * `LazyCallback` as a type predicate.
  */
 export type LazyTypePredicate<T extends readonly unknown[], S> = (
-  value: PredicateValue<T>,
+  value: CallbackValue<T>,
   index: number,
   data: Readonly<NonEmptyPrefix<T>>,
 ) => value is S;
@@ -47,15 +48,24 @@ export type LazyTypePredicate<T extends readonly unknown[], S> = (
  * type predicate against the constraint of its parameter's type, which for
  * this indexed access is `unknown`, so the predicate can narrow to any type,
  * including types that aren't items (supertypes, disjoint types).
+ *
+ * The callbacks that aren't type predicates share it: TypeScript types an
+ * inline callback's parameters from the first overload it tries, the type
+ * predicate one, and the next overload infers `T` from them, which only
+ * results in the data's own type when both overloads type them the same way.
  */
-type PredicateValue<T extends readonly unknown[]> =
+type CallbackValue<T extends readonly unknown[]> =
   // The conditional keeps the array generic while `T` is.
   (T extends unknown
-    ? // `T[number]` resolves even while an array's items are a type parameter
-      // (`readonly Item[]` in a generic function), which the data-last
-      // overloads need to type an inline callback there. On a tuple with both
-      // optional items and rest items it also includes `undefined`.
-      (number extends T["length"] ? T[number] : ItemOf<T>)[]
+    ? (number extends T["length"]
+        ? TupleParts<T>["optional"] extends readonly []
+          ? // `T[number]` resolves even while an array's items are a type
+            // parameter (`readonly Item[]` in a generic function), which the
+            // data-last overloads need to type an inline callback there.
+            T[number]
+          : // With optional items `T[number]` also includes `undefined`.
+            ItemOf<T>
+        : ItemOf<T>)[]
     : never)[number];
 
 /**

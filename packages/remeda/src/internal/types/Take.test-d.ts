@@ -1,6 +1,8 @@
 import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
+import type { IntRangeInclusive } from "./IntRangeInclusive";
+import type { NTuple } from "./NTuple";
 import type { Take } from "./Take";
 
 declare function take<T extends readonly unknown[], N extends number>(
@@ -76,6 +78,12 @@ test("union of tuples", () => {
   expectTypeOf(take($typed<[1, 2, 3] | ["a", "b"]>(), 1)).toEqualTypeOf<
     [1] | ["a"]
   >();
+});
+
+test("long optional tuple", () => {
+  expectTypeOf(
+    take($typed<Partial<NTuple<string, 100>>>(), 100).length,
+  ).toEqualTypeOf<IntRangeInclusive<0, 100>>();
 });
 
 describe("count", () => {

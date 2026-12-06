@@ -2,6 +2,9 @@ import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { Drop } from "./Drop";
+import type { IntRangeInclusive } from "./IntRangeInclusive";
+import type { NTuple } from "./NTuple";
+import type { Prefixes } from "./Prefixes";
 
 declare function drop<T extends readonly unknown[], N extends number>(
   data: T,
@@ -88,6 +91,20 @@ test("tagged tuple", () => {
   expectTypeOf(
     drop($typed<Tagged<[number, string], "brand">>(), 1),
   ).toEqualTypeOf<[string]>();
+});
+
+test("long optional tuple", () => {
+  expectTypeOf(
+    drop($typed<Partial<NTuple<string, 100>>>(), 50).length,
+  ).toEqualTypeOf<IntRangeInclusive<0, 50>>();
+});
+
+test("long fixed-suffix array", () => {
+  expectTypeOf(
+    drop($typed<[...number[], ...NTuple<string, 100>]>(), 100),
+  ).toEqualTypeOf<
+    [...number[], ...NTuple<string, 100>] | Prefixes<NTuple<string, 99>>
+  >();
 });
 
 describe("count", () => {

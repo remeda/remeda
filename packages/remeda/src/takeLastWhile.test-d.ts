@@ -192,6 +192,19 @@ describe("data-last", () => {
     >();
   });
 
+  test("inline callback inside a generic wrapper of the container", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `takeLastWhile` matters here, not how the wrapper is written.
+    const activeSuffix = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(
+        data,
+        takeLastWhile((item) => item.active),
+      );
+
+    expectTypeOf(activeSuffix([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
   test("empty array", () => {
     expectTypeOf(
       pipe([] as [], takeLastWhile(constant($typed<boolean>()))),
@@ -500,4 +513,21 @@ test("callback items of a tuple with optional items", () => {
 
     return true;
   });
+});
+
+test("callback items of a tuple with optional and rest items", () => {
+  takeLastWhile($typed<[1?, ...2[]]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("guard typed on the items of a tuple with optional and rest items", () => {
+  expectTypeOf(
+    takeLastWhile(
+      $typed<[1?, ...2[]]>(),
+      (item: 1 | 2): item is 1 => item === 1,
+    ),
+  ).toEqualTypeOf<[] | [1]>();
 });

@@ -35,14 +35,24 @@ type TakeFromParts<
   RestAndSuffix extends readonly unknown[],
   N,
   Taken extends readonly unknown[] = [],
+  // The outputs for inputs that end before the item being taken. They are
+  // accumulated so that the recursion stays in tail position.
+  Output = never,
 > =
   // A branded literal count (e.g., `Tagged<2, "brand">`) only matches the
   // length from its own side.
   N extends Taken["length"]
-    ? Taken
+    ? Output | Taken
     : Required extends readonly [infer Head, ...infer Rest]
       ? TakeFromParts<Rest, Optional, RestAndSuffix, N, [...Taken, Head]>
       : Optional extends readonly [infer Head, ...infer Rest]
-        ? // The input might end before this item.
-          Taken | TakeFromParts<[], Rest, RestAndSuffix, N, [...Taken, Head]>
-        : [...Taken, ...PackedPrefixes<RestAndSuffix>];
+        ? TakeFromParts<
+            [],
+            Rest,
+            RestAndSuffix,
+            N,
+            [...Taken, Head],
+            // The input might end before this item.
+            Output | Taken
+          >
+        : Output | [...Taken, ...PackedPrefixes<RestAndSuffix>];

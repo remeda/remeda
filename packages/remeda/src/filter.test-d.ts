@@ -506,6 +506,19 @@ describe("compiles inside a generic wrapper", () => {
       hasMatch([1, 2, 3], 2, (item) => item > 1),
     ).toEqualTypeOf<boolean>();
   });
+
+  test("inline callback on a generic container in data-last", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `filter` matters here, not how the wrapper is written.
+    const activeOnly = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(
+        data,
+        filter((item) => item.active),
+      );
+
+    expectTypeOf(activeOnly([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
 });
 
 describe("callback data param", () => {
@@ -546,6 +559,20 @@ test("callback items of a tuple with optional items", () => {
 
     return true;
   });
+});
+
+test("callback items of a tuple with optional and rest items", () => {
+  filter($typed<[1?, ...2[]]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("guard typed on the items of a tuple with optional and rest items", () => {
+  expectTypeOf(
+    filter($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+  ).toEqualTypeOf<[1?]>();
 });
 
 describe("known issues!", () => {

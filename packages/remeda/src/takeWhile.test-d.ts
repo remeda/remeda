@@ -190,6 +190,19 @@ describe("data-last", () => {
     >();
   });
 
+  test("inline callback inside a generic wrapper of the container", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `takeWhile` matters here, not how the wrapper is written.
+    const activePrefix = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(
+        data,
+        takeWhile((item) => item.active),
+      );
+
+    expectTypeOf(activePrefix([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
   test("empty array", () => {
     expectTypeOf(
       pipe([] as [], takeWhile(constant($typed<boolean>()))),
@@ -549,4 +562,18 @@ test("callback items of a tuple with optional items", () => {
 
     return true;
   });
+});
+
+test("callback items of a tuple with optional and rest items", () => {
+  takeWhile($typed<[1?, ...2[]]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("guard typed on the items of a tuple with optional and rest items", () => {
+  expectTypeOf(
+    takeWhile($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+  ).toEqualTypeOf<[1?]>();
 });

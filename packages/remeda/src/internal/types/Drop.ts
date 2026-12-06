@@ -85,9 +85,17 @@ type DropFixedTuple<
   // Instead of just returning the result, also returns all intermediate values
   // of length "at most" `N`.
   IsAtMost = false,
+  // The intermediate values are accumulated so that the recursion stays in
+  // tail position.
+  Output = never,
 > = N extends Dropped["length"]
-  ? T
+  ? Output | T
   : T extends readonly [unknown, ...infer Rest]
-    ? | DropFixedTuple<Rest, N, [...Dropped, unknown], IsAtMost>
-      | (IsAtMost extends true ? T : never)
-    : [];
+    ? DropFixedTuple<
+        Rest,
+        N,
+        [...Dropped, unknown],
+        IsAtMost,
+        Output | (IsAtMost extends true ? T : never)
+      >
+    : Output | [];
