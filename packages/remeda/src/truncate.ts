@@ -205,6 +205,7 @@ export function truncate<
 
 export function truncate(
   dataOrN: string | number,
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- Suspected false positive: the rule checks the implementation signature, which callers can't call; no public overload has an optional parameter before `options`.
   nOrOptions?: number | TruncateOptions,
   options?: TruncateOptions,
 ): unknown {

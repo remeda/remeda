@@ -125,6 +125,7 @@ export function toTitleCase<Options extends TitleCaseOptions>(
 ): <S extends string>(data: S) => TitleCase<S, Options>;
 
 export function toTitleCase(
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- Suspected false positive: the rule checks the implementation signature, which callers can't call; no public overload has an optional parameter before `options`.
   dataOrOptions?: TitleCaseOptions | string,
   options?: TitleCaseOptions,
 ): unknown {
