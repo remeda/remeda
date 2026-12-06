@@ -175,6 +175,21 @@ describe("data-first", () => {
 });
 
 describe("data-last", () => {
+  test("inline callback inside a generic wrapper", () => {
+    const leadingActive = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[] =>
+      pipe(
+        data,
+        takeWhile((item) => item.active),
+      );
+
+    expectTypeOf(leadingActive([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
   test("empty array", () => {
     expectTypeOf(
       pipe([] as [], takeWhile(constant($typed<boolean>()))),

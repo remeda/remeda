@@ -280,6 +280,21 @@ test("predicate with a mismatched param is an error", () => {
 });
 
 describe("data-last", () => {
+  test("inline callback inside a generic wrapper", () => {
+    const lastActive = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T | undefined =>
+      pipe(
+        data,
+        findLast((item) => item.active),
+      );
+
+    expectTypeOf(lastActive([{ active: true }])).toEqualTypeOf<
+      { active: true } | undefined
+    >();
+  });
+
   test("narrowing predicate", () => {
     expectTypeOf(pipe([1, "a"], findLast(isString))).toEqualTypeOf<
       string | undefined

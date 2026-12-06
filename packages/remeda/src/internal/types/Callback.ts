@@ -50,7 +50,13 @@ export type LazyTypePredicate<T extends readonly unknown[], S> = (
  */
 type PredicateValue<T extends readonly unknown[]> =
   // The conditional keeps the array generic while `T` is.
-  (T extends unknown ? ItemOf<T>[] : never)[number];
+  (T extends unknown
+    ? // `T[number]` resolves even while an array's items are a type parameter
+      // (`readonly Item[]` in a generic function), which the data-last
+      // overloads need to type an inline callback there. On a tuple with both
+      // optional items and rest items it also includes `undefined`.
+      (number extends T["length"] ? T[number] : ItemOf<T>)[]
+    : never)[number];
 
 /**
  * The callback for each enumerable string-keyed entry of an object, the ones

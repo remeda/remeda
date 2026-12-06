@@ -466,6 +466,22 @@ describe("compiles inside a generic wrapper", () => {
     >();
   });
 
+  test("data-last inline callback", () => {
+    const shuffledActive = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[] =>
+      pipe(
+        data,
+        filter((item) => item.active),
+        shuffle(),
+      );
+
+    expectTypeOf(shuffledActive([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
   test("before last", () => {
     const lastMatch = <T>(
       data: readonly T[],
