@@ -473,6 +473,13 @@ export default defineConfig(
       "unicorn/no-keyword-prefix": "warn",
       "unicorn/no-unused-properties": "warn",
       "unicorn/no-useless-undefined": ["warn", { checkArguments: false }],
+      // Ternaries keep variables `const` and the logic in a single statement,
+      // which is worth it even when a branch already holds a ternary.
+      "unicorn/prefer-ternary": [
+        "error",
+        "always",
+        { checkNestedTernaries: true },
+      ],
       "unicorn/single-line-block-comment-style": ["error", "single-line"],
       "unicorn/switch-case-braces": ["error", "avoid"],
     },
