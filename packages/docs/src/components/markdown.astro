@@ -8,5 +8,5 @@ type Props = {
 const { markdown } = Astro.props;
 ---
 
-{/* eslint-disable-next-line astro/no-set-html-directive -- Intentional! */}
+{/* eslint-disable-next-line astro/no-set-html-directive -- The markdown is the library's own JSDoc, which is trusted. */}
 <Fragment set:html={asHtml(markdown)} />
