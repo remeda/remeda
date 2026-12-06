@@ -49,6 +49,14 @@ export default defineConfig(
 
       // We prefer the "avoid" syntax which isn't the default...
       "unicorn/switch-case-braces": ["error", "avoid"],
+
+      // Ternaries keep variables `const` and the logic in a single statement,
+      // which is worth it even when a branch already holds a ternary.
+      "unicorn/prefer-ternary": [
+        "error",
+        "always",
+        { checkNestedTernaries: true },
+      ],
     },
   },
 

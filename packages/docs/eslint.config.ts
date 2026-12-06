@@ -61,6 +61,14 @@ export default defineConfig(
 
       // We prefer the single-line comment style which isn't the default...
       "unicorn/single-line-block-comment-style": ["error", "single-line"],
+
+      // Ternaries keep variables `const` and the logic in a single statement,
+      // which is worth it even when a branch already holds a ternary.
+      "unicorn/prefer-ternary": [
+        "error",
+        "always",
+        { checkNestedTernaries: true },
+      ],
     },
   },
 
