@@ -100,6 +100,13 @@ test("tuple with optional items", () => {
   expectTypeOf(product($typed<[1?, 2?]>())).toEqualTypeOf<number>();
 });
 
+test("inside a generic wrapper", () => {
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `product` matters here, not how the wrapper is written.
+  const multiply = <T extends readonly number[]>(data: T) => product(data);
+
+  expectTypeOf(multiply([1, 2])).toEqualTypeOf<number>();
+});
+
 describe("known issues!", () => {
   test("returns 1 (`number`) instead of 1n (`bigint`) for empty `bigint` arrays", () => {
     const result = product([] as bigint[]);

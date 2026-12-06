@@ -1,5 +1,15 @@
+import type { Tagged } from "type-fest";
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../../../test/$typed";
 import type { TupleInferringShape } from "./TupleInferringShape";
+
+interface Numbers extends ReadonlyArray<number> {
+  readonly unit: string;
+}
+
+declare class NumberList extends Array<number> {
+  public unit: string;
+}
 
 declare function numbers<T extends TupleInferringShape<T, number>>(data: T): T;
 
@@ -27,9 +37,28 @@ test("required and optional items", () => {
   expectTypeOf(numbers([1] as [1, 2?])).toEqualTypeOf<[1, 2?]>();
 });
 
+test("tagged array", () => {
+  expectTypeOf(numbers($typed<Tagged<number[], "brand">>())).toEqualTypeOf<
+    Tagged<number[], "brand">
+  >();
+});
+
+test("interface that extends an array", () => {
+  expectTypeOf(numbers($typed<Numbers>())).toEqualTypeOf<Numbers>();
+});
+
+test("class that extends an array", () => {
+  expectTypeOf(numbers($typed<NumberList>())).toEqualTypeOf<NumberList>();
+});
+
 test("rejects items of another type", () => {
   // @ts-expect-error [ts2322] -- strings aren't numbers.
   numbers(["a"]);
+});
+
+test("rejects tagged arrays of another type", () => {
+  // @ts-expect-error [ts2345] -- strings aren't numbers.
+  numbers($typed<Tagged<string[], "brand">>());
 });
 
 test("rejects arrays that can hold undefined", () => {

@@ -100,6 +100,13 @@ test("tuple with optional items", () => {
   expectTypeOf(sum($typed<[1?, 2?]>())).toEqualTypeOf<number>();
 });
 
+test("inside a generic wrapper", () => {
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `sum` matters here, not how the wrapper is written.
+  const total = <T extends readonly number[]>(data: T) => sum(data);
+
+  expectTypeOf(total([1, 2])).toEqualTypeOf<number>();
+});
+
 describe("known issues!", () => {
   test("returns 0 (`number`) instead of 0n (`bigint`) for empty `bigint` arrays", () => {
     const result = sum([] as bigint[]);
