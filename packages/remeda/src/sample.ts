@@ -5,23 +5,27 @@ import type { PartialArray } from "./internal/types/PartialArray";
 import type { RestItemsOf } from "./internal/types/RestItemsOf";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type Sampled<T extends readonly unknown[], N extends number> = [N] extends [0]
-  ? // Short-circuit on trivial inputs.
-    []
-  : [T["length"]] extends [0]
-    ? []
-    : IsNever<NonNegativeInteger<N>> extends true
-      ? SampledPrimitive<T>
-      : TupleParts<T>["optional"] extends readonly []
-        ? IsLongerThan<T, N> extends true
-          ? SampledLiteral<T, N>
-          : // If our tuple can never fulfil the sample size the only valid
-            // sample is the whole input tuple. Because it's a shallow clone we
-            // also strip any readonly-ness.
-            Writable<T>
-        : // Optional items make the input's length unknown, so samples of
-          // every size are possible.
-          SampledPrimitive<T>;
+type Sampled<T extends readonly unknown[], N extends number> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? [N] extends [0]
+      ? // Short-circuit on trivial inputs.
+        []
+      : [T["length"]] extends [0]
+        ? []
+        : IsNever<NonNegativeInteger<N>> extends true
+          ? SampledPrimitive<T>
+          : TupleParts<T>["optional"] extends readonly []
+            ? IsLongerThan<T, N> extends true
+              ? SampledLiteral<T, N>
+              : // If our tuple can never fulfil the sample size the only valid
+                // sample is the whole input tuple. Because it's a shallow clone
+                // we also strip any readonly-ness.
+                Writable<T>
+            : // Optional items make the input's length unknown, so samples of
+              // every size are possible.
+              SampledPrimitive<T>
+    : never;
 
 /**
  * When N is not a non-negative integer **literal** we can't use it in our

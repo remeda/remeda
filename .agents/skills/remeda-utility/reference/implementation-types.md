@@ -69,7 +69,7 @@ When an implementation is correct but TypeScript can't prove it (a key it can't 
 
 ## Tuple decomposition
 
-When a type handles tuple **regions** differently (required vs. optional vs. rest vs. suffix elements), use `TupleParts` (`src/internal/types/TupleParts.ts`): the canonical decomposition into `{ required, optional, item, suffix }`, covering all 10 tuple shapes TS supports. Reconstruct with `[...required, ...PartialArray<optional>, ...RestItemsOf<T>, ...suffix]`. Consider it before hand-rolling a tuple-shape check.
+When a type handles tuple **regions** differently (required vs. optional vs. rest vs. suffix elements), use `TupleParts` (`src/internal/types/TupleParts.ts`): the canonical decomposition into `{ required, optional, item, suffix }`, covering all 10 tuple shapes TS supports. Reconstruct inside `T extends unknown ? ... : never` with `[...required, ...PartialArray<optional>, ...RestItemsOf<T>, ...suffix]`: on a union, each part is a union across its members, so spreading them together mixes items from different members. Consider it before hand-rolling a tuple-shape check.
 
 ## Generic hygiene
 

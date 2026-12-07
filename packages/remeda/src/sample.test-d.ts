@@ -1293,6 +1293,26 @@ test("compiles inside a generic wrapper", () => {
   expectTypeOf(pick([1, 2, 3])).toEqualTypeOf<number | undefined>();
 });
 
+describe("unions of arrays", () => {
+  test("union of arrays", () => {
+    expectTypeOf(sample([] as boolean[] | number[], 1 as number)).toEqualTypeOf<
+      boolean[] | number[]
+    >();
+  });
+
+  test("union of an array and a tuple", () => {
+    expectTypeOf(
+      sample([] as boolean[] | ["a", "b"], 1 as number),
+    ).toEqualTypeOf<boolean[] | [] | ["a"] | ["b"] | ["a", "b"]>();
+  });
+
+  test("union of an array and a tuple with a literal sampleSize", () => {
+    expectTypeOf(sample([] as true[] | ["a", "b", "c"], 2)).toEqualTypeOf<
+      [] | [true] | [true, true] | ["a", "b"] | ["a", "c"] | ["b", "c"]
+    >();
+  });
+});
+
 test("tuple with optional items", () => {
   expectTypeOf(sample($typed<[1?, 2?]>(), 1)).toEqualTypeOf<
     [] | [1?, 2?] | [2?] | [1?]
