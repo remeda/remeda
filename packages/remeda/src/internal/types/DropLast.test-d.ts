@@ -62,6 +62,12 @@ test("fixed-suffix array", () => {
   >();
 });
 
+test("fixed-suffix array with several suffix items", () => {
+  expectTypeOf(
+    dropLast($typed<[...number[], string, boolean]>(), 1),
+  ).toEqualTypeOf<[...number[], string]>();
+});
+
 test("fixed-suffix array, reaching the rest items", () => {
   expectTypeOf(dropLast($typed<[...number[], string]>(), 2)).toEqualTypeOf<
     number[]
@@ -103,6 +109,12 @@ describe("count", () => {
 
   test("negative", () => {
     expectTypeOf(dropLast($typed<readonly [1, 2]>(), -1)).toEqualTypeOf<
+      [1, 2]
+    >();
+  });
+
+  test("negative and not an integer", () => {
+    expectTypeOf(dropLast($typed<readonly [1, 2]>(), -1.5)).toEqualTypeOf<
       [1, 2]
     >();
   });

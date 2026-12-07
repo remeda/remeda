@@ -71,10 +71,42 @@ test("fixed-suffix array with several suffix items", () => {
   >();
 });
 
-test("fixed-elements array", () => {
-  expectTypeOf(drop($typed<[string, ...number[], boolean]>(), 2)).toEqualTypeOf<
-    [...number[], boolean] | []
+test("fixed-suffix array, beyond the suffix", () => {
+  expectTypeOf(drop($typed<[...number[], string]>(), 2)).toEqualTypeOf<
+    [...number[], string] | []
   >();
+});
+
+describe("fixed-elements array", () => {
+  test("within the prefix", () => {
+    expectTypeOf(
+      drop($typed<["a", "b", ...number[], "c", "d"]>(), 1),
+    ).toEqualTypeOf<["b", ...number[], "c", "d"]>();
+  });
+
+  test("the whole prefix", () => {
+    expectTypeOf(
+      drop($typed<["a", "b", ...number[], "c", "d"]>(), 2),
+    ).toEqualTypeOf<[...number[], "c", "d"]>();
+  });
+
+  test("reaching the suffix", () => {
+    expectTypeOf(
+      drop($typed<["a", "b", ...number[], "c", "d"]>(), 3),
+    ).toEqualTypeOf<[...number[], "c", "d"] | ["d"]>();
+  });
+
+  test("the whole prefix and suffix", () => {
+    expectTypeOf(
+      drop($typed<["a", "b", ...number[], "c", "d"]>(), 4),
+    ).toEqualTypeOf<[...number[], "c", "d"] | ["d"] | []>();
+  });
+
+  test("beyond the prefix and suffix", () => {
+    expectTypeOf(
+      drop($typed<["a", "b", ...number[], "c", "d"]>(), 5),
+    ).toEqualTypeOf<[...number[], "c", "d"] | ["d"] | []>();
+  });
 });
 
 test("readonly tuple", () => {
@@ -118,6 +150,16 @@ describe("count", () => {
 
   test("negative", () => {
     expectTypeOf(drop($typed<readonly [1, 2]>(), -1)).toEqualTypeOf<[1, 2]>();
+  });
+
+  test("negative, with optional items", () => {
+    expectTypeOf(drop($typed<[number?, string?]>(), -1)).toEqualTypeOf<
+      [number?, string?]
+    >();
+  });
+
+  test("negative and not an integer", () => {
+    expectTypeOf(drop($typed<readonly [1, 2]>(), -1.5)).toEqualTypeOf<[1, 2]>();
   });
 
   test("not a literal", () => {

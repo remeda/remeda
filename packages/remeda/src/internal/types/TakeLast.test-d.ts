@@ -87,6 +87,10 @@ describe("count", () => {
     expectTypeOf(takeLast($typed<[1, 2]>(), -1)).toEqualTypeOf<[]>();
   });
 
+  test("negative and not an integer", () => {
+    expectTypeOf(takeLast($typed<[1, 2]>(), -1.5)).toEqualTypeOf<[]>();
+  });
+
   test("not a literal", () => {
     expectTypeOf(takeLast($typed<[1, 2]>(), $typed<number>())).toEqualTypeOf<
       [1, 2] | [2] | []
