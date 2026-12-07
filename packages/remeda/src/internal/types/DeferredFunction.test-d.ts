@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
+import { pipe } from "../../pipe";
 import type { DeferredFunction } from "./DeferredFunction";
 
 declare function tagged<T>(data: T, tag: number): [T, number];
@@ -28,5 +29,7 @@ test("data-first call as the data of a function with callbacks", () => {
 });
 
 test("never dependency", () => {
-  expectTypeOf(tagged($typed<never>())("a")).toEqualTypeOf<[string, never]>();
+  expectTypeOf(pipe("a", tagged($typed<never>()))).toEqualTypeOf<
+    [string, never]
+  >();
 });
