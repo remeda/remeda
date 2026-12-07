@@ -34,8 +34,6 @@ export type FilteredArray<
     : never;
 
 // We assume that T is a fixed tuple without any optional items or a rest item.
-// The outputs are accumulated so that the recursion is in tail position, which
-// TypeScript allows to go much deeper, as needed for long tuples.
 type FilteredFixedTuple<
   T,
   Condition,
