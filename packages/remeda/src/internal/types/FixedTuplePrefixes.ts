@@ -1,6 +1,6 @@
 /**
- * Every prefix of a fixed tuple without optional items, each as its own union
- * member, from the empty tuple to `T` itself.
+ * The union of all prefixes of a **fixed tuple** `T` built incrementally from
+ * the empty tuple `[]` up to `T` itself.
  *
  * **IMPORTANT**: We assume that `T` is a fixed tuple without any optional
  * items or a rest item! This isn't checked or enforced by the type itself!
