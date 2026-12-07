@@ -1,4 +1,4 @@
-import type { IsAny, IsNever, Primitive } from "type-fest";
+import type { IsAny, Primitive } from "type-fest";
 import type { StrictFunction } from "./StrictFunction";
 
 /**
@@ -18,13 +18,7 @@ export type Narrowed<T, Condition> =
       : Condition extends T
         ? Condition
         : CanIntersect<T, Condition> extends true
-          ? // TypeScript only reduces an intersection of objects with
-            // conflicting properties (like different literal discriminants) to
-            // `never` when it is used, so it would otherwise stay in the
-            // result, and in every type built from it.
-            IsNever<T & Condition> extends true
-            ? never
-            : T & Condition
+          ? T & Condition
           : never;
 
 /**
