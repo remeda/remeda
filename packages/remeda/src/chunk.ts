@@ -6,6 +6,7 @@ import type {
   ValueOf,
 } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { IntRangeInclusive } from "./internal/types/IntRangeInclusive";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { NTuple } from "./internal/types/NTuple";
@@ -222,7 +223,7 @@ export function chunk<T extends TupleInferringArray, N extends number>(
  */
 export function chunk<N extends number>(
   size: N,
-): <T extends TupleInferringArray>(data: T) => Chunk<T, N>;
+): DeferredFunction<<T extends TupleInferringArray>(data: T) => Chunk<T, N>, N>;
 
 export function chunk(
   dataOrSize: readonly unknown[] | number,

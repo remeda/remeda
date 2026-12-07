@@ -8,6 +8,7 @@ import { withLazyImplementation } from "./internal/lazyDataLastImplementation";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import type { Concatenated } from "./internal/types/Concatenated";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { ExpandedOptionals } from "./internal/types/ExpandedOptionals";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
@@ -118,7 +119,10 @@ export function flat<T extends TupleInferringArray, Depth extends number = 1>(
  */
 export function flat<Depth extends number = 1>(
   depth?: IsInteger<Depth> extends true ? Depth : never,
-): <T extends TupleInferringArray>(data: T) => FlatArray<T, Depth>;
+): DeferredFunction<
+  <T extends TupleInferringArray>(data: T) => FlatArray<T, Depth>,
+  Depth
+>;
 
 export function flat(
   dataOrDepth?: readonly unknown[] | number,

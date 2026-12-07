@@ -5,6 +5,7 @@ import {
   type StoppableLazyEvaluator,
 } from "./internal/makeStoppable";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
@@ -108,7 +109,10 @@ export function zip<
  */
 export function zip<S extends TupleInferringArray>(
   other: S,
-): <T extends TupleInferringArray>(data: T) => Zipped<T, S>;
+): DeferredFunction<
+  <T extends TupleInferringArray>(data: T) => Zipped<T, S>,
+  S
+>;
 
 export function zip(
   dataOrOther: readonly unknown[],

@@ -1,5 +1,6 @@
 import { purry2 } from "./internal/purryByArity";
 import type { Concatenated } from "./internal/types/Concatenated";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
@@ -41,7 +42,10 @@ export function concat<
  */
 export function concat<T2 extends TupleInferringArray>(
   other: T2,
-): <T1 extends TupleInferringArray>(data: T1) => Concatenated<T1, T2>;
+): DeferredFunction<
+  <T1 extends TupleInferringArray>(data: T1) => Concatenated<T1, T2>,
+  T2
+>;
 
 export function concat(
   dataOrOther: readonly unknown[],

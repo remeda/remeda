@@ -2,6 +2,7 @@ import { expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { concat } from "./concat";
 import { pipe } from "./pipe";
+import { sortBy } from "./sortBy";
 
 test("array literals are inferred as tuples", () => {
   expectTypeOf(concat([1], ["a"])).toEqualTypeOf<[number, string]>();
@@ -35,4 +36,12 @@ test("array followed by a tuple with optional items", () => {
   expectTypeOf(concat($typed<string[]>(), $typed<[1?, 2?]>())).toEqualTypeOf<
     string[] | [...string[], 1] | [...string[], 1, 2]
   >();
+});
+
+test("as the data of a function with a callback", () => {
+  sortBy(concat([] as { a: number }[], [] as { a: number }[]), (item) => {
+    expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+
+    return item.a;
+  });
 });

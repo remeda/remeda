@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from "vitest";
 import { identity } from "./identity";
+import { sortBy } from "./sortBy";
 import { times } from "./times";
 
 test("works with 0", () => {
@@ -79,4 +80,15 @@ test("could be 'disabled' with large literals", () => {
   expectTypeOf(result[0]).toEqualTypeOf<number>();
   expectTypeOf(result[45]).toEqualTypeOf<number>();
   expectTypeOf(result[56]).toEqualTypeOf<number | undefined>();
+});
+
+test("as the data of a function with a callback", () => {
+  sortBy(
+    times(3, () => ({ a: 1 })),
+    (item) => {
+      expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+
+      return item.a;
+    },
+  );
 });

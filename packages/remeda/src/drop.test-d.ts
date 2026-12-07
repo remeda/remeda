@@ -115,9 +115,11 @@ describe("data-first", () => {
   });
 
   test("as the data of a function with a callback", () => {
-    expectTypeOf(
-      sortBy(drop([] as { a: number }[], 2), (item) => item.a),
-    ).toEqualTypeOf<{ a: number }[]>();
+    sortBy(drop([] as { a: number }[], 2), (item) => {
+      expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+
+      return item.a;
+    });
   });
 
   test("negative count", () => {

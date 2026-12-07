@@ -3,6 +3,7 @@ import { $typed } from "../test/$typed";
 import { chunk } from "./chunk";
 import { first } from "./first";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
+import { sortBy } from "./sortBy";
 
 describe("edge-cases", () => {
   test("0 chunk size", () => {
@@ -431,4 +432,12 @@ test("tuple with optional items", () => {
   expectTypeOf(chunk($typed<[1?, 2?]>(), 2)).toEqualTypeOf<
     NonEmptyArray<1 | 2>[]
   >();
+});
+
+test("as the data of a function with a callback", () => {
+  sortBy(chunk([] as number[], 2), (item) => {
+    expectTypeOf(item).toEqualTypeOf<[number, number] | [number]>();
+
+    return item.length;
+  });
 });

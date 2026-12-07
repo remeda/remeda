@@ -1,5 +1,6 @@
 import type { GreaterThan } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 
 // This number was picked by trial-and-error until typescript stops failing with
 // "Type instantiation is excessively deep and possibly infinite. (ts2589)".
@@ -74,7 +75,7 @@ export function times<T, N extends number>(
  */
 export function times<T>(
   fn: IndexCallback<T>,
-): <N extends number>(count: N) => TimesArray<T, N>;
+): DeferredFunction<<N extends number>(count: N) => TimesArray<T, N>, T>;
 
 export function times(
   countOrFn: number | IndexCallback,

@@ -3,6 +3,7 @@ import { $typed } from "../test/$typed";
 import { flat } from "./flat";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 import { pipe } from "./pipe";
+import { sortBy } from "./sortBy";
 
 test("works on empty arrays", () => {
   const result = flat([], 1);
@@ -187,4 +188,12 @@ test("inner tuples with optional items", () => {
 
 test("tuple with optional items", () => {
   expectTypeOf(flat($typed<[[1]?, [2]?]>())).toEqualTypeOf<[] | [1] | [1, 2]>();
+});
+
+test("as the data of a function with a callback", () => {
+  sortBy(flat([] as { a: number }[][]), (item) => {
+    expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+
+    return item.a;
+  });
 });

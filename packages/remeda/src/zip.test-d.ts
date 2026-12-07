@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
+import { sortBy } from "./sortBy";
 import { zip } from "./zip";
 
 describe("dataFirst", () => {
@@ -103,6 +104,14 @@ describe("dataFirst", () => {
     expectTypeOf(result).toEqualTypeOf<
       [[number, string], ...[string, number][]]
     >();
+  });
+
+  test("as the data of a function with a callback", () => {
+    sortBy(zip([] as { a: number }[], [] as { b: string }[]), (item) => {
+      expectTypeOf(item).toEqualTypeOf<[{ a: number }, { b: string }]>();
+
+      return item[0].a;
+    });
   });
 });
 

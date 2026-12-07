@@ -6,6 +6,7 @@ import {
   type StoppableLazyEvaluator,
 } from "./internal/makeStoppable";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { ItemOf } from "./internal/types/ItemOf";
 
 type Intersected<T extends readonly unknown[], S extends readonly unknown[]> =
@@ -51,7 +52,10 @@ export function intersection<
  */
 export function intersection<S extends readonly unknown[]>(
   other: S,
-): <T extends readonly unknown[]>(data: T) => Intersected<T, S>;
+): DeferredFunction<
+  <T extends readonly unknown[]>(data: T) => Intersected<T, S>,
+  S
+>;
 
 export function intersection(
   dataOrOther: readonly unknown[],

@@ -1,11 +1,20 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { intersection } from "./intersection";
 import { pipe } from "./pipe";
+import { sortBy } from "./sortBy";
 
 test("narrows the result type", () => {
   const result = intersection([1, 2, 3, "a", "b"], ["a", "b", true, false]);
 
   expectTypeOf(result).toEqualTypeOf<string[]>();
+});
+
+test("as the data of a function with a callback", () => {
+  sortBy(intersection([] as { a: number }[], [] as { a: number }[]), (item) => {
+    expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+
+    return item.a;
+  });
 });
 
 describe("union of arrays", () => {

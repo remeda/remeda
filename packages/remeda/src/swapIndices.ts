@@ -1,5 +1,6 @@
 import type { IsEqual, Join } from "type-fest";
 import { purry3 } from "./internal/purryByArity";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
@@ -155,9 +156,12 @@ export function swapIndices<
 export function swapIndices<K1 extends number, K2 extends number>(
   index1: K1,
   index2: K2,
-): <T extends TupleInferringArray | string>(
-  data: T,
-) => SwappedIndices<T, K1, K2>;
+): DeferredFunction<
+  <T extends TupleInferringArray | string>(
+    data: T,
+  ) => SwappedIndices<T, K1, K2>,
+  K1
+>;
 
 export function swapIndices(
   dataOrIndex1: readonly unknown[] | string | number,

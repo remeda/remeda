@@ -57,9 +57,11 @@ describe("data-first", () => {
   });
 
   test("as the data of a function with a callback", () => {
-    expectTypeOf(
-      sortBy(take([] as { a: number }[], 2), (item) => item.a),
-    ).toEqualTypeOf<{ a: number }[]>();
+    sortBy(take([] as { a: number }[], 2), (item) => {
+      expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+
+      return item.a;
+    });
   });
 });
 
