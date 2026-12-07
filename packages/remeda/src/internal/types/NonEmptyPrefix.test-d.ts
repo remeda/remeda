@@ -96,7 +96,7 @@ test("union of tuples with different shapes", () => {
 
 describe("known issues!", () => {
   test("tuple prefixes aren't assignable to arrays", () => {
-    const result = nonEmptyPrefix(["a", "b", "c"] as [string, string, string]);
+    const result = nonEmptyPrefix($typed<[string, string, string]>());
 
     expectTypeOf(result).toEqualTypeOf<[string, string?, string?]>();
 
