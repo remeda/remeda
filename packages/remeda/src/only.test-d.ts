@@ -1,4 +1,5 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { only } from "./only";
 
 test("simple array", () => {
@@ -26,9 +27,7 @@ test("array with more than one item", () => {
 });
 
 test("trivial empty array", () => {
-  const result = only([] as []);
-
-  expectTypeOf(result).toEqualTypeOf<undefined>();
+  expectTypeOf(only($typed<[]>())).toEqualTypeOf<undefined>();
 });
 
 test("array with last", () => {

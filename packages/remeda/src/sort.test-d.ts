@@ -3,9 +3,7 @@ import { $typed } from "../test/$typed";
 import { sort } from "./sort";
 
 test("on empty tuple", () => {
-  const result = sort([] as [], (a, b) => a - b);
-
-  expectTypeOf(result).toEqualTypeOf<[]>();
+  expectTypeOf(sort($typed<[]>(), (a, b) => a - b)).toEqualTypeOf<[]>();
 });
 
 test("on empty readonly tuple", () => {

@@ -66,9 +66,7 @@ describe("dataLast", () => {
 });
 
 test("on empty tuple", () => {
-  const result = sortBy([] as [], identity);
-
-  expectTypeOf(result).toEqualTypeOf<[]>();
+  expectTypeOf(sortBy($typed<[]>(), identity())).toEqualTypeOf<[]>();
 });
 
 test("on empty readonly tuple", () => {

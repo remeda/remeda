@@ -22,7 +22,7 @@ describe("edge-cases", () => {
 describe("regular (non-literal) size", () => {
   describe("mutable", () => {
     test("empty tuple", () => {
-      const result = chunk([] as [], 2 as number);
+      const result = chunk($typed<[]>(), 2 as number);
 
       expectTypeOf(result).toEqualTypeOf<[]>();
     });
@@ -134,7 +134,7 @@ describe("regular (non-literal) size", () => {
 describe("literal size", () => {
   describe("mutable", () => {
     test("empty tuple", () => {
-      const result = chunk([] as [], 2);
+      const result = chunk($typed<[]>(), 2);
 
       expectTypeOf(result).toEqualTypeOf<[]>();
     });

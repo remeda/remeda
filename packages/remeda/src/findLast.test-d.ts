@@ -200,7 +200,7 @@ describe("possible match", () => {
 
 describe("no match", () => {
   test("empty tuple", () => {
-    expectTypeOf(findLast([] as [], isString)).toEqualTypeOf<undefined>();
+    expectTypeOf(findLast($typed<[]>(), isString)).toEqualTypeOf<undefined>();
   });
 
   test("tuple", () => {

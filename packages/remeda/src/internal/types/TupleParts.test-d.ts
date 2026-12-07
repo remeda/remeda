@@ -8,7 +8,7 @@ declare function tupleParts<T extends readonly unknown[]>(x: T): TupleParts<T>;
 
 describe("all tuple/array shapes (mutable and readonly)", () => {
   test("empty tuples", () => {
-    expectTypeOf(tupleParts([] as [])).toEqualTypeOf<{
+    expectTypeOf(tupleParts($typed<[]>())).toEqualTypeOf<{
       required: [];
       optional: [];
       item: never;

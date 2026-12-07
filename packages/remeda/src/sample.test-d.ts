@@ -12,9 +12,6 @@ import { sample } from "./sample";
 //
 // TODO: Some tuple shapes are not tested yet: optional, mixed, optional prefix, mixed prefix.
 
-const EMPTY = [] as [];
-const EMPTY_RO = EMPTY as readonly [];
-
 const FIXED = ["a", "b", "c", "d", "e"] as ["a", "b", "c", "d", "e"];
 const FIXED_RO = FIXED as readonly ["a", "b", "c", "d", "e"];
 
@@ -62,11 +59,13 @@ describe("literal sampleSize === 0", () => {
   const SAMPLE_SIZE = 0;
 
   test("empty", () => {
-    expectTypeOf(sample(EMPTY, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<[]>(), SAMPLE_SIZE)).toEqualTypeOf<[]>();
   });
 
   test("empty readonly", () => {
-    expectTypeOf(sample(EMPTY_RO, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<readonly []>(), SAMPLE_SIZE)).toEqualTypeOf<
+      []
+    >();
   });
 
   test("arrays", () => {
@@ -606,11 +605,13 @@ describe("literal sampleSize > n", () => {
   const SAMPLE_SIZE = 10;
 
   test("empty", () => {
-    expectTypeOf(sample(EMPTY, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<[]>(), SAMPLE_SIZE)).toEqualTypeOf<[]>();
   });
 
   test("empty readonly", () => {
-    expectTypeOf(sample(EMPTY_RO, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<readonly []>(), SAMPLE_SIZE)).toEqualTypeOf<
+      []
+    >();
   });
 
   test("fixed tuples", () => {
@@ -974,11 +975,13 @@ describe("primitive sampleSize", () => {
   const SAMPLE_SIZE = 1 as number;
 
   test("empty", () => {
-    expectTypeOf(sample(EMPTY, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<[]>(), SAMPLE_SIZE)).toEqualTypeOf<[]>();
   });
 
   test("empty readonly", () => {
-    expectTypeOf(sample(EMPTY_RO, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<readonly []>(), SAMPLE_SIZE)).toEqualTypeOf<
+      []
+    >();
   });
 
   test("arrays", () => {

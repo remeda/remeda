@@ -9,7 +9,7 @@ declare const SYMBOL_B: unique symbol;
 
 describe("arrays", () => {
   test("empty tuple", () => {
-    const result = keys([] as []);
+    const result = keys($typed<[]>());
 
     expectTypeOf(result).toEqualTypeOf<[]>();
   });

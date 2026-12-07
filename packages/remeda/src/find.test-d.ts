@@ -198,7 +198,7 @@ describe("possible match", () => {
 
 describe("no match", () => {
   test("empty tuple", () => {
-    expectTypeOf(find([] as [], isString)).toEqualTypeOf<undefined>();
+    expectTypeOf(find($typed<[]>(), isString)).toEqualTypeOf<undefined>();
   });
 
   test("tuple", () => {

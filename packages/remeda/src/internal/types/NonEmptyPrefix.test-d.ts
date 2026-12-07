@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../../../test/$typed";
 import type { NonEmptyArray } from "./NonEmptyArray";
 import type { NonEmptyPrefix } from "./NonEmptyPrefix";
 
@@ -8,7 +9,7 @@ declare function nonEmptyPrefix<T extends readonly unknown[]>(
 
 describe("tuple shapes", () => {
   test("empty tuple", () => {
-    expectTypeOf(nonEmptyPrefix([] as [])).toEqualTypeOf<never>();
+    expectTypeOf(nonEmptyPrefix($typed<[]>())).toEqualTypeOf<never>();
   });
 
   test("fixed tuple", () => {

@@ -6,7 +6,7 @@ import { pipe } from "./pipe";
 
 describe("data-first", () => {
   test("empty array", () => {
-    const result = dropLastWhile([] as [], constant(true));
+    const result = dropLastWhile($typed<[]>(), constant(true));
 
     expectTypeOf(result).toEqualTypeOf<[]>();
   });
@@ -61,7 +61,7 @@ describe("data-first", () => {
 
 describe("data-last", () => {
   test("empty array", () => {
-    const result = pipe([] as [], dropLastWhile(constant(true)));
+    const result = pipe($typed<[]>(), dropLastWhile(constant(true)));
 
     expectTypeOf(result).toEqualTypeOf<[]>();
   });
@@ -128,7 +128,7 @@ describe("data-last", () => {
   describe("predicate is typed correctly", () => {
     test("empty array", () => {
       pipe(
-        [] as [],
+        $typed<[]>(),
         dropLastWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<never>();
           expectTypeOf(index).toEqualTypeOf<number>();

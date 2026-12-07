@@ -19,7 +19,7 @@ import { takeWhile } from "./takeWhile";
 describe("data-first", () => {
   test("empty array", () => {
     expectTypeOf(
-      takeWhile([] as [], constant($typed<boolean>())),
+      takeWhile($typed<[]>(), constant($typed<boolean>())),
     ).toEqualTypeOf<[]>();
   });
 
@@ -105,7 +105,7 @@ describe("data-first", () => {
   });
 
   test("guard on an empty tuple", () => {
-    expectTypeOf(takeWhile([] as [], isString)).toEqualTypeOf<[]>();
+    expectTypeOf(takeWhile($typed<[]>(), isString)).toEqualTypeOf<[]>();
   });
 
   test("guard matching every item of a tuple", () => {
@@ -205,7 +205,7 @@ describe("data-last", () => {
 
   test("empty array", () => {
     expectTypeOf(
-      pipe([] as [], takeWhile(constant($typed<boolean>()))),
+      pipe($typed<[]>(), takeWhile(constant($typed<boolean>()))),
     ).toEqualTypeOf<[]>();
   });
 
@@ -297,7 +297,7 @@ describe("data-last", () => {
   });
 
   test("guard on an empty tuple", () => {
-    expectTypeOf(pipe([] as [], takeWhile(isString))).toEqualTypeOf<[]>();
+    expectTypeOf(pipe($typed<[]>(), takeWhile(isString))).toEqualTypeOf<[]>();
   });
 
   test("guard matching every item of a tuple", () => {
@@ -315,7 +315,7 @@ describe("data-last", () => {
   describe("predicate is typed correctly", () => {
     test("empty array", () => {
       pipe(
-        [] as [],
+        $typed<[]>(),
         takeWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<never>();
           expectTypeOf(index).toEqualTypeOf<number>();

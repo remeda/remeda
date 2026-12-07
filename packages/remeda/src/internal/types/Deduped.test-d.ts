@@ -1,13 +1,12 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../../../test/$typed";
 import type { Deduped } from "./Deduped";
 
 declare function deduped<T extends readonly unknown[]>(data: T): Deduped<T>;
 
 describe("mutable", () => {
   test("empty array", () => {
-    const result = deduped([] as []);
-
-    expectTypeOf(result).toEqualTypeOf<[]>();
+    expectTypeOf(deduped($typed<[]>())).toEqualTypeOf<[]>();
   });
 
   test("simple array", () => {
