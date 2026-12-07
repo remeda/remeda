@@ -1,7 +1,7 @@
 import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
+import type { ExpandedOptionals } from "./ExpandedOptionals";
 import type { PackedPrefixes } from "./PackedPrefixes";
 import type { TupleParts } from "./TupleParts";
-import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
 import type { WritableTuple } from "./WritableTuple";
 
 /**
@@ -67,10 +67,7 @@ type DropLastLiteral<
             // We need to drop the items from the end so we need to consider all
             // possible ways the optional part "plays out", and then drop N items
             // from each one of those.
-            WithIncrementalOptionals<
-              TupleParts<T>["required"],
-              TupleParts<T>["optional"]
-            >,
+            ExpandedOptionals<T>,
             N,
             Dropped
           >;

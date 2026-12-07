@@ -1,9 +1,9 @@
 import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
+import type { FixedTuplePrefixes } from "./FixedTuplePrefixes";
 import type { PartialArray } from "./PartialArray";
 import type { RestItemsOf } from "./RestItemsOf";
 import type { Suffixes } from "./Suffixes";
 import type { TupleParts } from "./TupleParts";
-import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
 
 /**
  * The result of taking `N` items from the end of `T`.
@@ -68,7 +68,7 @@ type TakeLastFromParts<
             // (which could be empty), so we need to consider all possible ways
             // the optional part "plays out", and then take N items from each one
             // of those.
-            WithIncrementalOptionals<Required, Optional>,
+            [...Required, ...FixedTuplePrefixes<Optional>],
             N,
             Taken
           >

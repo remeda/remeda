@@ -1,4 +1,5 @@
 import type { IsEqual } from "type-fest";
+import type { FixedTuplePrefixes } from "./FixedTuplePrefixes";
 import type { NormalizedUnion } from "./NormalizedUnion";
 import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
@@ -33,15 +34,6 @@ export type Prefixes<T extends readonly unknown[]> =
           ]
       >
     : never;
-
-// Every prefix of a fixed tuple without optional items, each as its own union
-// member, from the empty tuple to `T` itself.
-type FixedTuplePrefixes<T, Output = []> = T extends readonly [
-  ...infer Rest,
-  unknown,
-]
-  ? FixedTuplePrefixes<Rest, Output | T>
-  : Output;
 
 // The required and optional items of `T`, without the items at their end that
 // are the same as its rest items. Those are folded into the rest items, as

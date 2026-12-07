@@ -1,9 +1,9 @@
 import type { IsEqual, IsNever } from "type-fest";
 import type { Assignability } from "./Assignability";
+import type { FixedTuplePrefixes } from "./FixedTuplePrefixes";
 import type { Narrowed } from "./Narrowed";
 import type { NormalizedUnion } from "./NormalizedUnion";
 import type { TupleParts } from "./TupleParts";
-import type { WithIncrementalOptionals } from "./WithIncrementalOptionals";
 import type { WritableTuple } from "./WritableTuple";
 
 /**
@@ -54,7 +54,7 @@ type TuplePartsNarrowedSuffixes<
     ? // Without a rest item the input is one of a few fixed tuples, each
       // ending with a different item.
       ItemsNarrowedSuffixes<
-        WithIncrementalOptionals<Required, Optional>,
+        [...Required, ...FixedTuplePrefixes<Optional>],
         Condition
       >
     : Optional extends readonly []
@@ -71,7 +71,7 @@ type TuplePartsNarrowedSuffixes<
           >,
           // With an empty rest, the input is one of the fixed tuples.
           ItemsNarrowedSuffixes<
-            WithIncrementalOptionals<Required, Optional>,
+            [...Required, ...FixedTuplePrefixes<Optional>],
             Condition
           >
         >;

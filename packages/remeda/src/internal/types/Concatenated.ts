@@ -1,9 +1,8 @@
-import type { WithoutOptionalItems } from "./WithoutOptionalItems";
+import type { ExpandedOptionals } from "./ExpandedOptionals";
 
 /**
- * The array made of the items of `Left` followed by the items of `Right`.
- * Unlike spreading both (`[...Left, ...Right]`), it keeps each item at the
- * positions it can be in when `Left` has optional items or rest items.
+ * Fixing the built-in `[...Left, ...Right]` type to also support optional items
+ * in `Left`.
  *
  * @example
  *   Concatenated<[1?, 2?], ["a"]>; // => ["a"] | [1, "a"] | [1, 2, "a"]
@@ -14,15 +13,14 @@ export type Concatenated<
   Left extends readonly unknown[],
   Right extends readonly unknown[],
 > = Right extends readonly []
-  ? [...Left]
+  ? // We re-spread `Left` to remove any readonly-ness.
+    [...Left]
   : // We distribute the array type to support unions of arrays/tuples.
     Left extends unknown
     ? [
-        ...WithoutOptionalItems<Left>,
+        ...ExpandedOptionals<Left>,
         // Optional items keep track of which items are present only when the
         // items before them are fixed.
-        ...(number extends Left["length"]
-          ? WithoutOptionalItems<Right>
-          : Right),
+        ...(number extends Left["length"] ? ExpandedOptionals<Right> : Right),
       ]
     : never;

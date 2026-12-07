@@ -5,11 +5,11 @@ import type {
   Simplify,
 } from "type-fest";
 import type { DisjointUnionFields } from "./internal/types/DisjointUnionFields";
+import type { ExpandedOptionals } from "./internal/types/ExpandedOptionals";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 import type { TupleParts } from "./internal/types/TupleParts";
-import type { WithoutOptionalItems } from "./internal/types/WithoutOptionalItems";
 
 /**
  * Merge a tuple of object types, where props from later objects override earlier props.
@@ -37,7 +37,7 @@ type MergeAll<T extends readonly unknown[]> =
   TupleParts<T> extends { item: never }
     ? // Any number of the optional objects might be missing from the end, so
       // each number of present objects is merged on its own.
-      WithoutOptionalItems<T> extends infer Shape extends readonly unknown[]
+      ExpandedOptionals<T> extends infer Shape extends readonly unknown[]
       ? Shape extends readonly []
         ? EmptyObject
         : MergeTuple<Shape>

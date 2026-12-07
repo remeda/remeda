@@ -8,9 +8,9 @@ import { withLazyImplementation } from "./internal/lazyDataLastImplementation";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import type { Concatenated } from "./internal/types/Concatenated";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ExpandedOptionals } from "./internal/types/ExpandedOptionals";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
-import type { WithoutOptionalItems } from "./internal/types/WithoutOptionalItems";
 
 type FlatArray<
   T extends readonly unknown[],
@@ -41,7 +41,7 @@ type FlatArray<
           FlatSimpleArrayItems<T, Depth, Iteration>[]
         : // A tuple that starts with an optional item is flattened for each
           // number of optional items present.
-          FlatArray<WithoutOptionalItems<T>, Depth, Iteration>;
+          FlatArray<ExpandedOptionals<T>, Depth, Iteration>;
 
 // This type is based on the built-in type for `Array.prototype.flat` from the
 // ES2019 Array typescript library, but we improved it to handle any depth

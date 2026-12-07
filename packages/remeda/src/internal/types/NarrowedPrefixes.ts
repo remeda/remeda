@@ -1,9 +1,9 @@
 import type { IsEqual, IsNever } from "type-fest";
 import type { Assignability } from "./Assignability";
+import type { ExpandedOptionals } from "./ExpandedOptionals";
 import type { Narrowed } from "./Narrowed";
 import type { NormalizedUnion } from "./NormalizedUnion";
 import type { TupleParts } from "./TupleParts";
-import type { WithoutOptionalItems } from "./WithoutOptionalItems";
 import type { WritableTuple } from "./WritableTuple";
 
 /**
@@ -246,7 +246,7 @@ type RestNarrowedPrefixes<
                   ...NextStart,
                   ...NextPacked,
                   ...[Item][],
-                  ...Wrapped<WithoutOptionalItems<SuffixOutcomes>>,
+                  ...Wrapped<ExpandedOptionals<SuffixOutcomes>>,
                 ]
       : never
     : never;
@@ -273,7 +273,7 @@ type RestOutcomes<
     ...Start,
     ...Packed,
     ...[Item][],
-    ...Wrapped<WithoutOptionalItems<SuffixOutcomes>>,
+    ...Wrapped<ExpandedOptionals<SuffixOutcomes>>,
   ]
 >;
 
