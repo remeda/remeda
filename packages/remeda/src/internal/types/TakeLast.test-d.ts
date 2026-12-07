@@ -109,15 +109,22 @@ describe("count", () => {
     ).toEqualTypeOf<[2]>();
   });
 
-  test("not an integer", () => {
-    expectTypeOf(takeLast($typed<[1, 2]>(), 1.5)).toEqualTypeOf<
-      [1, 2] | [2] | []
-    >();
-  });
-
   test("union", () => {
     expectTypeOf(takeLast($typed<[1, 2, 3]>(), $typed<1 | 2>())).toEqualTypeOf<
       [3] | [2, 3]
     >();
+  });
+});
+
+describe("known issues!", () => {
+  test("a non-integer count isn't rounded up", () => {
+    // The runtime rounds the count up, but only an integer literal count is
+    // computed exactly; any other count gets the output of a non-literal one.
+    const result = takeLast($typed<[1, 2]>(), 1.5);
+
+    expectTypeOf(result).not.toEqualTypeOf<[1, 2]>();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<[1, 2] | [2] | []>();
   });
 });

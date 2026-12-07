@@ -121,13 +121,23 @@ describe("count", () => {
     ).toEqualTypeOf<[1]>();
   });
 
-  test("not an integer", () => {
-    expectTypeOf(take($typed<[1, 2]>(), 1.5)).toEqualTypeOf<[1?, 2?]>();
-  });
-
   test("union", () => {
     expectTypeOf(take($typed<[1, 2, 3]>(), $typed<1 | 2>())).toEqualTypeOf<
       [1] | [1, 2]
     >();
+  });
+});
+
+describe("known issues!", () => {
+  test("a non-integer count isn't truncated", () => {
+    // The runtime truncates the count, like `slice` does, but only an integer
+    // literal count is computed exactly; any other count gets the output of a
+    // non-literal one.
+    const result = take($typed<[1, 2]>(), 1.5);
+
+    expectTypeOf(result).not.toEqualTypeOf<[1]>();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<[1?, 2?]>();
   });
 });
