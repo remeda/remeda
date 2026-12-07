@@ -22,21 +22,23 @@ export type Drop<T extends readonly unknown[], N extends number> =
           // `Tagged<number, "brand">`), which isn't a literal.
           [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
           ? // The real deal, a single tuple shape and a single literal count!
-            // Rebuilding the input from its parts keeps readonly inputs from
-            // passing through as-is, and sees through intersections with a
-            // tuple (e.g., a tagged tuple).
-            DropLiteral<WritableTuple<T>, N>
+            DropLiteral<
+              // We normalize `T` before processing it to strip any `readonly`
+              // modifiers and to remove any brand/tag wrappers or other
+              /// intersections.
+              WritableTuple<T>,
+              N
+            >
           : // When the count isn't a literal we can't say how many items are
-            // dropped, so the output could be any of the input's suffixes. A
-            // non-integer literal gets the same output, which includes the
-            // suffix for its count rounded down.
+            // dropped, so the output could be any of the input's suffixes.
+            // TODO: We don't truncate non-integer literals the same way the runtime would, and instead fallback to computing a type that treats them as fully unknown; this means the type computed might be wider than it could be.
             Suffixes<T>
       : never
     : never;
 
 // The main type that actually computes a concrete version of the input with
-// exactly `N` items dropped. It assumes `N` is a single (non-union) literal
-// integer!
+// exactly `N` items dropped. It assumes `T` is a single (non-union) tuple, and
+// `N` is a single literal integer!
 type DropLiteral<
   T extends readonly unknown[],
   N,
@@ -45,15 +47,15 @@ type DropLiteral<
   // A branded literal count (e.g., `Tagged<2, "brand">`) only matches the
   // length from its own side.
   N extends Dropped["length"]
-    ? // We've reached the stop condition of the recursion, T holds the input with
-      // exactly `N` items dropped.
+    ? // We've reached the stop condition of the recursion, T holds the input
+      // with exactly `N` items dropped.
       T
     : T extends readonly [unknown, ...infer Rest]
-      ? // If the input has a required item we know it needs to be dropped and we
-        // can recurse on the rest.
+      ? // If the input has a required item we know it needs to be dropped and
+        // we can recurse on the rest.
         DropLiteral<Rest, N, [...Dropped, unknown]>
-      : // The prefix of the input contains optional items and/or is an array, so
-        // the items dropped could come from those parts.
+      : // The prefix of the input contains optional items and/or is an array,
+        // so the items dropped could come from those parts.
         | [
             // Drop as many items from the optional part as needed.
             ...PartialArray<
@@ -61,14 +63,19 @@ type DropLiteral<
             >,
             // An array with dropped items is still just an array.
             ...RestItemsOf<T>,
-            // We drop items from the optional part, so we copy the suffix back in
-            // as-is.
+            // We drop items from the optional part, so we copy the suffix back
+            // in as-is.
             ...TupleParts<T>["suffix"],
           ]
         // When there are fewer rest items than items left to drop, the rest of
         // them are dropped from the suffix.
         | Exclude<
-            DropFixedTuple<TupleParts<T>["suffix"], N, Dropped, true>,
+            DropFixedTuple<
+              TupleParts<T>["suffix"],
+              N,
+              Dropped,
+              true /* IsAtMost */
+            >,
             // The whole suffix is already in the output above.
             TupleParts<T>["suffix"]
           >;
@@ -85,8 +92,6 @@ type DropFixedTuple<
   // Instead of just returning the result, also returns all intermediate values
   // of length "at most" `N`.
   IsAtMost = false,
-  // The intermediate values are accumulated so that the recursion stays in
-  // tail position.
   Output = never,
 > = N extends Dropped["length"]
   ? Output | T
