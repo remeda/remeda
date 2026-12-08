@@ -39,25 +39,29 @@ type FoundLast<T extends readonly unknown[], Condition> =
 
 // This type only works under the assumption that T is a simple fixed tuple (no
 // optional items and no rest items)!
-type FoundLastInFixedTuple<T, Condition, Fallback> = T extends readonly [
-  ...infer Rest,
-  infer Last,
-]
-  ? Assignability<
-      Last,
-      Condition,
-      {
-        full: Last;
-
-        // Because the match isn't full we need to also consider the rest of the
+//
+// The items that might be found after the current one are collected in
+// `Matches`, which keeps every recursive call in tail position, so that
+// TypeScript allows it to go much deeper, as needed for long tuples.
+type FoundLastInFixedTuple<
+  T,
+  Condition,
+  Fallback,
+  Matches = never,
+> = T extends readonly [...infer Rest, infer Last]
+  ? Assignability<Last, Condition> extends "full"
+    ? Matches | Last
+    : Assignability<Last, Condition> extends "partial"
+      ? // Because the match isn't full we need to also consider the rest of the
         // items too because in runtime we might skip the current item.
-        partial:
-          | Narrowed<Last, Condition>
-          | FoundLastInFixedTuple<Rest, Condition, Fallback>;
-        none: FoundLastInFixedTuple<Rest, Condition, Fallback>;
-      }
-    >
-  : Fallback;
+        FoundLastInFixedTuple<
+          Rest,
+          Condition,
+          Fallback,
+          Matches | Narrowed<Last, Condition>
+        >
+      : FoundLastInFixedTuple<Rest, Condition, Fallback, Matches>
+  : Matches | Fallback;
 
 // For non-type-narrowing predicates, we can only provide more refined type when
 // we know the predicate returns a constant literal boolean value.

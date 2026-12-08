@@ -9,6 +9,7 @@ import {
 } from "../test/interfaces";
 import { constant } from "./constant";
 import { findLast } from "./findLast";
+import type { NTuple } from "./internal/types/NTuple";
 import { isArray } from "./isArray";
 import { isNot } from "./isNot";
 import { isPlainObject } from "./isPlainObject";
@@ -212,6 +213,26 @@ describe("no match", () => {
   test("optional item", () => {
     expectTypeOf(
       findLast([] as [number?], isString),
+    ).toEqualTypeOf<undefined>();
+  });
+});
+
+describe("long tuple", () => {
+  test("guaranteed match", () => {
+    expectTypeOf(
+      findLast($typed<[string, ...NTuple<number | string, 99>]>(), isString),
+    ).toEqualTypeOf<string>();
+  });
+
+  test("possible match", () => {
+    expectTypeOf(
+      findLast($typed<NTuple<number | string, 100>>(), isString),
+    ).toEqualTypeOf<string | undefined>();
+  });
+
+  test("no match", () => {
+    expectTypeOf(
+      findLast($typed<NTuple<number, 100>>(), isString),
     ).toEqualTypeOf<undefined>();
   });
 });

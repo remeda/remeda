@@ -50,25 +50,29 @@ type Found<T extends readonly unknown[], Condition> =
 
 // This type only works under the assumption that T is a simple fixed tuple (no
 // optional items and no rest items)!
-type FoundInFixedTuple<T, Condition, Fallback> = T extends readonly [
-  infer Head,
-  ...infer Rest,
-]
-  ? Assignability<
-      Head,
-      Condition,
-      {
-        full: Head;
-
-        // Because the match isn't full we need to also consider the rest of the
+//
+// The items that might be found before the current one are collected in
+// `Matches`, which keeps every recursive call in tail position, so that
+// TypeScript allows it to go much deeper, as needed for long tuples.
+type FoundInFixedTuple<
+  T,
+  Condition,
+  Fallback,
+  Matches = never,
+> = T extends readonly [infer Head, ...infer Rest]
+  ? Assignability<Head, Condition> extends "full"
+    ? Matches | Head
+    : Assignability<Head, Condition> extends "partial"
+      ? // Because the match isn't full we need to also consider the rest of the
         // items too because in runtime we might skip the current item.
-        partial:
-          | Narrowed<Head, Condition>
-          | FoundInFixedTuple<Rest, Condition, Fallback>;
-        none: FoundInFixedTuple<Rest, Condition, Fallback>;
-      }
-    >
-  : Fallback;
+        FoundInFixedTuple<
+          Rest,
+          Condition,
+          Fallback,
+          Matches | Narrowed<Head, Condition>
+        >
+      : FoundInFixedTuple<Rest, Condition, Fallback, Matches>
+  : Matches | Fallback;
 
 // For non-type-narrowing predicates, we can only provide more refined type when
 // we know the predicate returns a constant literal boolean value.
