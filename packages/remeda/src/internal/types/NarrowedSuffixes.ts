@@ -28,13 +28,7 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
 
           // Some items might not match, so we need to go item by item to find
           // where the output could stop.
-          partial: TuplePartsNarrowedSuffixes<
-            TupleParts<T>["required"],
-            TupleParts<T>["optional"],
-            TupleParts<T>["item"],
-            TupleParts<T>["suffix"],
-            Condition
-          >;
+          partial: TuplePartsNarrowedSuffixes<T, Condition>;
 
           // No item can match, so the output is always empty.
           none: [];
@@ -44,11 +38,12 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
 
 // Picks which items the output could end with, based on how the input ends.
 type TuplePartsNarrowedSuffixes<
-  Required extends readonly unknown[],
-  Optional extends readonly unknown[],
-  Item,
-  Suffix extends readonly unknown[],
+  T extends readonly unknown[],
   Condition,
+  Required extends readonly unknown[] = TupleParts<T>["required"],
+  Optional extends readonly unknown[] = TupleParts<T>["optional"],
+  Item = TupleParts<T>["item"],
+  Suffix = TupleParts<T>["suffix"],
 > =
   IsNever<Item> extends true
     ? // Without a rest item the input is one of a few fixed tuples, each
@@ -95,7 +90,7 @@ type ItemsNarrowedSuffixes<
   Output extends readonly unknown[] = [],
   Outcomes = never,
 > = T extends readonly [...infer Rest, infer Last]
-  ? Assignability<Last, Condition, MatchKind> extends "full"
+  ? Assignability<Last, Condition> extends "full"
     ? // An item that always matches can't stop the output.
       ItemsNarrowedSuffixes<
         Rest,
@@ -105,7 +100,7 @@ type ItemsNarrowedSuffixes<
         [Last, ...Output],
         Outcomes
       >
-    : Assignability<Last, Condition, MatchKind> extends "partial"
+    : Assignability<Last, Condition> extends "partial"
       ? ItemsNarrowedSuffixes<
           Rest,
           Condition,
@@ -120,8 +115,6 @@ type ItemsNarrowedSuffixes<
     ? NarrowedItems<Outcomes | Output, Condition>
     : RestNarrowedSuffixes<RestItem, Before, Condition, Output, Outcomes>;
 
-type MatchKind = { full: "full"; partial: "partial"; none: "none" };
-
 type RestNarrowedSuffixes<
   Item,
   Before extends readonly unknown[],
@@ -129,7 +122,7 @@ type RestNarrowedSuffixes<
   Output extends readonly unknown[],
   Outcomes,
 > =
-  Assignability<Item, Condition, MatchKind> extends "none"
+  Assignability<Item, Condition> extends "none"
     ? // The output stops at the last rest item, or goes on into the items
       // before them when there are none.
       ItemsNarrowedSuffixes<
@@ -141,7 +134,7 @@ type RestNarrowedSuffixes<
         Outcomes | Output
       >
     : [
-          Assignability<Item, Condition, MatchKind>,
+          Assignability<Item, Condition>,
           LastItemMatch<Before, Condition>,
         ] extends ["full", "full"]
       ? // Neither the rest items nor the item before them can stop the output.
@@ -160,7 +153,7 @@ type LastItemMatch<
   T extends readonly unknown[],
   Condition,
 > = T extends readonly [...unknown[], infer Last]
-  ? Assignability<Last, Condition, MatchKind>
+  ? Assignability<Last, Condition>
   : // With no items before the rest items, the output stops before them.
     "none";
 
