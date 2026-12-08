@@ -16,21 +16,29 @@ export type ReorderedArray<T extends readonly unknown[]> =
         // so the others skip the checks for them.
         number extends T["length"]
         ? // Only a rest element covers optional items: in a fixed tuple they
-          // encode its possible lengths. Wrapping `T` keeps `any` from
-          // resolving to both branches.
-          [T] extends [Required<T>]
-          ? SameShape<T, T[number]>
-          : // Any item can end up in any slot, so the rest element already
+          // encode its possible lengths.
+          HasOptionalItems<T> extends true
+          ? // Any item can end up in any slot, so the rest element already
             // covers the optional items before it; mapping them would leave a
-            // redundant optional slot for each.
-            [
-              ...SameShape<TupleParts<T>["required"], RelatableItemOf<T>>,
-              ...RelatableItemOf<T>[],
-            ]
+            // redundant optional slot for each. The tuple is mapped as a whole
+            // because TypeScript <5.4 can't spread a generic mapped type.
+            SameShape<
+              [...TupleParts<T>["required"], ...unknown[]],
+              RelatableItemOf<T>
+            >
+          : SameShape<T, T[number]>
         : SameShape<T, RelatableItemOf<T>>
       : // Without optional items, `T[number]` is already exact.
         SameShape<T, T[number]>
     : never;
+
+// Its own type so that `ReorderedArray`'s branches see `T` as-is: TypeScript
+// <5.4 narrows `T` to `T & Required<T>` in this check's true branch, and
+// mapping that intersection makes an object type instead of an array while `T`
+// is generic. Wrapping `T` keeps `any` from resolving to both branches.
+type HasOptionalItems<T extends readonly unknown[]> = [T] extends [Required<T>]
+  ? false
+  : true;
 
 // The item type is a parameter instead of being read from `T` inside the
 // template: TypeScript can instantiate the template for a rest element with `T`
