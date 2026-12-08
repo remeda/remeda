@@ -183,3 +183,9 @@ test("long tuple", () => {
       .length,
   ).toEqualTypeOf<IntRangeInclusive<0, 50>>();
 });
+
+test("very long tuple", () => {
+  expectTypeOf(
+    narrowedPrefixes($typed<NTuple<number | string, 600>>(), $typed<number>()),
+  ).toEqualTypeOf<Partial<NTuple<number, 600>>>();
+});

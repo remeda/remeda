@@ -3,11 +3,12 @@ import type { Assignability } from "./Assignability";
 import type { ExpandedOptionals } from "./ExpandedOptionals";
 import type { Narrowed } from "./Narrowed";
 import type { NormalizedUnion } from "./NormalizedUnion";
+import type { PartialArray } from "./PartialArray";
 import type { TupleParts } from "./TupleParts";
 import type { WritableTuple } from "./WritableTuple";
 
 /**
- * Computes all possible outcomes of filtering `T` with `Condition`, stopping
+ * Computes all possible outputs of filtering `T` with `Condition`, stopping
  * on the first value that doesn't match.
  *
  * @example
@@ -30,7 +31,15 @@ export type NarrowedPrefixes<T extends readonly unknown[], Condition> =
 
           // Some items might not match, so we need to go item by item to find
           // where the output could stop.
-          partial: UnwrappedItems<ItemsNarrowedPrefixes<T, Condition>>;
+          partial: UnwrappedItems<
+            NarrowedPrefixesFromParts<
+              Condition,
+              TupleParts<T>["required"],
+              TupleParts<T>["optional"],
+              TupleParts<T>["item"],
+              TupleParts<T>["suffix"]
+            >
+          >;
 
           // No item can match, so the output is always empty.
           none: [];
@@ -38,254 +47,235 @@ export type NarrowedPrefixes<T extends readonly unknown[], Condition> =
       >
     : never;
 
-// The type that does the heavy lifting, it assumes `T` is a single (non-union)
-// array shape where some of it's items at least only partially match
-// `Condition`
-type ItemsNarrowedPrefixes<
-  T extends readonly unknown[],
+// The type that does the heavy lifting, it walks the parts of a single
+// (non-union) array shape where some of its items at least only partially match
+// `Condition`.
+type NarrowedPrefixesFromParts<
   Condition,
-  RemainingRequired = TupleParts<T>["required"],
-  RemainingOptional = TupleParts<T>["optional"],
-  // The items after the last outcome.
+  Required,
+  Optional = [],
+  Item = never,
+  Suffix = [],
+  // The items since the last split.
   Since extends readonly unknown[] = [],
-  // The first outcome of the current run; `undefined` before the first outcome.
-  Start extends readonly unknown[] | undefined = undefined,
-  // The item each outcome of the current run adds after `Start`.
+  // The required items of the current prefix; `undefined` before the first
+  // split.
+  Start = undefined,
+  // The optional items of the current prefix, each packing one more prefix
+  // into it.
   Packed extends readonly unknown[] = [],
-  // The outcomes of the runs before the current one.
-  Outcomes = never,
-> = RemainingRequired extends readonly [infer Head, ...infer Rest]
+  PreviousPrefixes = never,
+> = Required extends readonly [infer Head, ...infer Rest]
   ? Assignability<Head, Condition> extends "full"
     ? // An item that always matches can't stop the output.
-      ItemsNarrowedPrefixes<
-        T,
+      NarrowedPrefixesFromParts<
         Condition,
         Rest,
-        RemainingOptional,
-        // `Since` contains wrapped items so we wrap `Head` here.
-        [...Since, [Head]],
+        Optional,
+        Item,
+        Suffix,
+        [...Since, Wrapped<Head>],
         Start,
         Packed,
-        Outcomes
+        PreviousPrefixes
       >
     : Assignability<Head, Condition> extends "partial"
-      ? WithOutcome<
-          T,
+      ? // `Head` splits the output: the output can stop before it, so the items
+        // before it are a prefix, or include it, so the walk goes on through
+        // it.
+        NarrowedPrefixesFromParts<
           Condition,
           Rest,
-          RemainingOptional,
-          // `Next` contains wrapped items so we wrap our narrowed item here.
-          [[Narrowed<Head, Condition>]] /* Next */,
-          Since,
-          Start,
-          Packed,
-          Outcomes
+          Optional,
+          Item,
+          Suffix,
+          // Start accumulating items in a **new** `Since`.
+          [Wrapped<Narrowed<Head, Condition>>],
+          SplitStart<Since, Start, Packed>,
+          SplitPacked<Since, Start, Packed>,
+          PreviousPrefixes | FinishedPrefix<Since, Start, Packed>
         >
-      : // `Head` is not assignable to `Condition`, so our prefixes only contain
-        // the items we've processed so far, without head!
-        LastOutcome<Since, Start, Packed, Outcomes>
-  : RemainingOptional extends readonly [infer Head, ...infer Rest]
+      : // `Head` is not assignable to `Condition` so the current prefix being
+        // built is the last one.
+        PreviousPrefixes | LastPrefixes<Since, Start, Packed>
+  : Optional extends readonly [infer Head, ...infer Rest]
     ? Assignability<Head, Condition> extends "none"
-      ? // `Head` is not assignable to `Condition`, so our prefixes only contain
-        // the items we've processed so far, without head!
-        LastOutcome<Since, Start, Packed, Outcomes>
-      : // Because `Head` is optional it always only "partially" matches the
-        // condition when it comes to how we build the output, even when it's
+      ? // `Head` is not assignable to `Condition` so the current prefix being
+        // built is the last one.
+        PreviousPrefixes | LastPrefixes<Since, Start, Packed>
+      : // Because `Head` is optional it always splits the output, even when its
         // type is fully assignable to `Condition`.
-        WithOutcome<
-          T,
+        NarrowedPrefixesFromParts<
           Condition,
-          [] /* RemainingRequired */,
+          [] /* Required */,
           Rest,
-          // `Next` contains wrapped items so we wrap our narrowed item here.
-          [[Narrowed<Head, Condition>]],
-          Since,
-          Start,
-          Packed,
-          Outcomes
+          Item,
+          Suffix,
+          // Start accumulating items in a **new** `Since`.
+          [Wrapped<Narrowed<Head, Condition>>],
+          SplitStart<Since, Start, Packed>,
+          SplitPacked<Since, Start, Packed>,
+          PreviousPrefixes | FinishedPrefix<Since, Start, Packed>
         >
-    : IsNever<TupleParts<T>["item"]> extends true
-      ? // `T` doesn't have a rest item and we've already processed all required
-        // and optional parts of it, so we're done with it.
-        LastOutcome<Since, Start, Packed, Outcomes>
+    : IsNever<Item> extends true
+      ? // The input doesn't have a rest item and we've already processed all
+        // required and optional parts of it, so we're done with it. The current
+        // prefix being built is the last one.
+        PreviousPrefixes | LastPrefixes<Since, Start, Packed>
       : // Rest items only follow the optional items when all of them are
         // present.
-        RestNarrowedPrefixes<
-          TupleParts<T>["item"],
-          Condition,
-          TupleParts<T>["suffix"],
-          Since,
-          Start,
-          Packed,
-          Outcomes
-        >;
+        | PreviousPrefixes
+        | RestNarrowedPrefixes<Item, Condition, Suffix, Since, Start, Packed>;
 
-// Adds the output so far as an outcome before going on with the next items:
-// to the current run when it adds a single item to the run's last outcome, or
-// as the start of a new run.
-type WithOutcome<
-  T extends readonly unknown[],
-  Condition,
-  RemainingRequired,
-  RemainingOptional,
-  Next extends readonly unknown[],
+// The prefixes left when the output always stops after `Since`: the current
+// prefix, and a last one with all the items up to the end of `Since`.
+type LastPrefixes<
   Since extends readonly unknown[],
-  Start extends readonly unknown[] | undefined,
+  Start,
   Packed extends readonly unknown[],
-  Outcomes,
 > = Start extends readonly unknown[]
-  ? Since extends readonly [infer Item]
-    ? // As long as `Since` contains a single item we continue to pack the
-      // items without touching `Start`.
-      ItemsNarrowedPrefixes<
-        T,
-        Condition,
-        RemainingRequired,
-        RemainingOptional,
-        Next /* Since */,
-        Start,
-        [...Packed, Item],
-        Outcomes
-      >
-    : // `Since` contains more than one item (it's never empty because it's
-      // always assigned at least one value when `Start` is defined) so we
-      // add our `Start` and all items we had packed as partial items, then add
-      // all those items to `Start` together with all items `Since`.
-      ItemsNarrowedPrefixes<
-        T,
-        Condition,
-        RemainingRequired,
-        RemainingOptional,
-        Next /* Since */,
-        [...Start, ...Packed, ...Since],
-        [] /* Packed */,
-        Outcomes | [...Start, ...Partial<Packed>]
-      >
-  : // We haven't started a new outcome yet so we copy everything we've seen
-    // since the start as the new `Start`, and put the `Next` item as the new
-    // `Since`.
-    ItemsNarrowedPrefixes<
-      T,
-      Condition,
-      RemainingRequired,
-      RemainingOptional,
-      Next /* Since */,
-      Since /* Start */
-    >;
+  ? [
+      // Every prefix left starts with the current prefix's required items.
+      ...Start,
+      ...(Since extends readonly [infer Item]
+        ? // `Since` only has the last item that split the output, so the
+          // last prefix packs it into the current prefix as one more optional
+          // item.
+          Partial<[...Packed, Item]>
+        : // The output needs to accommodate two cases, each with its own
+          // shape: it stops at one of the splits, or it goes on to the end of
+          // `Since`. They can't share a shape because `Since` has several items
+          // here: required items that fully match `Condition` follow the last
+          // split, and the output can't stop between them, so they can't be
+          // optional.
+          // The output stops at one of the splits: the current prefix, with
+          // all packed items as optional.
+          | Partial<Packed>
+          // The output goes on to the end of `Since`: the last prefix, with all
+          // the items as required.
+          | [...Packed, ...Since]),
+    ]
+  : // No item split the output, so the items in `Since` are the only prefix.
+    Since;
 
-// The outcomes when the output so far is the last one.
-type LastOutcome<
-  Since extends readonly unknown[],
-  Start extends readonly unknown[] | undefined,
-  Packed extends readonly unknown[],
-  Outcomes,
-> =
-  | Outcomes
-  | (Start extends readonly unknown[]
-      ? Since extends readonly [infer Item]
-        ? [...Start, ...Partial<[...Packed, Item]>]
-        : [...Start, ...Partial<Packed>] | [...Start, ...Packed, ...Since]
-      : Since);
-
+// The prefixes left when the input has rest items: the current prefix, and the
+// ones that end among the rest items or in the suffix after them.
 type RestNarrowedPrefixes<
   Item,
   Condition,
-  Suffix extends readonly unknown[],
+  Suffix,
   Since extends readonly unknown[],
-  Start extends readonly unknown[] | undefined,
+  Start,
   Packed extends readonly unknown[],
-  Outcomes,
+  // `Start` and `Packed` after a split right before the rest items.
+  NextStart extends readonly unknown[] = SplitStart<Since, Start, Packed>,
+  NextPacked extends readonly unknown[] = SplitPacked<Since, Start, Packed>,
+  NarrowedItem = Assignability<Item, Condition> extends "partial"
+    ? // Only items that sometimes match need narrowing.
+      Narrowed<Item, Condition>
+    : Item,
 > =
-  // The output so far is where the outcomes that end in or after the rest
-  // items start, so it's added to the outcomes like any other first.
-  (
-    Start extends readonly unknown[]
-      ? Since extends readonly [infer Last]
-        ? [Start, [...Packed, Last], Outcomes]
-        : [
-            [...Start, ...Packed, ...Since],
-            [],
-            Outcomes | [...Start, ...Partial<Packed>],
-          ]
-      : [Since, [], Outcomes]
-  ) extends [
-    infer NextStart extends readonly unknown[],
-    infer NextPacked extends readonly unknown[],
-    infer NextOutcomes,
-  ]
-    ? UnwrappedItems<
-        ItemsNarrowedPrefixes<Suffix, Condition>
-      > extends infer SuffixOutcomes extends readonly unknown[]
-      ? Assignability<Item, Condition> extends "none"
-        ? // The output stops at the first rest item, or goes on into the
-          // suffix when there are none.
-          NormalizedUnion<
-            NextOutcomes | [...NextStart, ...Partial<NextPacked>],
-            [...NextStart, ...NextPacked, ...WrappedItems<SuffixOutcomes>]
-          >
-        : Assignability<Item, Condition> extends "partial"
-          ? RestOutcomes<
-              Narrowed<Item, Condition>,
-              SuffixOutcomes,
-              NextStart,
-              NextPacked,
-              NextOutcomes
-            >
-          : [] extends SuffixOutcomes
-            ? RestOutcomes<
-                Item,
-                SuffixOutcomes,
-                NextStart,
-                NextPacked,
-                NextOutcomes
-              >
-            : // The rest items can't stop the output, and neither can the
-              // suffix right after them, so the output doesn't end with the
-              // items so far.
-              | Outcomes
-              | (Start extends readonly unknown[]
-                  ? [...Start, ...Partial<Packed>]
-                  : never)
+  UnwrappedItems<
+    NarrowedPrefixesFromParts<Condition, Suffix>
+  > extends infer SuffixPrefixes extends readonly unknown[]
+    ? Assignability<Item, Condition> extends "none"
+      ? NormalizedUnion<
+          | FinishedPrefix<Since, Start, Packed>
+          // The output stops at the first rest item at the latest.
+          | [...NextStart, ...Partial<NextPacked>],
+          // Without rest items, the output goes on into the suffix.
+          [...NextStart, ...NextPacked, ...WrappedItems<SuffixPrefixes>]
+        >
+      : NormalizedUnion<
+          CanEndAfterRestItems<Item, Condition, SuffixPrefixes> extends true
+            ? | FinishedPrefix<Since, Start, Packed>
+              // The output stops at a split, or anywhere in the rest items.
               | [
                   ...NextStart,
-                  ...NextPacked,
-                  ...[Item][],
-                  ...WrappedItems<ExpandedOptionals<SuffixOutcomes>>,
+                  ...PartialArray<WithoutTrailing<NextPacked, NarrowedItem>>,
+                  ...Wrapped<NarrowedItem>[],
                 ]
-      : never
+            : // The rest items and the suffix's first item always match, so
+              // the current prefix is the last one before the suffix.
+              Start extends readonly unknown[]
+              ? [...Start, ...Partial<Packed>]
+              : never,
+          // The output goes on through all the rest items into the suffix.
+          [
+            ...NextStart,
+            ...NextPacked,
+            ...Wrapped<NarrowedItem>[],
+            // Optional items can't follow rest items.
+            ...WrappedItems<ExpandedOptionals<SuffixPrefixes>>,
+          ]
+        >
     : never;
 
-// The output can end anywhere in the rest items, so the rest items follow
-// the current run of outcomes.
-type RestOutcomes<
-  Item,
-  SuffixOutcomes extends readonly unknown[],
-  Start extends readonly unknown[],
+// `Start` after a split, where the items before the split become a prefix.
+type SplitStart<
+  Since extends readonly unknown[],
+  Start,
   Packed extends readonly unknown[],
-  Outcomes,
-> = NormalizedUnion<
-  | Outcomes
-  // TODO [>2]: The array constraint lets the items be spread below; TypeScript
-  // 5.3 and earlier can't derive one from the conditional type.
-  | (WithoutTrailing<Packed, Item> extends infer Trimmed extends
-      readonly unknown[]
-      ? [...Start, ...Partial<Trimmed>, ...[Item][]]
-      : never),
-  // Optional items only keep their positions when nothing comes before them
-  // but fixed items.
-  [
-    ...Start,
-    ...Packed,
-    ...[Item][],
-    ...WrappedItems<ExpandedOptionals<SuffixOutcomes>>,
-  ]
->;
+> = Start extends readonly unknown[]
+  ? Since extends readonly [unknown]
+    ? // `Since` has a single item when the previous split is right before the
+      // current one in the input. That item is packed, so `Start` stays.
+      Start
+    : // `Since` accumulated several values in a row, this can only happen when
+      // required items that fully match `Condition` come between the previous
+      // split and the current one. The current prefix is finished, so the items
+      // before the split are the new `Start`, including all items we packed,
+      // treating them as required.
+      [...Start, ...Packed, ...Since]
+  : // This is the first split, so the items before it start the first prefix.
+    Since;
+
+// `Packed` after a split.
+type SplitPacked<
+  Since extends readonly unknown[],
+  Start,
+  Packed extends readonly unknown[],
+> = Start extends readonly unknown[]
+  ? Since extends readonly [infer Item]
+    ? // As long as we keep hitting single items that split the output we
+      // accumulate them in `Packed`, so they become the optional part of the
+      // current prefix.
+      [...Packed, Item]
+    : // The current prefix is finished, so start a new `Packed` array.
+      []
+  : // The first prefix starts with nothing packed.
+    [];
+
+// The current prefix, when the split finishes it.
+type FinishedPrefix<
+  Since extends readonly unknown[],
+  Start,
+  Packed extends readonly unknown[],
+> = Start extends readonly unknown[]
+  ? Since extends readonly [unknown]
+    ? // The current prefix goes on, so nothing is finished.
+      never
+    : // The current prefix is finished: the current `Start` value,
+      // together with all packed items as optional.
+      [...Start, ...Partial<Packed>]
+  : // There's no current prefix before the first split, so none is finished.
+    never;
+
+// The output can end right after any number of rest items: the next one might
+// not match, or the input ends there, or the suffix's first item might not
+// match.
+type CanEndAfterRestItems<Item, Condition, SuffixPrefixes> =
+  Assignability<Item, Condition> extends "full"
+    ? [] extends SuffixPrefixes
+      ? true
+      : false
+    : true;
 
 // Optional items at the end that are the same as the rest items are dropped, as
 // `[Item?, ...Item[]]` is `Item[]` spelled out, and harder to read.
-type WithoutTrailing<T extends readonly unknown[], Item> = T extends readonly [
+type WithoutTrailing<T, Item> = T extends readonly [
   ...infer Rest,
-  readonly [infer Last],
+  Wrapped<infer Last>,
 ]
   ? IsEqual<Last, Item> extends true
     ? WithoutTrailing<Rest, Item>
@@ -293,14 +283,19 @@ type WithoutTrailing<T extends readonly unknown[], Item> = T extends readonly [
   : T;
 
 type WrappedItems<T> = T extends unknown
-  ? { [Index in keyof T]: [T[Index]] }
+  ? { [Index in keyof T]: Wrapped<T[Index]> }
   : never;
 
 type UnwrappedItems<T> = T extends unknown
   ? {
       // Optional items add `undefined` to the wrapped item.
-      [Index in keyof T]: T[Index] extends readonly [infer Item] | undefined
+      [Index in keyof T]: T[Index] extends Wrapped<infer Item> | undefined
         ? Item
         : never;
     }
   : never;
+
+// Items stay wrapped until the prefixes are complete, as TypeScript resolves an
+// item narrowed by a long union `Condition` again each time it copies a tuple
+// holding it.
+type Wrapped<T> = [T];
