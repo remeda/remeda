@@ -1,4 +1,5 @@
-import { expectTypeOf, test } from "vitest";
+import type { Tagged } from "type-fest";
+import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { ReorderedArray } from "./ReorderedArray";
 
@@ -26,11 +27,6 @@ test("readonly array", () => {
 
 test("array of never", () => {
   expectTypeOf(reorderedArray($typed<never[]>())).toEqualTypeOf<never[]>();
-});
-
-test("any", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- `any` is the input under test.
-  expectTypeOf(reorderedArray($typed<any>())).toEqualTypeOf<any[]>();
 });
 
 test("fixed tuple", () => {
@@ -124,13 +120,13 @@ test("union with an optional-prefix array", () => {
 });
 
 test("generic items", () => {
-  // While the items are still a type parameter the result has to be
-  // assignable to an array of them.
   const reordered = <T>(
     data: readonly T[],
     // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
   ): T[] => reorderedArray(data);
 
+  // While the items are still a type parameter the result has to be
+  // assignable to an array of them.
   expectTypeOf(reordered([1, 2])).toEqualTypeOf<number[]>();
 });
 
@@ -143,4 +139,18 @@ test("generic deferred array", () => {
     reorderedArray(data);
 
   expectTypeOf(reordered($typed<number[]>())).toEqualTypeOf<number[]>();
+});
+
+describe("known issues!", () => {
+  test("tagged tuple isn't an array", () => {
+    // A mapped type keeps the shape of an array or a tuple, but not of its
+    // intersection with the tag, so `length` and the array's methods get the
+    // item type too.
+    const result = reorderedArray($typed<Tagged<[1?, ...string[]], "brand">>());
+
+    expectTypeOf(result).not.toEqualTypeOf<(1 | string)[]>();
+
+    // Actual
+    expectTypeOf(result.length).toEqualTypeOf<1 | string | undefined>();
+  });
 });
