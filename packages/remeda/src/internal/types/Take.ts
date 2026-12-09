@@ -5,9 +5,13 @@ import type { TupleParts } from "./TupleParts";
 
 /**
  * The first `N` items of `T` (`take`). A count that reaches `T`'s rest item
- * results in every prefix from there on, as the number of rest items isn't
- * known. A count that isn't an integer literal results in all of `T`'s
- * prefixes.
+ * results in every prefix from there on, including those longer than `N`, so
+ * that the type's cost doesn't grow with the count.
+ *
+ * @see `take`
+ * @see `Drop`
+ * @see `PackedPrefixes`
+ * @see `TakeLast`
  */
 export type Take<T extends readonly unknown[], N extends number> =
   // We distribute the array type to support unions of arrays/tuples, and the
@@ -16,8 +20,8 @@ export type Take<T extends readonly unknown[], N extends number> =
     ? N extends unknown
       ? IsNegative<N> extends true
         ? []
-        : // `IsInteger` also accepts a branded `number` (e.g.,
-          // `Tagged<number, "brand">`), which isn't a literal.
+        : // `IsInteger` also accepts a branded `number`
+          // (e.g., `Tagged<number, "brand">`), which isn't a literal.
           [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
           ? TakeFromParts<
               TupleParts<T>["required"],
@@ -25,7 +29,9 @@ export type Take<T extends readonly unknown[], N extends number> =
               [...RestItemsOf<T>, ...TupleParts<T>["suffix"]],
               N
             >
-          : PackedPrefixes<T>
+          : // A count that isn't an integer literal results in all of `T`'s
+            // prefixes.
+            PackedPrefixes<T>
       : never
     : never;
 
@@ -44,10 +50,16 @@ type TakeFromParts<
   N extends Taken["length"]
     ? Output | Taken
     : Required extends readonly [infer Head, ...infer Rest]
-      ? TakeFromParts<Rest, Optional, RestAndSuffix, N, [...Taken, Head]>
+      ? // As long as we haven't reached the length and there are required items
+        // we push them into the ongoing taken prefix.
+        TakeFromParts<Rest, Optional, RestAndSuffix, N, [...Taken, Head]>
       : Optional extends readonly [infer Head, ...infer Rest]
-        ? TakeFromParts<
-            [],
+        ? // We don't have any more required items, so we now process the
+          // optional items, but unlike required ones, each one defines a
+          // possible end to the output so we start splitting the output on each
+          // one.
+          TakeFromParts<
+            [] /* Required */,
             Rest,
             RestAndSuffix,
             N,
@@ -55,4 +67,7 @@ type TakeFromParts<
             // The input might end before this item.
             Output | Taken
           >
-        : Output | [...Taken, ...PackedPrefixes<RestAndSuffix>];
+        : // When we reach the rest item (or the end of the tuple) we can return
+          // the result based on what we collected so far, including the rest
+          // and suffix.
+          Output | [...Taken, ...PackedPrefixes<RestAndSuffix>];
