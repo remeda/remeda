@@ -43,8 +43,8 @@ type WithoutTrailing<
   // A prefix can only end after an optional item when that item is present, so
   // it's required in that prefix; when it isn't, the prefix ends before it.
   Fixed = [...TupleParts<T>["required"], ...TupleParts<T>["optional"]],
-> = Fixed extends readonly [...infer Rest, infer Item]
-  ? IsEqual<Item[], RestItemsOf<T>> extends true
+> = Fixed extends readonly [...infer Rest, infer Tail]
+  ? IsEqual<Tail[], RestItemsOf<T>> extends true
     ? WithoutTrailing<T, Rest>
     : Fixed
   : [];
