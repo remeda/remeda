@@ -1,5 +1,6 @@
 import { purry1 } from "./internal/purryByArity";
 import type { EnumerableStringKeyOf } from "./internal/types/EnumerableStringKeyOf";
+import type { MapsRestItemsAtIndex } from "./internal/types/MapsRestItemsAtIndex";
 import type { ToString } from "./internal/types/ToString";
 import type { TupleParts } from "./internal/types/TupleParts";
 
@@ -12,7 +13,13 @@ type ArrayKeys<T extends readonly unknown[]> = {
   -readonly [Index in keyof T]: Index extends number | string
     ? // Notice that we coalesce the values as strings, this is because in JS,
       // Object.keys always returns strings, even for arrays.
-      ToString<IsIndexAfterSpread<T, Index> extends true ? number : Index>
+      ToString<
+        MapsRestItemsAtIndex extends true
+          ? IsIndexAfterSpread<T, Index> extends true
+            ? number
+            : Index
+          : Index
+      >
     : // Index is typed as a symbol, this can't happen, but we need to guard
       // against it for typescript.
       never;
@@ -40,8 +47,6 @@ type IndicesFromRest<
   Prefix extends readonly unknown[],
   Suffix extends readonly unknown[],
 > =
-  // TODO [>2]: TypeScript 5.3 and earlier map the rest element at its index
-  // instead of at `number`, so it's included here too.
   | Prefix["length"]
   | (Suffix extends readonly [unknown, ...infer Rest]
       ? IndicesFromRest<[...Prefix, unknown], Rest>

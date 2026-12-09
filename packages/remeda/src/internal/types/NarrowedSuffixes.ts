@@ -1,6 +1,7 @@
 import type { IsEqual, IsNever } from "type-fest";
 import type { Assignability } from "./Assignability";
 import type { FixedTuplePrefixes } from "./FixedTuplePrefixes";
+import type { MapsRestItemsAtIndex } from "./MapsRestItemsAtIndex";
 import type { Narrowed } from "./Narrowed";
 import type { NormalizedUnion } from "./NormalizedUnion";
 import type { TupleParts } from "./TupleParts";
@@ -200,6 +201,30 @@ type RestSuffixMerge<
 // Suffixes keep the items as they are in the input until the walk ends, as
 // TypeScript resolves an item narrowed by a long union `Condition` again each
 // time it copies a tuple holding it.
-type NarrowedItems<T, Condition> = T extends unknown
-  ? { [Index in keyof T]: Narrowed<T[Index], Condition> }
-  : never;
+type NarrowedItems<T, Condition> = MapsRestItemsAtIndex extends true
+  ? T extends readonly [...unknown[], unknown]
+    ? number extends T["length"]
+      ? // The array constraints let the parts be spread; TypeScript 5.3 and
+        // earlier can't derive one from the mapped type.
+        [
+          NarrowedTuple<TupleParts<T>["required"], Condition>,
+          NarrowedTuple<TupleParts<T>["suffix"], Condition>,
+        ] extends [
+          infer NarrowedBefore extends readonly unknown[],
+          infer NarrowedAfter extends readonly unknown[],
+        ]
+        ? [
+            ...NarrowedBefore,
+            ...Narrowed<TupleParts<T>["item"], Condition>[],
+            ...NarrowedAfter,
+          ]
+        : never
+      : NarrowedTuple<T, Condition>
+    : NarrowedTuple<T, Condition>
+  : T extends unknown
+    ? { [Index in keyof T]: Narrowed<T[Index], Condition> }
+    : never;
+
+type NarrowedTuple<T, Condition> = {
+  [Index in keyof T]: Narrowed<T[Index], Condition>;
+};
