@@ -23,9 +23,15 @@ describe("every item matches", () => {
   });
 
   test("fixed-elements array", () => {
-    expectTypeOf(
-      narrowedSuffixes($typed<[1, ...number[], 2]>(), $typed<number>()),
-    ).toEqualTypeOf<[1, ...number[], 2]>();
+    const result = narrowedSuffixes(
+      $typed<[1, ...number[], 2]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<[1, ...number[], 2]>();
+    expectTypeOf<[1, ...number[], 2]>().toExtend<typeof result>();
   });
 
   test("readonly tuple", () => {
@@ -93,9 +99,15 @@ describe("some items match", () => {
   });
 
   test("array", () => {
-    expectTypeOf(
-      narrowedSuffixes($typed<(number | string)[]>(), $typed<number>()),
-    ).toEqualTypeOf<number[]>();
+    const result = narrowedSuffixes(
+      $typed<(number | string)[]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<number[]>();
+    expectTypeOf<number[]>().toExtend<typeof result>();
   });
 
   test("fixed-prefix array", () => {
@@ -105,33 +117,51 @@ describe("some items match", () => {
   });
 
   test("fixed-prefix array with matching rest items", () => {
-    expectTypeOf(
-      narrowedSuffixes($typed<[string, ...number[]]>(), $typed<number>()),
-    ).toEqualTypeOf<number[]>();
+    const result = narrowedSuffixes(
+      $typed<[string, ...number[]]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<number[]>();
+    expectTypeOf<number[]>().toExtend<typeof result>();
   });
 
   test("fixed-prefix array with a narrowed prefix item", () => {
-    expectTypeOf(
-      narrowedSuffixes(
-        $typed<[number | string, ...number[]]>(),
-        $typed<number>(),
-      ),
-    ).toEqualTypeOf<number[]>();
+    const result = narrowedSuffixes(
+      $typed<[number | string, ...number[]]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<number[]>();
+    expectTypeOf<number[]>().toExtend<typeof result>();
   });
 
   test("fixed-prefix array with matching prefix items", () => {
-    expectTypeOf(
-      narrowedSuffixes(
-        $typed<[string, number, ...number[]]>(),
-        $typed<number>(),
-      ),
-    ).toEqualTypeOf<[number, ...number[]]>();
+    const result = narrowedSuffixes(
+      $typed<[string, number, ...number[]]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<[number, ...number[]]>();
+    expectTypeOf<[number, ...number[]]>().toExtend<typeof result>();
   });
 
   test("optional-prefix array", () => {
-    expectTypeOf(
-      narrowedSuffixes($typed<[string?, ...number[]]>(), $typed<number>()),
-    ).toEqualTypeOf<number[]>();
+    const result = narrowedSuffixes(
+      $typed<[string?, ...number[]]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<number[]>();
+    expectTypeOf<number[]>().toExtend<typeof result>();
   });
 
   test("mixed-prefix array", () => {
@@ -156,21 +186,27 @@ describe("some items match", () => {
   });
 
   test("fixed-suffix array with a narrowed suffix item", () => {
-    expectTypeOf(
-      narrowedSuffixes(
-        $typed<[...number[], number | string]>(),
-        $typed<number>(),
-      ),
-    ).toEqualTypeOf<number[]>();
+    const result = narrowedSuffixes(
+      $typed<[...number[], number | string]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<number[]>();
+    expectTypeOf<number[]>().toExtend<typeof result>();
   });
 
   test("fixed-suffix array with a suffix item narrowed unlike the rest items", () => {
-    expectTypeOf(
-      narrowedSuffixes(
-        $typed<[...(number | string)[], 1 | string]>(),
-        $typed<number>(),
-      ),
-    ).toEqualTypeOf<[] | [...number[], 1]>();
+    const result = narrowedSuffixes(
+      $typed<[...(number | string)[], 1 | string]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<[] | [...number[], 1]>();
+    expectTypeOf<[] | [...number[], 1]>().toExtend<typeof result>();
   });
 
   test("fixed-elements array", () => {
@@ -183,12 +219,15 @@ describe("some items match", () => {
   });
 
   test("fixed-elements array with narrowed rest items", () => {
-    expectTypeOf(
-      narrowedSuffixes(
-        $typed<[number, ...(number | string)[], number]>(),
-        $typed<number>(),
-      ),
-    ).toEqualTypeOf<[...number[], number]>();
+    const result = narrowedSuffixes(
+      $typed<[number, ...(number | string)[], number]>(),
+      $typed<number>(),
+    );
+
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
+    expectTypeOf(result).toExtend<[...number[], number]>();
+    expectTypeOf<[...number[], number]>().toExtend<typeof result>();
   });
 
   test("fixed-elements array with suffix items narrowed like the rest items", () => {
@@ -197,11 +236,12 @@ describe("some items match", () => {
       $typed<number>(),
     );
 
-    expectTypeOf(result).toEqualTypeOf<[...1[], 1] | [number, ...1[], 1, 1]>();
-
-    // `toEqualTypeOf` treats tuples that only differ in the items after their
-    // rest element as equal, so it also accepts `[number, ...1[], 1]`.
+    // `toEqualTypeOf` ignores the items after a rest element, so this checks
+    // assignability both ways instead.
     expectTypeOf(result).toExtend<[...1[], 1] | [number, ...1[], 1, 1]>();
+    expectTypeOf<[...1[], 1] | [number, ...1[], 1, 1]>().toExtend<
+      typeof result
+    >();
   });
 
   test("union of tuples", () => {
@@ -212,13 +252,6 @@ describe("some items match", () => {
 });
 
 test("long tuple", () => {
-  expectTypeOf(
-    narrowedSuffixes($typed<NTuple<number | string, 50>>(), $typed<number>())
-      .length,
-  ).toEqualTypeOf<IntRangeInclusive<0, 50>>();
-});
-
-test("very long tuple", () => {
   expectTypeOf(
     narrowedSuffixes($typed<NTuple<number | string, 600>>(), $typed<number>())
       .length,
