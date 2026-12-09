@@ -125,7 +125,14 @@ type NarrowedPrefixesFromParts<
       : // Rest items only follow the optional items when all of them are
         // present.
         | PreviousPrefixes
-        | RestNarrowedPrefixes<Item, Condition, Suffix, Since, Start, Packed>;
+        | RestNarrowedPrefixes<
+            Item,
+            Condition,
+            UnwrappedItems<NarrowedPrefixesFromParts<Condition, Suffix>>,
+            Since,
+            Start,
+            Packed
+          >;
 
 // The prefixes left when the output always stops after `Since`: the current
 // prefix, and a last one with all the items up to the end of `Since`.
@@ -163,7 +170,8 @@ type LastPrefixes<
 type RestNarrowedPrefixes<
   Item,
   Condition,
-  Suffix,
+  // The prefixes of the suffix on its own, as if it were the whole input.
+  SuffixPrefixes extends readonly unknown[],
   Since extends readonly unknown[],
   Start,
   Packed extends readonly unknown[],
@@ -175,41 +183,37 @@ type RestNarrowedPrefixes<
       Narrowed<Item, Condition>
     : Item,
 > =
-  UnwrappedItems<
-    NarrowedPrefixesFromParts<Condition, Suffix>
-  > extends infer SuffixPrefixes extends readonly unknown[]
-    ? Assignability<Item, Condition> extends "none"
-      ? NormalizedUnion<
-          | FinishedPrefix<Since, Start, Packed>
-          // The output stops at the first rest item at the latest.
-          | [...NextStart, ...Partial<NextPacked>],
-          // Without rest items, the output goes on into the suffix.
-          [...NextStart, ...NextPacked, ...WrappedItems<SuffixPrefixes>]
-        >
-      : NormalizedUnion<
-          CanEndAfterRestItems<Item, Condition, SuffixPrefixes> extends true
-            ? | FinishedPrefix<Since, Start, Packed>
-              // The output stops at a split, or anywhere in the rest items.
-              | [
-                  ...NextStart,
-                  ...PartialArray<WithoutTrailing<NextPacked, NarrowedItem>>,
-                  ...Wrapped<NarrowedItem>[],
-                ]
-            : // The rest items and the suffix's first item always match, so
-              // the current prefix is the last one before the suffix.
-              Start extends readonly unknown[]
-              ? [...Start, ...Partial<Packed>]
-              : never,
-          // The output goes on through all the rest items into the suffix.
-          [
-            ...NextStart,
-            ...NextPacked,
-            ...Wrapped<NarrowedItem>[],
-            // Optional items can't follow rest items.
-            ...WrappedItems<ExpandedOptionals<SuffixPrefixes>>,
-          ]
-        >
-    : never;
+  Assignability<Item, Condition> extends "none"
+    ? NormalizedUnion<
+        | FinishedPrefix<Since, Start, Packed>
+        // The output stops at the first rest item at the latest.
+        | [...NextStart, ...Partial<NextPacked>],
+        // Without rest items, the output goes on into the suffix.
+        [...NextStart, ...NextPacked, ...WrappedItems<SuffixPrefixes>]
+      >
+    : NormalizedUnion<
+        CanEndAfterRestItems<Item, Condition, SuffixPrefixes> extends true
+          ? | FinishedPrefix<Since, Start, Packed>
+            // The output stops at a split, or anywhere in the rest items.
+            | [
+                ...NextStart,
+                ...PartialArray<WithoutTrailing<NextPacked, NarrowedItem>>,
+                ...Wrapped<NarrowedItem>[],
+              ]
+          : // The rest items and the suffix's first item always match, so
+            // the current prefix is the last one before the suffix.
+            Start extends readonly unknown[]
+            ? [...Start, ...Partial<Packed>]
+            : never,
+        // The output goes on through all the rest items into the suffix.
+        [
+          ...NextStart,
+          ...NextPacked,
+          ...Wrapped<NarrowedItem>[],
+          // Optional items can't follow rest items.
+          ...WrappedItems<ExpandedOptionals<SuffixPrefixes>>,
+        ]
+      >;
 
 // `Start` after a split, where the items before the split become a prefix.
 type SplitStart<
