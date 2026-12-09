@@ -10,6 +10,7 @@ import type { TupleParts } from "./TupleParts";
  * @example
  *   Suffixes<[1, 2, 3]>; // => [1, 2, 3] | [2, 3] | [3] | []
  *   Suffixes<[string, number?]>; // => [string, number?] | [number] | []
+ * @see `Prefixes`
  */
 export type Suffixes<T extends readonly unknown[]> =
   // We distribute the array type to support unions of arrays/tuples.
@@ -24,8 +25,8 @@ export type Suffixes<T extends readonly unknown[]> =
 
 // Each step adds the suffix starting at the first remaining item.
 type SuffixesFromParts<
-  Required extends readonly unknown[],
-  Optional extends readonly unknown[] = [],
+  Required,
+  Optional = [],
   RestItems extends readonly unknown[] = [],
   Suffix extends readonly unknown[] = [],
   Output = never,
@@ -47,14 +48,14 @@ type SuffixesFromParts<
       ]
     ? // After consuming all the required prefix we move on to the optional one.
       SuffixesFromParts<
-        [],
+        [] /* Required */,
         Rest,
         RestItems,
         Suffix,
         // A suffix can only start at an optional item when that item is
-        // present, so it's required in that suffix; when it isn't, the
-        // suffix is the empty one. Tuples can't have both optional items
-        // and a suffix, so there's no `Suffix` to add after the rest items.
+        // present, so it's required in that suffix; when it isn't, the suffix
+        // is the empty one. Tuples can't have both optional items and a
+        // suffix, so there's no `Suffix` to add after the rest items.
         Output | [Head, ...PartialArray<Rest>, ...RestItems]
       >
     : RestItems extends readonly []
