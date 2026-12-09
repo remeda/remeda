@@ -15,6 +15,7 @@ import type { WritableTuple } from "./WritableTuple";
  *   // => [number] | [number, number]
  * @see `takeLastWhile`
  * @see `FilteredArray`
+ * @see `NarrowedPrefixes`
  */
 export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
   // We distribute the array type to support unions of arrays/tuples.
@@ -28,7 +29,43 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
 
           // Some items might not match, so we need to go item by item to find
           // where the output could stop.
-          partial: TuplePartsNarrowedSuffixes<T, Condition>;
+          partial: IsNever<TupleParts<T>["item"]> extends true
+            ? // Without a rest item the input is one of a few fixed tuples,
+              // each ending with a different item.
+              NarrowedSuffixesFromParts<
+                Condition,
+                [
+                  ...TupleParts<T>["required"],
+                  ...FixedTuplePrefixes<TupleParts<T>["optional"]>,
+                ]
+              >
+            : TupleParts<T>["optional"] extends readonly []
+              ? NarrowedSuffixesFromParts<
+                  Condition,
+                  TupleParts<T>["suffix"],
+                  TupleParts<T>["item"],
+                  TupleParts<T>["required"]
+                >
+              : // Tuples can't have both optional items and items after the
+                // rest items.
+                NormalizedUnion<
+                  // Rest items only follow the optional items when all of them
+                  // are present.
+                  NarrowedSuffixesFromParts<
+                    Condition,
+                    [] /* After */,
+                    TupleParts<T>["item"],
+                    [...TupleParts<T>["required"], ...TupleParts<T>["optional"]]
+                  >,
+                  // With an empty rest, the input is one of the fixed tuples.
+                  NarrowedSuffixesFromParts<
+                    Condition,
+                    [
+                      ...TupleParts<T>["required"],
+                      ...FixedTuplePrefixes<TupleParts<T>["optional"]>,
+                    ]
+                  >
+                >;
 
           // No item can match, so the output is always empty.
           none: [];
@@ -36,187 +73,133 @@ export type NarrowedSuffixes<T extends readonly unknown[], Condition> =
       >
     : never;
 
-// Picks which items the output could end with, based on how the input ends.
-type TuplePartsNarrowedSuffixes<
-  T extends readonly unknown[],
+// The type that does the heavy lifting, it walks the parts of an array shape
+// where some of its items at least only partially match `Condition`.
+type NarrowedSuffixesFromParts<
   Condition,
-  Required extends readonly unknown[] = TupleParts<T>["required"],
-  Optional extends readonly unknown[] = TupleParts<T>["optional"],
-  Item = TupleParts<T>["item"],
-  After = TupleParts<T>["suffix"],
-> =
-  IsNever<Item> extends true
-    ? // Without a rest item the input is one of a few fixed tuples, each
-      // ending with a different item.
-      ItemsNarrowedSuffixes<
-        [...Required, ...FixedTuplePrefixes<Optional>],
-        Condition
-      >
-    : Optional extends readonly []
-      ? ItemsNarrowedSuffixes<After, Condition, Item, Required>
-      : // Tuples can't have both optional items and `After` items.
-        NormalizedUnion<
-          // Rest items only follow the optional items when all of them are
-          // present.
-          ItemsNarrowedSuffixes<
-            [],
-            Condition,
-            Item,
-            [...Required, ...Optional]
-          >,
-          // With an empty rest, the input is one of the fixed tuples.
-          ItemsNarrowedSuffixes<
-            [...Required, ...FixedTuplePrefixes<Optional>],
-            Condition
-          >
-        >;
-
-// We go from the end, adding each item to the start of the output that keeps
-// all the items so far (`Output`). Wherever the output could stop, the output
-// so far is one of the suffixes. The recursion is in tail position, which
-// TypeScript allows to go much deeper, as needed for long tuples.
-//
-// The suffixes hold the items as they are in the input, and are narrowed when
-// the walk ends. TypeScript resolves an item narrowed by a long union
-// `Condition` again each time it copies a tuple holding it, so the cost would
-// otherwise grow with the cube of the number of items.
-type ItemsNarrowedSuffixes<
-  T,
-  Condition,
-  // The rest items before the items of `T`, if there are any.
-  RestItem = never,
-  // The items before the rest items.
-  Before extends readonly unknown[] = [],
-  Output extends readonly unknown[] = [],
+  After,
+  Item = never,
+  Before = [],
+  // The items already walked; every suffix still to be found ends with them.
+  CurrentSuffix extends readonly unknown[] = [],
   PreviousSuffixes = never,
-> = T extends readonly [...infer Rest, infer Last]
-  ? Assignability<Last, Condition> extends "full"
+> = After extends readonly [...infer Rest, infer Tail]
+  ? Assignability<Tail, Condition> extends "full"
     ? // An item that always matches can't stop the output.
-      ItemsNarrowedSuffixes<
-        Rest,
+      NarrowedSuffixesFromParts<
         Condition,
-        RestItem,
+        Rest,
+        Item,
         Before,
-        [Last, ...Output],
+        // The walk goes from the end of the input, so `Tail` is the item right
+        // before the ones already walked.
+        [Tail, ...CurrentSuffix],
         PreviousSuffixes
       >
-    : Assignability<Last, Condition> extends "partial"
-      ? ItemsNarrowedSuffixes<
-          Rest,
+    : Assignability<Tail, Condition> extends "partial"
+      ? // `Tail` splits the output: it can stop after `Tail`, making the items
+        // already walked a suffix, or go on through it.
+        NarrowedSuffixesFromParts<
           Condition,
-          RestItem,
+          Rest,
+          Item,
           Before,
-          [Last, ...Output],
-          PreviousSuffixes | Output
+          [Tail, ...CurrentSuffix],
+          PreviousSuffixes | CurrentSuffix
         >
       : // The output always stops after an item that never matches.
-        NarrowedItems<PreviousSuffixes | Output, Condition>
-  : IsNever<RestItem> extends true
-    ? NarrowedItems<PreviousSuffixes | Output, Condition>
-    : RestNarrowedSuffixes<
-        RestItem,
-        Before,
-        Condition,
-        Output,
-        PreviousSuffixes
-      >;
-
-type RestNarrowedSuffixes<
-  Item,
-  Before extends readonly unknown[],
-  Condition,
-  Output extends readonly unknown[],
-  PreviousSuffixes,
-> =
-  Assignability<Item, Condition> extends "none"
-    ? // The output stops at the last rest item, or goes on into the items
-      // before them when there are none.
-      ItemsNarrowedSuffixes<
-        Before,
-        Condition,
-        never,
-        [],
-        Output,
-        PreviousSuffixes | Output
-      >
-    : [
-          Assignability<Item, Condition>,
-          LastItemMatch<Before, Condition>,
-        ] extends ["full", "full"]
-      ? // Neither the rest items nor the item before them can stop the output.
-        ItemsNarrowedSuffixes<
-          Before,
+        NarrowedItems<PreviousSuffixes | CurrentSuffix, Condition>
+  : IsNever<Item> extends true
+    ? // The walk reached the start of the input, so `CurrentSuffix` is the
+      // last suffix.
+      NarrowedItems<PreviousSuffixes | CurrentSuffix, Condition>
+    : Assignability<Item, Condition> extends "none"
+      ? // The output stops at the last rest item, or goes on into the items
+        // before them when there are none.
+        NarrowedSuffixesFromParts<
           Condition,
-          never,
-          [],
-          [...Item[], ...Output],
-          PreviousSuffixes
+          Before /* After */,
+          never /* Item */,
+          [] /* Before */,
+          CurrentSuffix,
+          PreviousSuffixes | CurrentSuffix
         >
-      : // The output can stop anywhere in the rest items, or right before them.
-        SplittingRestNarrowedSuffixes<
-          Item,
-          Before,
-          Condition,
-          Output,
-          PreviousSuffixes
-        >;
-
-type LastItemMatch<
-  T extends readonly unknown[],
-  Condition,
-> = T extends readonly [...unknown[], infer Last]
-  ? Assignability<Last, Condition>
-  : // With no items before the rest items, the output stops before them.
-    "none";
-
-// The suffixes that go on into the items before the rest items are often
-// already covered by the suffix that stops in the rest items, so they are left
-// out.
-type SplittingRestNarrowedSuffixes<
-  Item,
-  Before extends readonly unknown[],
-  Condition,
-  Output extends readonly unknown[],
-  PreviousSuffixes,
-> =
-  WithoutCoveredSuffixes<Item, Condition, Output, PreviousSuffixes> extends [
-    infer RestSuffix,
-    infer OtherSuffixes,
-  ]
-    ? | NarrowedItems<OtherSuffixes, Condition>
-      | NormalizedUnion<
-          NarrowedItems<RestSuffix, Condition>,
-          ItemsNarrowedSuffixes<
-            Before,
+      : CanStartBeforeRestItems<Item, Condition, Before> extends true
+        ? // The output can stop anywhere in the rest items, or right before
+          // them.
+          RestSuffixMerge<
+            Item,
             Condition,
-            never,
-            [],
-            [...Item[], ...Output]
-          >
-        >
-    : never;
+            CurrentSuffix,
+            PreviousSuffixes
+          > extends {
+            otherSuffixes: infer OtherSuffixes;
+            restSuffix: infer RestSuffix;
+          }
+          ? | NarrowedItems<OtherSuffixes, Condition>
+            | NormalizedUnion<
+                NarrowedItems<RestSuffix, Condition>,
+                NarrowedSuffixesFromParts<
+                  Condition,
+                  Before /* After */,
+                  never /* Item */,
+                  [] /* Before */,
+                  [...Item[], ...CurrentSuffix]
+                >
+              >
+          : never
+        : // The rest items and the item right before them always match, so the
+          // output always goes on through all of them.
+          NarrowedSuffixesFromParts<
+            Condition,
+            Before /* After */,
+            never /* Item */,
+            [] /* Before */,
+            [...Item[], ...CurrentSuffix],
+            PreviousSuffixes
+          >;
 
-// The suffix that stops in the rest items (`[...Item[], ...Output]`) also
-// covers the suffixes that stop after the items at the start of `Output` that
-// are narrowed to the same type as the rest items, so they are merged into it.
-type WithoutCoveredSuffixes<
+// The output can start right before any number of rest items: the previous one
+// might not match, or the input starts there, or the last item before them
+// might not match.
+type CanStartBeforeRestItems<Item, Condition, Before> =
+  Assignability<Item, Condition> extends "full"
+    ? Before extends readonly [...unknown[], infer Tail]
+      ? Assignability<Tail, Condition> extends "full"
+        ? false
+        : true
+      : true
+    : true;
+
+// The suffix that stops in the rest items (`[...Item[], ...CurrentSuffix]`)
+// also covers the suffixes that stop after the items at the start of
+// `CurrentSuffix` that are narrowed to the same type as the rest items, so they
+// are merged into it.
+type RestSuffixMerge<
   Item,
   Condition,
-  Output extends readonly unknown[],
+  CurrentSuffix extends readonly unknown[],
   PreviousSuffixes,
-> = Output extends readonly [infer First, ...infer Rest]
-  ? IsEqual<Narrowed<First, Condition>, Narrowed<Item, Condition>> extends true
+> = CurrentSuffix extends readonly [infer Head, ...infer Rest]
+  ? IsEqual<Narrowed<Head, Condition>, Narrowed<Item, Condition>> extends true
     ? Rest extends PreviousSuffixes
-      ? WithoutCoveredSuffixes<
-          Item,
-          Condition,
-          Rest,
-          Exclude<PreviousSuffixes, Rest>
-        >
-      : [[...Item[], ...Output], PreviousSuffixes]
-    : [[...Item[], ...Output], PreviousSuffixes]
-  : [[...Item[], ...Output], PreviousSuffixes];
+      ? RestSuffixMerge<Item, Condition, Rest, Exclude<PreviousSuffixes, Rest>>
+      : {
+          otherSuffixes: PreviousSuffixes;
+          restSuffix: [...Item[], ...CurrentSuffix];
+        }
+    : {
+        otherSuffixes: PreviousSuffixes;
+        restSuffix: [...Item[], ...CurrentSuffix];
+      }
+  : {
+      otherSuffixes: PreviousSuffixes;
+      restSuffix: [...Item[], ...CurrentSuffix];
+    };
 
+// Suffixes keep the items as they are in the input until the walk ends, as
+// TypeScript resolves an item narrowed by a long union `Condition` again each
+// time it copies a tuple holding it.
 type NarrowedItems<T, Condition> = T extends unknown
   ? { [Index in keyof T]: Narrowed<T[Index], Condition> }
   : never;

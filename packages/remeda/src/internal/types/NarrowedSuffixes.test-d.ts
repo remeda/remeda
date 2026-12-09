@@ -119,10 +119,28 @@ describe("some items match", () => {
     ).toEqualTypeOf<number[]>();
   });
 
+  test("fixed-prefix array with matching prefix items", () => {
+    expectTypeOf(
+      narrowedSuffixes(
+        $typed<[string, number, ...number[]]>(),
+        $typed<number>(),
+      ),
+    ).toEqualTypeOf<[number, ...number[]]>();
+  });
+
   test("optional-prefix array", () => {
     expectTypeOf(
       narrowedSuffixes($typed<[string?, ...number[]]>(), $typed<number>()),
     ).toEqualTypeOf<number[]>();
+  });
+
+  test("mixed-prefix array", () => {
+    expectTypeOf(
+      narrowedSuffixes(
+        $typed<[number, string?, ...string[]]>(),
+        $typed<number>(),
+      ),
+    ).toEqualTypeOf<[] | [number]>();
   });
 
   test("fixed-suffix array", () => {
@@ -146,6 +164,15 @@ describe("some items match", () => {
     ).toEqualTypeOf<number[]>();
   });
 
+  test("fixed-suffix array with a suffix item narrowed unlike the rest items", () => {
+    expectTypeOf(
+      narrowedSuffixes(
+        $typed<[...(number | string)[], 1 | string]>(),
+        $typed<number>(),
+      ),
+    ).toEqualTypeOf<[] | [...number[], 1]>();
+  });
+
   test("fixed-elements array", () => {
     expectTypeOf(
       narrowedSuffixes(
@@ -164,6 +191,19 @@ describe("some items match", () => {
     ).toEqualTypeOf<[...number[], number]>();
   });
 
+  test("fixed-elements array with suffix items narrowed like the rest items", () => {
+    const result = narrowedSuffixes(
+      $typed<[number | string, ...(1 | string)[], 1 | string, 1]>(),
+      $typed<number>(),
+    );
+
+    expectTypeOf(result).toEqualTypeOf<[...1[], 1] | [number, ...1[], 1, 1]>();
+
+    // `toEqualTypeOf` treats tuples that only differ in the items after their
+    // rest element as equal, so it also accepts `[number, ...1[], 1]`.
+    expectTypeOf(result).toExtend<[...1[], 1] | [number, ...1[], 1, 1]>();
+  });
+
   test("union of tuples", () => {
     expectTypeOf(
       narrowedSuffixes($typed<[1, "a"] | ["a", 1]>(), $typed<number>()),
@@ -176,4 +216,11 @@ test("long tuple", () => {
     narrowedSuffixes($typed<NTuple<number | string, 50>>(), $typed<number>())
       .length,
   ).toEqualTypeOf<IntRangeInclusive<0, 50>>();
+});
+
+test("very long tuple", () => {
+  expectTypeOf(
+    narrowedSuffixes($typed<NTuple<number | string, 600>>(), $typed<number>())
+      .length,
+  ).toEqualTypeOf<IntRangeInclusive<0, 600>>();
 });
