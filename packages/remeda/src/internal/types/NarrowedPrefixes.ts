@@ -18,6 +18,7 @@ import type { WritableTuple } from "./WritableTuple";
  *     // => [] | [number, number]
  * @see `takeWhile`
  * @see `FilteredArray`
+ * @see `NarrowedSuffixes`
  */
 export type NarrowedPrefixes<T extends readonly unknown[], Condition> =
   // We distribute the array type to support unions of arrays/tuples.
@@ -47,9 +48,8 @@ export type NarrowedPrefixes<T extends readonly unknown[], Condition> =
       >
     : never;
 
-// The type that does the heavy lifting, it walks the parts of a single
-// (non-union) array shape where some of its items at least only partially match
-// `Condition`.
+// The type that does the heavy lifting, it walks the parts of an array shape
+// where some of its items at least only partially match `Condition`.
 type NarrowedPrefixesFromParts<
   Condition,
   Required,
@@ -279,9 +279,9 @@ type CanEndAfterRestItems<Item, Condition, SuffixPrefixes> =
 // `[Item?, ...Item[]]` is `Item[]` spelled out, and harder to read.
 type WithoutTrailing<T, Item> = T extends readonly [
   ...infer Rest,
-  Wrapped<infer Last>,
+  Wrapped<infer Tail>,
 ]
-  ? IsEqual<Last, Item> extends true
+  ? IsEqual<Tail, Item> extends true
     ? WithoutTrailing<Rest, Item>
     : T
   : T;
