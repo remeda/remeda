@@ -1,4 +1,4 @@
-import { expectTypeOf, test } from "vitest";
+import { expectTypeOf, test, describe } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { IntRangeInclusive } from "./IntRangeInclusive";
 import type { NTuple } from "./NTuple";
@@ -87,16 +87,18 @@ test("union of tuples", () => {
   >();
 });
 
-test("items before and after", () => {
-  expectTypeOf(
-    splits($typed<[1, 2]>(), $typed<[0]>(), $typed<[9]>()),
-  ).toEqualTypeOf<[[0], [1, 2, 9]] | [[0, 1], [2, 9]] | [[0, 1, 2], [9]]>();
-});
+describe("with before and after params", () => {
+  test("items before and after", () => {
+    expectTypeOf(
+      splits($typed<[1, 2]>(), $typed<[0]>(), $typed<[9]>()),
+    ).toEqualTypeOf<[[0], [1, 2, 9]] | [[0, 1], [2, 9]] | [[0, 1, 2], [9]]>();
+  });
 
-test("items before and after an array", () => {
-  expectTypeOf(
-    splits($typed<number[]>(), $typed<[0]>(), $typed<[9]>()),
-  ).toEqualTypeOf<[[0, ...number[]], [...number[], 9]]>();
+  test("items before and after an array", () => {
+    expectTypeOf(
+      splits($typed<number[]>(), $typed<[0]>(), $typed<[9]>()),
+    ).toEqualTypeOf<[[0, ...number[]], [...number[], 9]]>();
+  });
 });
 
 test("long tuple", () => {
