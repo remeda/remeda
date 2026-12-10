@@ -4,9 +4,7 @@ import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
 
 /**
- * The first `N` items of `T` (`take`). A count that reaches `T`'s rest item
- * results in every prefix from there on, including those longer than `N`, so
- * that the type's cost doesn't grow with the count.
+ * The first `N` items of `T` (`take`).
  *
  * @see `take`
  * @see `Drop`
@@ -70,4 +68,12 @@ type TakeFromParts<
         : // When we reach the rest item (or the end of the tuple) we can return
           // the result based on what we collected so far, including the rest
           // and suffix.
-          Output | [...Taken, ...PackedPrefixes<RestAndSuffix>];
+          | Output
+          | [
+              ...Taken,
+              //! With rest items, prefixes longer than the items left to take
+              //! never happen, and neither do shorter ones that aren't all of
+              //! the rest and suffix. We deliberately don't narrow them out, as
+              //! the narrower type's type-checking cost grows with the count.
+              ...PackedPrefixes<RestAndSuffix>,
+            ];

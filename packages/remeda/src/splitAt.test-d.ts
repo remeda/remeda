@@ -4,6 +4,7 @@
  */
 
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
 import { splitAt } from "./splitAt";
 
@@ -48,7 +49,7 @@ describe("index", () => {
 
   test("not a literal", () => {
     expectTypeOf(splitAt([1, 2] as const, 1 as number)).toEqualTypeOf<
-      [[1?, 2?], [1, 2] | [2] | []]
+      [[], [1, 2]] | [[1], [2]] | [[1, 2], []]
     >();
   });
 
@@ -62,6 +63,32 @@ describe("index", () => {
 test("array literals are inferred as tuples", () => {
   expectTypeOf(splitAt([1, "a", true], 1)).toEqualTypeOf<
     [[number], [string, boolean]]
+  >();
+});
+
+describe("optional tuple", () => {
+  test("index", () => {
+    expectTypeOf(splitAt($typed<[1?, 2?]>(), 1)).toEqualTypeOf<
+      [[], []] | [[1], [2?]]
+    >();
+  });
+
+  test("negative index", () => {
+    expectTypeOf(splitAt($typed<[1?, 2?]>(), -1)).toEqualTypeOf<
+      [[], []] | [[], [1]] | [[1], [2]]
+    >();
+  });
+});
+
+test("fixed-prefix array", () => {
+  expectTypeOf(splitAt($typed<[string, ...number[]]>(), 1)).toEqualTypeOf<
+    [[string], number[]]
+  >();
+});
+
+test("fixed-suffix array with a negative index", () => {
+  expectTypeOf(splitAt($typed<[...number[], string]>(), -1)).toEqualTypeOf<
+    [number[], [string]]
   >();
 });
 
@@ -80,5 +107,36 @@ describe("compiles inside a generic wrapper", () => {
       splitAt(data, -1);
 
     expectTypeOf(splitLast([1, 2, 3])).toEqualTypeOf<[number[], number[]]>();
+  });
+});
+
+describe("known issues!", () => {
+  describe("an index reaching the rest items results in impossible splits", () => {
+    // The output isn't narrowed to the splits that can happen, as the narrower
+    // type's type-checking cost grows with the index.
+
+    test("index", () => {
+      const result = splitAt($typed<[string, ...number[]]>(), 2);
+
+      expectTypeOf(result).not.toEqualTypeOf<
+        [[string], []] | [[string, number], number[]]
+      >();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<[[string, ...number[]], number[]]>();
+    });
+
+    test("negative index", () => {
+      const result = splitAt($typed<[string, ...number[]]>(), -1);
+
+      expectTypeOf(result).not.toEqualTypeOf<
+        [[], [string]] | [[string, ...number[]], [number]]
+      >();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<
+        [[], [string, ...number[]]] | [[string, ...number[]], number[]]
+      >();
+    });
   });
 });

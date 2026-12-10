@@ -37,7 +37,7 @@ type Chunk<
           ? // The spread here is used as a form of "Simplify" for arrays;
             // without it our return type isn't useful.
             [...LiteralChunk<T, N>]
-          : // Optional items make the number of chunks unknown.
+          : // TODO: Optional items fall back to the output for a non-literal size, which has any number of chunks of any size. Chunking each way the optional items play out, as if they were required, would give the exact chunks.
             GenericChunk<T>
         : GenericChunk<T>
     : GenericChunk<T>;

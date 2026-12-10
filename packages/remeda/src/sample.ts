@@ -22,8 +22,7 @@ type Sampled<T extends readonly unknown[], N extends number> =
                 // sample is the whole input tuple. Because it's a shallow clone
                 // we also strip any readonly-ness.
                 Writable<T>
-            : // Optional items make the input's length unknown, so samples of
-              // every size are possible.
+            : // TODO: Optional items fall back to the output for a non-literal sample size, which also has samples of other sizes. Sampling each way the optional items play out, as if they were required, would only give samples of the sample size, or the whole input when it's shorter.
               SampledPrimitive<T>
     : never;
 

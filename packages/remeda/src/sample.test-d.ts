@@ -1316,8 +1316,14 @@ describe("unions of arrays", () => {
   });
 });
 
-test("tuple with optional items", () => {
-  expectTypeOf(sample($typed<[1?, 2?]>(), 1)).toEqualTypeOf<
-    [] | [1?, 2?] | [2?] | [1?]
-  >();
+describe("known issues!", () => {
+  test("a tuple with optional items results in samples of any size", () => {
+    // Optional items fall back to the output for a non-literal sample size.
+    const result = sample($typed<[1?, 2?]>(), 1);
+
+    expectTypeOf(result).not.toEqualTypeOf<[] | [1] | [2]>();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<[] | [1?, 2?] | [2?] | [1?]>();
+  });
 });

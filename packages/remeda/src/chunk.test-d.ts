@@ -428,16 +428,22 @@ test("compiles inside a generic wrapper", () => {
   expectTypeOf(firstChunk([1, 2, 3])).toEqualTypeOf<number[] | undefined>();
 });
 
-test("tuple with optional items", () => {
-  expectTypeOf(chunk($typed<[1?, 2?]>(), 2)).toEqualTypeOf<
-    NonEmptyArray<1 | 2>[]
-  >();
-});
-
 test("as the data of a function with a callback", () => {
   sortBy(chunk([] as number[], 2), (item) => {
     expectTypeOf(item).toEqualTypeOf<[number, number] | [number]>();
 
     return item.length;
+  });
+});
+
+describe("known issues!", () => {
+  test("a tuple with optional items results in any number of chunks of any size", () => {
+    // Optional items fall back to the output for a non-literal size.
+    const result = chunk($typed<[1?, 2?]>(), 2);
+
+    expectTypeOf(result).not.toEqualTypeOf<[] | [[1]] | [[1, 2]]>();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<NonEmptyArray<1 | 2>[]>();
   });
 });

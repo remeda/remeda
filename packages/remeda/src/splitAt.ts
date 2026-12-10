@@ -1,29 +1,151 @@
-import type { IsInteger, IsNegative } from "type-fest";
+import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
-import type { Drop } from "./internal/types/Drop";
-import type { DropLast } from "./internal/types/DropLast";
-import type { PackedPrefixes } from "./internal/types/PackedPrefixes";
-import type { Suffixes } from "./internal/types/Suffixes";
-import type { Take } from "./internal/types/Take";
-import type { TakeLast } from "./internal/types/TakeLast";
+import type { FixedTuplePrefixes } from "./internal/types/FixedTuplePrefixes";
+import type { PartialArray } from "./internal/types/PartialArray";
+import type { RestItemsOf } from "./internal/types/RestItemsOf";
+import type { Splits } from "./internal/types/Splits";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { TupleParts } from "./internal/types/TupleParts";
 
 type SplitAt<T extends readonly unknown[], Index extends number> =
   // We distribute the array type to support unions of arrays/tuples, and the
   // index to support unions of indices.
   T extends unknown
     ? Index extends unknown
-      ? IsInteger<Index> extends true
+      ? // `IsInteger` also accepts a branded `number` (e.g.,
+        // `Tagged<number, "brand">`), which isn't a literal.
+        [IsNumericLiteral<Index>, IsInteger<Index>] extends [true, true]
         ? IsNegative<Index> extends true
           ? // A negative index counts from the end of the array.
             `${Index}` extends `-${infer Count extends number}`
-            ? [DropLast<T, Count>, TakeLast<T, Count>]
+            ? SplitAtLastFromParts<
+                TupleParts<T>["required"],
+                TupleParts<T>["optional"],
+                RestItemsOf<T>,
+                TupleParts<T>["suffix"],
+                Count
+              >
             : never
-          : [Take<T, Index>, Drop<T, Index>]
+          : SplitAtFromParts<
+              TupleParts<T>["required"],
+              TupleParts<T>["optional"],
+              RestItemsOf<T>,
+              TupleParts<T>["suffix"],
+              Index
+            >
         : // Without an integer literal index the split can be at any position.
-          [PackedPrefixes<T>, Suffixes<T>]
+          Splits<T>
       : never
     : never;
+
+// Splits the input after its first `N` items. It assumes `N` is a single
+// (non-union) literal integer!
+type SplitAtFromParts<
+  Required extends readonly unknown[],
+  Optional,
+  RestItems extends readonly unknown[],
+  Suffix extends readonly unknown[],
+  N,
+  Taken extends readonly unknown[] = [],
+  // The splits of inputs that end before the item being taken.
+  PreviousSplits = never,
+> =
+  // A branded literal count (e.g., `Tagged<2, "brand">`) only matches the
+  // length from its own side.
+  N extends Taken["length"]
+    ? | PreviousSplits
+      | [
+          Taken,
+          [...Required, ...PartialArray<Optional>, ...RestItems, ...Suffix],
+        ]
+    : Required extends readonly [infer Head, ...infer Rest]
+      ? SplitAtFromParts<
+          Rest,
+          Optional,
+          RestItems,
+          Suffix,
+          N,
+          [...Taken, Head],
+          PreviousSplits
+        >
+      : Optional extends readonly [infer Head, ...infer Rest]
+        ? SplitAtFromParts<
+            [] /* Required */,
+            Rest,
+            RestItems,
+            Suffix,
+            N,
+            [...Taken, Head],
+            // The input might end before this item.
+            PreviousSplits | [Taken, []]
+          >
+        : // At the rest items (or the end of the input) the split could be
+          // after any of the items left.
+          | PreviousSplits
+          //! Splits whose first part has more than `N` items never happen,
+          //! and neither do those with fewer whose second part isn't empty. We
+          //! deliberately don't narrow them out, as the narrower type's type-
+          //! checking cost grows with the index.
+          | Splits<[...RestItems, ...Suffix], Taken>;
+
+// Splits the input before its last `N` items. It assumes `N` is a single
+// (non-union) literal integer!
+type SplitAtLastFromParts<
+  Required extends readonly unknown[],
+  Optional,
+  RestItems extends readonly unknown[],
+  Suffix extends readonly unknown[],
+  N,
+  Taken extends readonly unknown[] = [],
+> =
+  // A branded literal count (e.g., `Tagged<2, "brand">`) only matches the
+  // length from its own side.
+  N extends Taken["length"]
+    ? [[...Required, ...PartialArray<Optional>, ...RestItems, ...Suffix], Taken]
+    : Suffix extends readonly [
+          ...infer Rest extends readonly unknown[],
+          infer Last,
+        ]
+      ? SplitAtLastFromParts<
+          Required,
+          Optional,
+          RestItems,
+          Rest,
+          N,
+          [Last, ...Taken]
+        >
+      : RestItems extends readonly []
+        ? // Without rest items the input is a fixed tuple with an optional
+          // part (which could be empty), so we split each way the optional
+          // part plays out.
+          SplitAtLastFixedTuple<
+            [...Required, ...FixedTuplePrefixes<Optional>],
+            N,
+            Taken
+          >
+        : // At the rest items the split could be before any of the items
+          // left.
+          //! Splits whose second part has more than `N` items never happen,
+          //! and neither do those with fewer whose first part isn't empty. We
+          //! deliberately don't narrow them out, as the narrower type's type-
+          //! checking cost grows with the index.
+          Splits<
+            [...Required, ...PartialArray<Optional>, ...RestItems],
+            [],
+            Taken
+          >;
+
+// Splits a fixed tuple before its last `N` items, adding them to the items
+// already taken from the suffix.
+type SplitAtLastFixedTuple<
+  T,
+  N,
+  Taken extends readonly unknown[],
+> = N extends Taken["length"]
+  ? [T, Taken]
+  : T extends readonly [...infer Rest, infer Last]
+    ? SplitAtLastFixedTuple<Rest, N, [Last, ...Taken]>
+    : [T, Taken];
 
 /**
  * Splits a given array at a given index.

@@ -1,13 +1,7 @@
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { PackedPrefixes } from "./internal/types/PackedPrefixes";
-import type { Suffixes } from "./internal/types/Suffixes";
+import type { Splits } from "./internal/types/Splits";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
-
-type SplitWhen<T extends readonly unknown[]> =
-  // We distribute the array type so both parts come from the same array: a
-  // union of arrays results in a union of pairs.
-  T extends unknown ? [PackedPrefixes<T>, Suffixes<T>] : never;
 
 /**
  * Splits a given array at the first index where the given predicate returns true.
@@ -24,7 +18,7 @@ type SplitWhen<T extends readonly unknown[]> =
 export function splitWhen<T extends TupleInferringArray>(
   data: T,
   predicate: ArrayCallback<T, boolean>,
-): SplitWhen<T>;
+): Splits<T>;
 
 /**
  * Splits a given array at an index where the given predicate returns true.
@@ -39,7 +33,7 @@ export function splitWhen<T extends TupleInferringArray>(
  */
 export function splitWhen<T extends TupleInferringArray>(
   predicate: ArrayCallback<T, boolean>,
-): (data: T) => SplitWhen<T>;
+): (data: T) => Splits<T>;
 
 export function splitWhen(
   dataOrPredicate:

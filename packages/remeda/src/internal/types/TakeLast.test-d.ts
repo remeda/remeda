@@ -28,38 +28,10 @@ test("mixed tuple", () => {
   >();
 });
 
-test("array", () => {
-  expectTypeOf(takeLast($typed<number[]>(), 2)).toEqualTypeOf<number[]>();
-});
-
-test("fixed-prefix array", () => {
-  expectTypeOf(takeLast($typed<[string, ...number[]]>(), 2)).toEqualTypeOf<
-    [string, ...number[]] | number[]
-  >();
-});
-
-test("optional-prefix array", () => {
-  expectTypeOf(takeLast($typed<[number?, ...boolean[]]>(), 2)).toEqualTypeOf<
-    [number, ...boolean[]] | boolean[]
-  >();
-});
-
 test("fixed-suffix array", () => {
   expectTypeOf(
     takeLast($typed<[...number[], string, boolean]>(), 1),
   ).toEqualTypeOf<[boolean]>();
-});
-
-test("fixed-suffix array, reaching the rest items", () => {
-  expectTypeOf(takeLast($typed<[...number[], string]>(), 2)).toEqualTypeOf<
-    [...number[], string]
-  >();
-});
-
-test("fixed-elements array", () => {
-  expectTypeOf(
-    takeLast($typed<[string, ...number[], boolean]>(), 2),
-  ).toEqualTypeOf<[string, ...number[], boolean] | [...number[], boolean]>();
 });
 
 test("readonly tuple", () => {
@@ -126,5 +98,63 @@ describe("known issues!", () => {
 
     // Actual
     expectTypeOf(result).toEqualTypeOf<[1, 2] | [2] | []>();
+  });
+
+  describe("when a count reaches the rest items results are wider than they could be", () => {
+    // The output isn't narrowed to the suffixes that can happen, as the
+    // narrower type's type-checking cost grows with the count.
+
+    test("longer than the count", () => {
+      const result = takeLast($typed<string[]>(), 2);
+
+      expectTypeOf(result).not.toEqualTypeOf<
+        [] | [string] | [string, string]
+      >();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<string[]>();
+    });
+
+    test("shorter than the count without being the whole input", () => {
+      const result = takeLast($typed<[string, ...number[]]>(), 1);
+
+      expectTypeOf(result).not.toEqualTypeOf<[string] | [number]>();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<[string, ...number[]] | number[]>();
+    });
+
+    test("optional-prefix array", () => {
+      const result = takeLast($typed<[number?, ...boolean[]]>(), 2);
+
+      expectTypeOf(result).not.toEqualTypeOf<
+        [] | [number] | [number, boolean] | [boolean, boolean]
+      >();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<[number, ...boolean[]] | boolean[]>();
+    });
+
+    test("fixed-suffix array", () => {
+      const result = takeLast($typed<[...number[], string]>(), 2);
+
+      expectTypeOf(result).not.toEqualTypeOf<[string] | [number, string]>();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<[...number[], string]>();
+    });
+
+    test("fixed-elements array", () => {
+      const result = takeLast($typed<[string, ...number[], boolean]>(), 2);
+
+      expectTypeOf(result).not.toEqualTypeOf<
+        [string, boolean] | [number, boolean]
+      >();
+
+      // Actual
+      expectTypeOf(result).toEqualTypeOf<
+        [string, ...number[], boolean] | [...number[], boolean]
+      >();
+    });
   });
 });
