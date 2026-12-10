@@ -107,8 +107,8 @@ type SuffixPrefixes<
  *
  * @example PartialTail<['a', 'b', 'c']> //=> ['a', 'b'?, 'c'?]
  */
-type PartialTail<T> = T extends readonly [infer Head, ...infer Tail]
-  ? [Head, ...PartialArray<Tail>]
+type PartialTail<T> = T extends readonly [infer Head, ...infer Remaining]
+  ? [Head, ...PartialArray<Remaining>]
   : never;
 
 /**
@@ -118,8 +118,8 @@ type PartialTail<T> = T extends readonly [infer Head, ...infer Tail]
  *
  * @example Prefixes<['a', 'b', 'c', 'd']> //=> ['a'] | ['a', 'b'] | ['a', 'b', 'c'] | ['a', 'b', 'c', 'd']
  */
-type Prefixes<T> = T extends readonly [infer Head, ...infer Rest]
-  ? [Head] | [Head, ...Prefixes<Rest>]
+type Prefixes<T> = T extends readonly [infer Head, ...infer Remaining]
+  ? [Head] | [Head, ...Prefixes<Remaining>]
   : // We return `never` for the empty array to skip adding `[]` to every
     // output. This also works with the recursion above when `[Head, ...never]`
     // would fold to `never`.

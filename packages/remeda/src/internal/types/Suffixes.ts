@@ -26,16 +26,16 @@ export type Suffixes<T extends readonly unknown[]> =
 // Each step adds the suffix starting at the first remaining item.
 type SuffixesFromParts<
   Required,
-  Optional = [],
+  Optional extends readonly unknown[] = [],
   RestItems extends readonly unknown[] = [],
   Suffix extends readonly unknown[] = [],
   Output = never,
 > = Required extends readonly [
   unknown,
-  ...infer Rest extends readonly unknown[],
+  ...infer Remaining extends readonly unknown[],
 ]
   ? SuffixesFromParts<
-      Rest,
+      Remaining,
       Optional,
       RestItems,
       Suffix,
@@ -44,19 +44,19 @@ type SuffixesFromParts<
     >
   : Optional extends readonly [
         infer Head,
-        ...infer Rest extends readonly unknown[],
+        ...infer Remaining extends readonly unknown[],
       ]
     ? // After consuming all the required prefix we move on to the optional one.
       SuffixesFromParts<
         [] /* Required */,
-        Rest,
+        Remaining,
         RestItems,
         Suffix,
         // A suffix can only start at an optional item when that item is
         // present, so it's required in that suffix; when it isn't, the suffix
         // is the empty one. Tuples can't have both optional items and a
         // suffix, so there's no `Suffix` to add after the rest items.
-        Output | [Head, ...PartialArray<Rest>, ...RestItems]
+        Output | [Head, ...PartialArray<Remaining>, ...RestItems]
       >
     : RestItems extends readonly []
       ? // At this point the input doesn't have a required prefix or an optional

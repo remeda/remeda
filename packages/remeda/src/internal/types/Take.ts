@@ -47,18 +47,18 @@ type TakeFromParts<
   // length from its own side.
   N extends Taken["length"]
     ? Output | Taken
-    : Required extends readonly [infer Head, ...infer Rest]
+    : Required extends readonly [infer Head, ...infer Remaining]
       ? // As long as we haven't reached the length and there are required items
         // we push them into the ongoing taken prefix.
-        TakeFromParts<Rest, Optional, RestAndSuffix, N, [...Taken, Head]>
-      : Optional extends readonly [infer Head, ...infer Rest]
+        TakeFromParts<Remaining, Optional, RestAndSuffix, N, [...Taken, Head]>
+      : Optional extends readonly [infer Head, ...infer Remaining]
         ? // We don't have any more required items, so we now process the
           // optional items, but unlike required ones, each one defines a
           // possible end to the output so we start splitting the output on each
           // one.
           TakeFromParts<
             [] /* Required */,
-            Rest,
+            Remaining,
             RestAndSuffix,
             N,
             [...Taken, Head],

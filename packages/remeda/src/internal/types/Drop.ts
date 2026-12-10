@@ -50,10 +50,10 @@ type DropLiteral<
     ? // We've reached the stop condition of the recursion, T holds the input
       // with exactly `N` items dropped.
       T
-    : T extends readonly [unknown, ...infer Rest]
+    : T extends readonly [unknown, ...infer Remaining]
       ? // If the input has a required item we know it needs to be dropped and
         // we can recurse on the rest.
-        DropLiteral<Rest, N, [...Dropped, unknown]>
+        DropLiteral<Remaining, N, [...Dropped, unknown]>
       : // The prefix of the input contains optional items and/or is an array,
         // so the items dropped could come from those parts.
         | [
@@ -95,9 +95,9 @@ type DropFixedTuple<
   Output = never,
 > = N extends Dropped["length"]
   ? Output | T
-  : T extends readonly [unknown, ...infer Rest]
+  : T extends readonly [unknown, ...infer Remaining]
     ? DropFixedTuple<
-        Rest,
+        Remaining,
         N,
         [...Dropped, unknown],
         IsAtMost,

@@ -10,8 +10,8 @@
  * @see `Prefixes`
  */
 export type FixedTuplePrefixes<T, Output = []> = T extends readonly [
-  ...infer Rest,
+  ...infer Remaining,
   unknown,
 ]
-  ? FixedTuplePrefixes<Rest, Output | T>
+  ? FixedTuplePrefixes<Remaining, Output | T>
   : Output;

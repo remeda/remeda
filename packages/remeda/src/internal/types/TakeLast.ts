@@ -42,7 +42,7 @@ export type TakeLast<T extends readonly unknown[], N extends number> =
 // assumes `N` is a single (non-union) literal integer!
 type TakeLastFromParts<
   Required extends readonly unknown[],
-  Optional,
+  Optional extends readonly unknown[],
   RestItems extends readonly unknown[],
   Suffix,
   N,
@@ -53,13 +53,13 @@ type TakeLastFromParts<
   N extends Taken["length"]
     ? // We've taken exactly `N` items.
       Taken
-    : Suffix extends readonly [...infer Rest, infer Tail]
+    : Suffix extends readonly [...infer Remaining, infer Tail]
       ? // As long as we have items in the suffix we can just take them as-is.
         TakeLastFromParts<
           Required,
           Optional,
           RestItems,
-          Rest,
+          Remaining,
           N,
           [Tail, ...Taken]
         >
@@ -96,9 +96,9 @@ type TakeLastFixedTuple<
 > = N extends Taken["length"]
   ? // We've taken exactly `N` items.
     Taken
-  : T extends readonly [...infer Rest, infer Tail]
+  : T extends readonly [...infer Remaining, infer Tail]
     ? // Continue taking items off the end of the tuple.
-      TakeLastFixedTuple<Rest, N, [Tail, ...Taken]>
+      TakeLastFixedTuple<Remaining, N, [Tail, ...Taken]>
     : // This happens when `T` is empty, so whatever we managed to take is as
       // much as there'll ever be.
       Taken;

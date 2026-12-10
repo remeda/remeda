@@ -4,10 +4,7 @@ import type { TupleParts } from "./TupleParts";
 
 /**
  * Every way to split `T` in two: pairs of the items before the split and the
- * items after it. `Before` is added at the start of every first part, and
- * `After` at the end of every second part. When both parts have rest items,
- * the number of them in one part isn't tied to the other's, as TypeScript
- * can't express it.
+ * items after it.
  *
  * @example
  *   Splits<[1, 2]>; // => [[], [1, 2]] | [[1], [2]] | [[1, 2], []]
@@ -15,6 +12,8 @@ import type { TupleParts } from "./TupleParts";
  *   Splits<number[]>; // => [number[], number[]]
  * @see `splitAt`
  * @see `splitWhen`
+ * @see `Prefixes`
+ * @see `Suffixes`
  */
 export type Splits<
   T extends readonly unknown[],
@@ -35,16 +34,16 @@ export type Splits<
 
 type SplitsFromParts<
   Required extends readonly unknown[],
-  Optional,
+  Optional extends readonly unknown[],
   RestItems extends readonly unknown[],
   Suffix extends readonly unknown[],
   // The items before the current split.
   Before extends readonly unknown[],
   After extends readonly unknown[],
   PreviousSplits = never,
-> = Required extends readonly [infer Head, ...infer Rest]
+> = Required extends readonly [infer Head, ...infer Remaining]
   ? SplitsFromParts<
-      Rest,
+      Remaining,
       Optional,
       RestItems,
       Suffix,
@@ -62,10 +61,10 @@ type SplitsFromParts<
           ],
         ]
     >
-  : Optional extends readonly [infer Head, ...infer Rest]
+  : Optional extends readonly [infer Head, ...infer Remaining]
     ? SplitsFromParts<
         [] /* Required */,
-        Rest,
+        Remaining,
         RestItems,
         Suffix,
         [...Before, Head],
@@ -74,17 +73,17 @@ type SplitsFromParts<
         // without it. Tuples can't have both optional items and a suffix, so
         // there's no `Suffix` to add after the rest items.
         | PreviousSplits
-        | [Before, [...PartialArray<Optional>, ...RestItems, ...After]]
+        | [Before, [Head?, ...PartialArray<Remaining>, ...RestItems, ...After]]
       >
     : RestItems extends readonly []
       ? // The split after the last item.
         PreviousSplits | [Before, After]
-      : Suffix extends readonly [infer Head, ...infer Rest]
+      : Suffix extends readonly [infer Head, ...infer Remaining]
         ? // The suffix items are always there, so after the splits among the
           // rest items they are split like required items. The split right
           // before the suffix is one of the splits among the rest items.
           SplitsFromParts<
-            Rest,
+            Remaining,
             [] /* Optional */,
             [] /* RestItems */,
             [] /* Suffix */,

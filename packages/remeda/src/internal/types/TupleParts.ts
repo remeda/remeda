@@ -156,10 +156,10 @@ type LongestOf<
 type TuplePartsByItem<
   T extends readonly unknown[],
   Prefix extends readonly unknown[] = [],
-> = T extends readonly [infer Head, ...infer Tail]
+> = T extends readonly [infer Head, ...infer Remaining]
   ? // The first step to building the tuple parts is to remove the extract (and
     // remove) the required prefix from the tuple.
-    TuplePartsByItem<Tail, [...Prefix, Head]>
+    TuplePartsByItem<Remaining, [...Prefix, Head]>
   : // We wrap everything with `Simplify` to flatten all the intersections we
     // use to construct the type.
     Simplify<
@@ -179,10 +179,10 @@ type TuplePartsByItem<
 type TuplePartsWithoutRequired<
   T extends readonly unknown[],
   Suffix extends readonly unknown[] = [],
-> = T extends readonly [...infer Head, infer Tail]
+> = T extends readonly [...infer Remaining, infer Tail]
   ? // Our tuple has no required prefix, now we extract (and remove) the
     // required suffix from the tuple.
-    TuplePartsWithoutRequired<Head, [Tail, ...Suffix]>
+    TuplePartsWithoutRequired<Remaining, [Tail, ...Suffix]>
   : (Suffix extends readonly []
       ? // By definition the tuple can only have an optional part when the
         // suffix is *empty*.
@@ -210,11 +210,11 @@ type TuplePartsWithoutFixed<
   // not from the array's items, so the array would fail to match. Inferring is
   // safe once we know the head is an optional tuple element.
   // @see `$missingPropertyType`
-  T extends readonly [unknown?, ...infer Tail]
-    ? // Arrays match with themselves as the tail, and the empty tuple matches
-      // with `unknown[]`; either way all of T's items fit in the tail, which
-      // means there are no optional elements left to extract.
-      T[number][] extends Tail
+  T extends readonly [unknown?, ...infer Remaining]
+    ? // Arrays match with themselves as the remaining items, and the empty
+      // tuple matches with `unknown[]`; either way `Remaining` can hold all of
+      // T's items, which means there are no optional elements left to extract.
+      T[number][] extends Remaining
       ? {
           /**
            * A *fixed* tuple that defines the part of a tuple where all its
@@ -232,7 +232,7 @@ type TuplePartsWithoutFixed<
           optional: Optional;
         } & TuplePartsRest<T>
       : T extends readonly [(infer Head)?, ...unknown[]]
-        ? TuplePartsWithoutFixed<Tail, [...Optional, Head]>
+        ? TuplePartsWithoutFixed<Remaining, [...Optional, Head]>
         : RemedaTypeError<
             "TupleParts",
             "Could not infer optional tuple element",

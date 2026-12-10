@@ -42,7 +42,7 @@ type SplitAt<T extends readonly unknown[], Index extends number> =
 // (non-union) literal integer!
 type SplitAtFromParts<
   Required extends readonly unknown[],
-  Optional,
+  Optional extends readonly unknown[],
   RestItems extends readonly unknown[],
   Suffix extends readonly unknown[],
   N,
@@ -58,9 +58,9 @@ type SplitAtFromParts<
           Taken,
           [...Required, ...PartialArray<Optional>, ...RestItems, ...Suffix],
         ]
-    : Required extends readonly [infer Head, ...infer Rest]
+    : Required extends readonly [infer Head, ...infer Remaining]
       ? SplitAtFromParts<
-          Rest,
+          Remaining,
           Optional,
           RestItems,
           Suffix,
@@ -68,10 +68,10 @@ type SplitAtFromParts<
           [...Taken, Head],
           PreviousSplits
         >
-      : Optional extends readonly [infer Head, ...infer Rest]
+      : Optional extends readonly [infer Head, ...infer Remaining]
         ? SplitAtFromParts<
             [] /* Required */,
-            Rest,
+            Remaining,
             RestItems,
             Suffix,
             N,
@@ -82,17 +82,17 @@ type SplitAtFromParts<
         : // At the rest items (or the end of the input) the split could be
           // after any of the items left.
           | PreviousSplits
-          //! Splits whose first part has more than `N` items never happen,
-          //! and neither do those with fewer whose second part isn't empty. We
-          //! deliberately don't narrow them out, as the narrower type's type-
-          //! checking cost grows with the index.
+          // Splits whose first part has more than `N` items never happen,
+          // and neither do those with fewer whose second part isn't empty. We
+          // deliberately don't narrow them out, as the narrower type's type-
+          // checking cost grows with the index.
           | Splits<[...RestItems, ...Suffix], Taken>;
 
 // Splits the input before its last `N` items. It assumes `N` is a single
 // (non-union) literal integer!
 type SplitAtLastFromParts<
   Required extends readonly unknown[],
-  Optional,
+  Optional extends readonly unknown[],
   RestItems extends readonly unknown[],
   Suffix extends readonly unknown[],
   N,
@@ -103,16 +103,16 @@ type SplitAtLastFromParts<
   N extends Taken["length"]
     ? [[...Required, ...PartialArray<Optional>, ...RestItems, ...Suffix], Taken]
     : Suffix extends readonly [
-          ...infer Rest extends readonly unknown[],
-          infer Last,
+          ...infer Remaining extends readonly unknown[],
+          infer Tail,
         ]
       ? SplitAtLastFromParts<
           Required,
           Optional,
           RestItems,
-          Rest,
+          Remaining,
           N,
-          [Last, ...Taken]
+          [Tail, ...Taken]
         >
       : RestItems extends readonly []
         ? // Without rest items the input is a fixed tuple with an optional
@@ -125,10 +125,10 @@ type SplitAtLastFromParts<
           >
         : // At the rest items the split could be before any of the items
           // left.
-          //! Splits whose second part has more than `N` items never happen,
-          //! and neither do those with fewer whose first part isn't empty. We
-          //! deliberately don't narrow them out, as the narrower type's type-
-          //! checking cost grows with the index.
+          // Splits whose second part has more than `N` items never happen,
+          // and neither do those with fewer whose first part isn't empty. We
+          // deliberately don't narrow them out, as the narrower type's type-
+          // checking cost grows with the index.
           Splits<
             [...Required, ...PartialArray<Optional>, ...RestItems],
             [],
@@ -143,8 +143,8 @@ type SplitAtLastFixedTuple<
   Taken extends readonly unknown[],
 > = N extends Taken["length"]
   ? [T, Taken]
-  : T extends readonly [...infer Rest, infer Last]
-    ? SplitAtLastFixedTuple<Rest, N, [Last, ...Taken]>
+  : T extends readonly [...infer Remaining, infer Tail]
+    ? SplitAtLastFixedTuple<Remaining, N, [Tail, ...Taken]>
     : [T, Taken];
 
 /**

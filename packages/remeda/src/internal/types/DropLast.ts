@@ -49,10 +49,10 @@ type DropLastLiteral<
     ? // We've reached the stop condition of the recursion, T holds the input
       // with exactly `N` items dropped.
       T
-    : T extends readonly [...infer Rest, unknown]
+    : T extends readonly [...infer Remaining, unknown]
       ? // If the input has a required item we know it needs to be dropped and
         // we can recurse on the rest.
-        DropLastLiteral<Rest, N, [...Dropped, unknown]>
+        DropLastLiteral<Remaining, N, [...Dropped, unknown]>
       : number extends T["length"]
         ? // Arrays, with or without a prefix: dropping from the rest items can
           // also reach into the required and optional items when there are only
@@ -86,8 +86,8 @@ type DropLastFixedTuple<
   Dropped extends readonly unknown[],
 > = N extends Dropped["length"]
   ? T
-  : T extends readonly [...infer Rest, unknown]
-    ? DropLastFixedTuple<Rest, N, [...Dropped, unknown]>
+  : T extends readonly [...infer Remaining, unknown]
+    ? DropLastFixedTuple<Remaining, N, [...Dropped, unknown]>
     : [];
 
 // Filters the union `T` down to the members that could have at least as many

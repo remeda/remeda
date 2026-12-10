@@ -65,12 +65,12 @@ type NarrowedPrefixesFromParts<
   // into it.
   Packed extends readonly unknown[] = [],
   PreviousPrefixes = never,
-> = Required extends readonly [infer Head, ...infer Rest]
+> = Required extends readonly [infer Head, ...infer Remaining]
   ? Assignability<Head, Condition> extends "full"
     ? // An item that always matches can't stop the output.
       NarrowedPrefixesFromParts<
         Condition,
-        Rest,
+        Remaining,
         Optional,
         Item,
         Suffix,
@@ -85,7 +85,7 @@ type NarrowedPrefixesFromParts<
         // it.
         NarrowedPrefixesFromParts<
           Condition,
-          Rest,
+          Remaining,
           Optional,
           Item,
           Suffix,
@@ -98,7 +98,7 @@ type NarrowedPrefixesFromParts<
       : // `Head` is not assignable to `Condition` so the current prefix being
         // built is the last one.
         PreviousPrefixes | LastPrefixes<Since, Start, Packed>
-  : Optional extends readonly [infer Head, ...infer Rest]
+  : Optional extends readonly [infer Head, ...infer Remaining]
     ? Assignability<Head, Condition> extends "none"
       ? // `Head` is not assignable to `Condition` so the current prefix being
         // built is the last one.
@@ -108,7 +108,7 @@ type NarrowedPrefixesFromParts<
         NarrowedPrefixesFromParts<
           Condition,
           [] /* Required */,
-          Rest,
+          Remaining,
           Item,
           Suffix,
           // Start accumulating items in a **new** `Since`.
@@ -278,11 +278,11 @@ type CanEndAfterRestItems<Item, Condition, SuffixPrefixes> =
 // Optional items at the end that are the same as the rest items are dropped, as
 // `[Item?, ...Item[]]` is `Item[]` spelled out, and harder to read.
 type WithoutTrailing<T, Item> = T extends readonly [
-  ...infer Rest,
+  ...infer Remaining,
   Wrapped<infer Tail>,
 ]
   ? IsEqual<Tail, Item> extends true
-    ? WithoutTrailing<Rest, Item>
+    ? WithoutTrailing<Remaining, Item>
     : T
   : T;
 

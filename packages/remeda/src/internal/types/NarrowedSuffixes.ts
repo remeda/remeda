@@ -84,12 +84,12 @@ type NarrowedSuffixesFromParts<
   // The items already walked; every suffix still to be found ends with them.
   CurrentSuffix extends readonly unknown[] = [],
   PreviousSuffixes = never,
-> = After extends readonly [...infer Rest, infer Tail]
+> = After extends readonly [...infer Remaining, infer Tail]
   ? Assignability<Tail, Condition> extends "full"
     ? // An item that always matches can't stop the output.
       NarrowedSuffixesFromParts<
         Condition,
-        Rest,
+        Remaining,
         Item,
         Before,
         // The walk goes from the end of the input, so `Tail` is the item right
@@ -102,7 +102,7 @@ type NarrowedSuffixesFromParts<
         // already walked a suffix, or go on through it.
         NarrowedSuffixesFromParts<
           Condition,
-          Rest,
+          Remaining,
           Item,
           Before,
           [Tail, ...CurrentSuffix],
@@ -181,10 +181,15 @@ type RestSuffixMerge<
   Condition,
   CurrentSuffix extends readonly unknown[],
   PreviousSuffixes,
-> = CurrentSuffix extends readonly [infer Head, ...infer Rest]
+> = CurrentSuffix extends readonly [infer Head, ...infer Remaining]
   ? IsEqual<Narrowed<Head, Condition>, Narrowed<Item, Condition>> extends true
-    ? Rest extends PreviousSuffixes
-      ? RestSuffixMerge<Item, Condition, Rest, Exclude<PreviousSuffixes, Rest>>
+    ? Remaining extends PreviousSuffixes
+      ? RestSuffixMerge<
+          Item,
+          Condition,
+          Remaining,
+          Exclude<PreviousSuffixes, Remaining>
+        >
       : {
           otherSuffixes: PreviousSuffixes;
           restSuffix: [...Item[], ...CurrentSuffix];
