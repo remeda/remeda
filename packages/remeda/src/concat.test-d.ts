@@ -45,3 +45,17 @@ test("as the data of a function with a callback", () => {
     return item.a;
   });
 });
+
+test("data-last with a type parameter as `other`", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! the call inside the wrapper is what's under test: while `other` is still a type parameter the step has to stay a function of the data.
+  function withOther<T extends readonly unknown[]>(
+    data: readonly number[],
+    other: T,
+  ): readonly (number | T[number])[] {
+    return pipe(data, concat(other));
+  }
+
+  expectTypeOf(withOther([1], ["a"])).toEqualTypeOf<
+    readonly (number | string)[]
+  >();
+});

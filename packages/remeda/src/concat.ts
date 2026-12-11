@@ -21,9 +21,9 @@ import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
  * @category Array
  */
 export function concat<
-  T1 extends TupleInferringArray,
-  T2 extends TupleInferringArray,
->(data: T1, other: T2): Concatenated<T1, T2>;
+  T extends TupleInferringArray,
+  Other extends TupleInferringArray,
+>(data: T, other: Other): Concatenated<T, Other>;
 
 /**
  * Merge two or more arrays. This method does not change the existing arrays,
@@ -40,11 +40,17 @@ export function concat<
  * @dataLast
  * @category Array
  */
-export function concat<T2 extends TupleInferringArray>(
-  other: T2,
+export function concat<
+  Other extends TupleInferringArray,
+  // Nothing infers this type parameter, so it's known as soon as the call is
+  // resolved. `T2` isn't when `other` is typed by a type parameter of the
+  // caller, and the returned function would then never become one.
+  Deferral = unknown,
+>(
+  other: Other,
 ): DeferredFunction<
-  <T1 extends TupleInferringArray>(data: T1) => Concatenated<T1, T2>,
-  T2
+  <T extends TupleInferringArray>(data: T) => Concatenated<T, Other>,
+  Deferral
 >;
 
 export function concat(
@@ -55,9 +61,9 @@ export function concat(
 }
 
 const concatImplementation = <
-  T1 extends readonly unknown[],
-  T2 extends readonly unknown[],
+  T extends readonly unknown[],
+  Other extends readonly unknown[],
 >(
-  arr1: T1,
-  arr2: T2,
-): [...T1, ...T2] => [...arr1, ...arr2];
+  arr1: T,
+  arr2: Other,
+): [...T, ...Other] => [...arr1, ...arr2];
