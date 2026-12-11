@@ -4,22 +4,7 @@ import type { RemedaTypeError } from "./RemedaTypeError";
 /**
  * Takes a tuple and returns the types that make up its parts. These parts
  * follow TypeScript's only supported format for arrays/tuples:
- * [<required>, <optional>, ...<rest>[], <suffix>].
- *
- * There are some limitations to what shapes TypeScript supports:
- * tuples can only have a suffix if they also have a non-never rest element,
- * **and** tuples cannot have both an optional part and a suffix; this means
- * there are only 10 possible shapes for tuples:
- *   1.  Empty Tuples: `[]`.
- *   2.  Fixed Tuples: `[string, number]`.
- *   3.  Optional Tuples: `[string?, number?]`.
- *   4.  Mixed Tuples: `[string, number?]`.
- *   5.  Arrays: `string[]`.
- *   6.  Fixed-Prefix Arrays: `[string, ...string[]]`.
- *   7.  Optional-Prefix Arrays: `[number?, ...boolean[]]`.
- *   8.  Mixed-Prefix Arrays: `[string, number?, ...boolean[]]`.
- *   9.  Fixed-Suffix Arrays: `[...string[], string]`.
- *   10. Fixed-Elements Arrays: `[string, ...string[], string]`.
+ * [<required>, <optional>, ...<item>[], <suffix>].
  *
  * The parts are:
  * - `required`: A fixed tuple of the required items at the start of the tuple.
@@ -32,6 +17,19 @@ import type { RemedaTypeError } from "./RemedaTypeError";
  * - `suffix`: A fixed tuple of the required items after the rest element.
  *
  * Each tuple part is `[]` when the tuple doesn't have that part.
+ *
+ * TypeScript only allows a suffix after a rest element, and not together with
+ * optional items, so there are only 10 possible shapes for tuples:
+ *   1.  Empty Tuples (none): `[]`.
+ *   2.  Fixed Tuples (required): `[string, number]`.
+ *   3.  Optional Tuples (optional): `[string?, number?]`.
+ *   4.  Mixed Tuples (required, optional): `[string, number?]`.
+ *   5.  Arrays (item): `string[]`.
+ *   6.  Fixed-Prefix Arrays (required, item): `[string, ...number[]]`.
+ *   7.  Optional-Prefix Arrays (optional, item): `[string?, ...number[]]`.
+ *   8.  Mixed-Prefix Arrays (required, optional, item): `[string, number?, ...boolean[]]`.
+ *   9.  Fixed-Suffix Arrays (item, suffix): `[...string[], number]`.
+ *   10. Fixed-Elements Arrays (required, item, suffix): `[string, ...number[], boolean]`.
  *
  * @example [
  *   ...TupleParts<T>["required"],
