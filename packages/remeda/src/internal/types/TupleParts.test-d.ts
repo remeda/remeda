@@ -4,33 +4,33 @@ import { $missingPropertyType } from "../../../test/$missingPropertyType";
 import { $typed } from "../../../test/$typed";
 import type { TupleParts } from "./TupleParts";
 
-type TenItems = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+type Items_10 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-type HundredItems = [
-  ...TenItems,
-  ...TenItems,
-  ...TenItems,
-  ...TenItems,
-  ...TenItems,
-  ...TenItems,
-  ...TenItems,
-  ...TenItems,
-  ...TenItems,
-  ...TenItems,
+type Items_100 = [
+  ...Items_10,
+  ...Items_10,
+  ...Items_10,
+  ...Items_10,
+  ...Items_10,
+  ...Items_10,
+  ...Items_10,
+  ...Items_10,
+  ...Items_10,
+  ...Items_10,
 ];
 
-// More items than TypeScript lets a recursive type walk one at a time.
-type LongTuple = [
-  ...HundredItems,
-  ...HundredItems,
-  ...HundredItems,
-  ...HundredItems,
-  ...HundredItems,
-  ...HundredItems,
-  ...HundredItems,
-  ...HundredItems,
-  ...HundredItems,
-  ...HundredItems,
+// More items than TypeScript lets a recursive type walk one at a time!
+type Items_1000 = [
+  ...Items_100,
+  ...Items_100,
+  ...Items_100,
+  ...Items_100,
+  ...Items_100,
+  ...Items_100,
+  ...Items_100,
+  ...Items_100,
+  ...Items_100,
+  ...Items_100,
   1,
 ];
 
@@ -50,18 +50,194 @@ interface NamedOptionalEntry extends OptionalEntry {
   readonly name: string;
 }
 
-declare function tupleParts<T extends readonly unknown[]>(x: T): TupleParts<T>;
+declare function tupleParts<T>(x: T): TupleParts<T>;
 
-describe("arrays (shapes 5-10)", () => {
-  test("arrays", () => {
-    expectTypeOf(tupleParts([] as number[])).toEqualTypeOf<{
+describe("empty tuples (shape 1)", () => {
+  test("mutable", () => {
+    expectTypeOf(tupleParts($typed<[]>())).toEqualTypeOf<{
+      required: [];
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(tupleParts($typed<readonly []>())).toEqualTypeOf<{
+      required: [];
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+});
+
+describe("fixed tuples (shape 2)", () => {
+  test("mutable", () => {
+    expectTypeOf(
+      tupleParts($typed<[number, string, boolean, Date]>()),
+    ).toEqualTypeOf<{
+      required: [number, string, boolean, Date];
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(
+      tupleParts($typed<readonly [number, string, boolean, Date]>()),
+    ).toEqualTypeOf<{
+      required: [number, string, boolean, Date];
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("undefined items", () => {
+    expectTypeOf(tupleParts($typed<[number | undefined]>())).toEqualTypeOf<{
+      required: [number | undefined];
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("longer than the recursion limit", () => {
+    expectTypeOf(tupleParts($typed<Items_1000>())).toEqualTypeOf<{
+      required: Items_1000;
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly, longer than the recursion limit", () => {
+    expectTypeOf(tupleParts($typed<Readonly<Items_1000>>())).toEqualTypeOf<{
+      required: Items_1000;
+      optional: [];
+      item: never;
+      suffix: [];
+    }>();
+  });
+});
+
+describe("optional tuples (shape 3)", () => {
+  test("mutable", () => {
+    expectTypeOf(
+      tupleParts($typed<[number?, string?, boolean?, Date?]>()),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [number, string, boolean, Date];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(
+      tupleParts($typed<readonly [number?, string?, boolean?, Date?]>()),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [number, string, boolean, Date];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("undefined items", () => {
+    expectTypeOf(tupleParts($typed<[(number | undefined)?]>())).toEqualTypeOf<{
+      required: [];
+      optional: [number | undefined];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("undefined creates a different item type", () => {
+    expectTypeOf(
+      tupleParts(
+        $typed<
+          [number?, (number | undefined)?, number?, (number | undefined)?]
+        >(),
+      ),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [number, number | undefined, number, number | undefined];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("optional items longer than the recursion limit", () => {
+    expectTypeOf(tupleParts($typed<Partial<Items_1000>>())).toEqualTypeOf<{
+      required: [];
+      optional: Items_1000;
+      item: never;
+      suffix: [];
+    }>();
+  });
+});
+
+describe("mixed tuples (shape 4)", () => {
+  test("mutable", () => {
+    expectTypeOf(
+      tupleParts($typed<[number, string, boolean?, Date?]>()),
+    ).toEqualTypeOf<{
+      required: [number, string];
+      optional: [boolean, Date];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(
+      tupleParts($typed<readonly [number, string, boolean?, Date?]>()),
+    ).toEqualTypeOf<{
+      required: [number, string];
+      optional: [boolean, Date];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("undefined items", () => {
+    expectTypeOf(
+      tupleParts($typed<[number | undefined, (string | undefined)?]>()),
+    ).toEqualTypeOf<{
+      required: [number | undefined];
+      optional: [string | undefined];
+      item: never;
+      suffix: [];
+    }>();
+  });
+
+  test("required and optional items longer than the recursion limit", () => {
+    expectTypeOf(
+      tupleParts($typed<[...Items_100, ...Partial<Items_1000>]>()),
+    ).toEqualTypeOf<{
+      required: Items_100;
+      optional: Items_1000;
+      item: never;
+      suffix: [];
+    }>();
+  });
+});
+
+describe("arrays (shape 5)", () => {
+  test("mutable", () => {
+    expectTypeOf(tupleParts($typed<number[]>())).toEqualTypeOf<{
       required: [];
       optional: [];
       item: number;
       suffix: [];
     }>();
+  });
 
-    expectTypeOf(tupleParts([] as readonly number[])).toEqualTypeOf<{
+  test("readonly", () => {
+    expectTypeOf(tupleParts($typed<readonly number[]>())).toEqualTypeOf<{
       required: [];
       optional: [];
       item: number;
@@ -69,128 +245,8 @@ describe("arrays (shapes 5-10)", () => {
     }>();
   });
 
-  test("fixed-prefix arrays", () => {
-    expectTypeOf(
-      tupleParts([1, "hello", true] as [number, string, boolean, ...Date[]]),
-    ).toEqualTypeOf<{
-      required: [number, string, boolean];
-      optional: [];
-      item: Date;
-      suffix: [];
-    }>();
-
-    expectTypeOf(
-      tupleParts([1, "hello", true] as readonly [
-        number,
-        string,
-        boolean,
-        ...Date[],
-      ]),
-    ).toEqualTypeOf<{
-      required: [number, string, boolean];
-      optional: [];
-      item: Date;
-      suffix: [];
-    }>();
-  });
-
-  test("optional-prefix arrays", () => {
-    expectTypeOf(
-      tupleParts([] as [number?, string?, boolean?, ...Date[]]),
-    ).toEqualTypeOf<{
-      required: [];
-      optional: [number, string, boolean];
-      item: Date;
-      suffix: [];
-    }>();
-
-    expectTypeOf(
-      tupleParts([] as readonly [number?, string?, boolean?, ...Date[]]),
-    ).toEqualTypeOf<{
-      required: [];
-      optional: [number, string, boolean];
-      item: Date;
-      suffix: [];
-    }>();
-  });
-
-  test("mixed-prefix arrays", () => {
-    expectTypeOf(
-      tupleParts([1, "a"] as [number, string, boolean?, ...Date[]]),
-    ).toEqualTypeOf<{
-      required: [number, string];
-      optional: [boolean];
-      item: Date;
-      suffix: [];
-    }>();
-
-    expectTypeOf(
-      tupleParts([1, "a"] as readonly [number, string, boolean?, ...Date[]]),
-    ).toEqualTypeOf<{
-      required: [number, string];
-      optional: [boolean];
-      item: Date;
-      suffix: [];
-    }>();
-  });
-
-  test("fixed-suffix arrays", () => {
-    expectTypeOf(
-      tupleParts(["a", true, new Date()] as [
-        ...number[],
-        string,
-        boolean,
-        Date,
-      ]),
-    ).toEqualTypeOf<{
-      required: [];
-      optional: [];
-      item: number;
-      suffix: [string, boolean, Date];
-    }>();
-
-    expectTypeOf(
-      tupleParts(["a", true, new Date()] as readonly [
-        ...number[],
-        string,
-        boolean,
-        Date,
-      ]),
-    ).toEqualTypeOf<{
-      required: [];
-      optional: [];
-      item: number;
-      suffix: [string, boolean, Date];
-    }>();
-  });
-
-  test("fixed-elements arrays", () => {
-    expectTypeOf(
-      tupleParts([1, "a", new Date()] as [number, string, ...boolean[], Date]),
-    ).toEqualTypeOf<{
-      required: [number, string];
-      optional: [];
-      item: boolean;
-      suffix: [Date];
-    }>();
-
-    expectTypeOf(
-      tupleParts([1, "a", new Date()] as readonly [
-        number,
-        string,
-        ...boolean[],
-        Date,
-      ]),
-    ).toEqualTypeOf<{
-      required: [number, string];
-      optional: [];
-      item: boolean;
-      suffix: [Date];
-    }>();
-  });
-
-  test("undefined rest item", () => {
-    expectTypeOf(tupleParts([] as (number | undefined)[])).toEqualTypeOf<{
+  test("undefined items", () => {
+    expectTypeOf(tupleParts($typed<(number | undefined)[]>())).toEqualTypeOf<{
       required: [];
       optional: [];
       item: number | undefined;
@@ -207,14 +263,90 @@ describe("arrays (shapes 5-10)", () => {
       suffix: [];
     }>();
   });
+});
 
-  test("undefined prefix items", () => {
+describe("fixed-prefix array (shape 6)", () => {
+  test("mutable", () => {
     expectTypeOf(
-      tupleParts([undefined] as [
-        number | undefined,
-        (string | undefined)?,
-        ...(boolean | undefined)[],
-      ]),
+      tupleParts($typed<[number, string, boolean, ...Date[]]>()),
+    ).toEqualTypeOf<{
+      required: [number, string, boolean];
+      optional: [];
+      item: Date;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(
+      tupleParts($typed<readonly [number, string, boolean, ...Date[]]>()),
+    ).toEqualTypeOf<{
+      required: [number, string, boolean];
+      optional: [];
+      item: Date;
+      suffix: [];
+    }>();
+  });
+});
+
+describe("optional-prefix arrays (shape 7)", () => {
+  test("mutable", () => {
+    expectTypeOf(
+      tupleParts($typed<[number?, string?, boolean?, ...Date[]]>()),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [number, string, boolean];
+      item: Date;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(
+      tupleParts($typed<readonly [number?, string?, boolean?, ...Date[]]>()),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [number, string, boolean];
+      item: Date;
+      suffix: [];
+    }>();
+  });
+});
+
+describe("mixed-prefix arrays (shape 8)", () => {
+  test("mutable", () => {
+    expectTypeOf(
+      tupleParts($typed<[number, string, boolean?, ...Date[]]>()),
+    ).toEqualTypeOf<{
+      required: [number, string];
+      optional: [boolean];
+      item: Date;
+      suffix: [];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(
+      tupleParts($typed<readonly [number, string, boolean?, ...Date[]]>()),
+    ).toEqualTypeOf<{
+      required: [number, string];
+      optional: [boolean];
+      item: Date;
+      suffix: [];
+    }>();
+  });
+
+  test("undefined items", () => {
+    expectTypeOf(
+      tupleParts(
+        $typed<
+          [
+            number | undefined,
+            (string | undefined)?,
+            ...(boolean | undefined)[],
+          ]
+        >(),
+      ),
     ).toEqualTypeOf<{
       required: [number | undefined];
       optional: [string | undefined];
@@ -222,13 +354,34 @@ describe("arrays (shapes 5-10)", () => {
       suffix: [];
     }>();
   });
+});
 
-  test("undefined suffix and rest items", () => {
+describe("fixed-suffix arrays (shape 9)", () => {
+  test("mutable", () => {
     expectTypeOf(
-      tupleParts([undefined] as [
-        ...(number | undefined)[],
-        string | undefined,
-      ]),
+      tupleParts($typed<[...number[], string, boolean, Date]>()),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [];
+      item: number;
+      suffix: [string, boolean, Date];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(
+      tupleParts($typed<readonly [...number[], string, boolean, Date]>()),
+    ).toEqualTypeOf<{
+      required: [];
+      optional: [];
+      item: number;
+      suffix: [string, boolean, Date];
+    }>();
+  });
+
+  test("undefined items", () => {
+    expectTypeOf(
+      tupleParts($typed<[...(number | undefined)[], string | undefined]>()),
     ).toEqualTypeOf<{
       required: [];
       optional: [];
@@ -236,14 +389,38 @@ describe("arrays (shapes 5-10)", () => {
       suffix: [string | undefined];
     }>();
   });
+});
 
-  test("undefined fixed and rest elements", () => {
+describe("fixed-elements arrays (shape 10)", () => {
+  test("mutable", () => {
     expectTypeOf(
-      tupleParts([undefined, undefined] as [
-        number | undefined,
-        ...(boolean | undefined)[],
-        string | undefined,
-      ]),
+      tupleParts($typed<[number, string, ...boolean[], Date]>()),
+    ).toEqualTypeOf<{
+      required: [number, string];
+      optional: [];
+      item: boolean;
+      suffix: [Date];
+    }>();
+  });
+
+  test("readonly", () => {
+    expectTypeOf(
+      tupleParts($typed<readonly [number, string, ...boolean[], Date]>()),
+    ).toEqualTypeOf<{
+      required: [number, string];
+      optional: [];
+      item: boolean;
+      suffix: [Date];
+    }>();
+  });
+
+  test("undefined items", () => {
+    expectTypeOf(
+      tupleParts(
+        $typed<
+          [number | undefined, ...(boolean | undefined)[], string | undefined]
+        >(),
+      ),
     ).toEqualTypeOf<{
       required: [number | undefined];
       optional: [];
@@ -389,182 +566,10 @@ describe("intersections with a fixed tuple and interfaces that extend one", () =
 
   test("tagged tuple longer than the recursion limit", () => {
     expectTypeOf(
-      tupleParts($typed<Tagged<LongTuple, "brand">>()),
+      tupleParts($typed<Tagged<Items_1000, "brand">>()),
     ).toEqualTypeOf<{
-      required: LongTuple;
+      required: Items_1000;
       optional: [];
-      item: never;
-      suffix: [];
-    }>();
-  });
-});
-
-describe("fixed tuples without optional items (shapes 1-2)", () => {
-  test("empty tuples", () => {
-    expectTypeOf(tupleParts($typed<[]>())).toEqualTypeOf<{
-      required: [];
-      optional: [];
-      item: never;
-      suffix: [];
-    }>();
-
-    expectTypeOf(tupleParts([] as const)).toEqualTypeOf<{
-      required: [];
-      optional: [];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("fixed tuples", () => {
-    expectTypeOf(
-      tupleParts([1, "hello", true, new Date()] as [
-        number,
-        string,
-        boolean,
-        Date,
-      ]),
-    ).toEqualTypeOf<{
-      required: [number, string, boolean, Date];
-      optional: [];
-      item: never;
-      suffix: [];
-    }>();
-
-    expectTypeOf(
-      tupleParts([1, "hello", true, new Date()] as readonly [
-        number,
-        string,
-        boolean,
-        Date,
-      ]),
-    ).toEqualTypeOf<{
-      required: [number, string, boolean, Date];
-      optional: [];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("undefined required item", () => {
-    expectTypeOf(
-      tupleParts([undefined] as [number | undefined]),
-    ).toEqualTypeOf<{
-      required: [number | undefined];
-      optional: [];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("longer than the recursion limit", () => {
-    expectTypeOf(tupleParts($typed<LongTuple>())).toEqualTypeOf<{
-      required: LongTuple;
-      optional: [];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("readonly, longer than the recursion limit", () => {
-    expectTypeOf(tupleParts($typed<Readonly<LongTuple>>())).toEqualTypeOf<{
-      required: LongTuple;
-      optional: [];
-      item: never;
-      suffix: [];
-    }>();
-  });
-});
-
-describe("fixed tuples with optional items (shapes 3-4)", () => {
-  test("optional tuples", () => {
-    expectTypeOf(
-      tupleParts([] as [number?, string?, boolean?, Date?]),
-    ).toEqualTypeOf<{
-      required: [];
-      optional: [number, string, boolean, Date];
-      item: never;
-      suffix: [];
-    }>();
-
-    expectTypeOf(
-      tupleParts([] as readonly [number?, string?, boolean?, Date?]),
-    ).toEqualTypeOf<{
-      required: [];
-      optional: [number, string, boolean, Date];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("mixed tuples", () => {
-    expectTypeOf(
-      tupleParts([1, "a"] as [number, string, boolean?, Date?]),
-    ).toEqualTypeOf<{
-      required: [number, string];
-      optional: [boolean, Date];
-      item: never;
-      suffix: [];
-    }>();
-
-    expectTypeOf(
-      tupleParts([1, "a"] as readonly [number, string, boolean?, Date?]),
-    ).toEqualTypeOf<{
-      required: [number, string];
-      optional: [boolean, Date];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("undefined optional item", () => {
-    expectTypeOf(tupleParts([] as [(number | undefined)?])).toEqualTypeOf<{
-      required: [];
-      optional: [number | undefined];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("undefined creates a different item type", () => {
-    expectTypeOf(
-      tupleParts(
-        [] as [number?, (number | undefined)?, number?, (number | undefined)?],
-      ),
-    ).toEqualTypeOf<{
-      required: [];
-      optional: [number, number | undefined, number, number | undefined];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("undefined tuple with options", () => {
-    expectTypeOf(
-      tupleParts([undefined] as [number | undefined, (string | undefined)?]),
-    ).toEqualTypeOf<{
-      required: [number | undefined];
-      optional: [string | undefined];
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("optional items longer than the recursion limit", () => {
-    expectTypeOf(tupleParts($typed<Partial<LongTuple>>())).toEqualTypeOf<{
-      required: [];
-      optional: LongTuple;
-      item: never;
-      suffix: [];
-    }>();
-  });
-
-  test("required and optional items longer than the recursion limit", () => {
-    expectTypeOf(
-      tupleParts($typed<[...HundredItems, ...Partial<LongTuple>]>()),
-    ).toEqualTypeOf<{
-      required: HundredItems;
-      optional: LongTuple;
       item: never;
       suffix: [];
     }>();
@@ -573,15 +578,22 @@ describe("fixed tuples with optional items (shapes 3-4)", () => {
 
 describe("unions", () => {
   test("union of arrays", () => {
-    expectTypeOf(tupleParts([] as boolean[] | number[])).toEqualTypeOf<
+    expectTypeOf(tupleParts($typed<boolean[] | number[]>())).toEqualTypeOf<
       | { required: []; optional: []; item: boolean; suffix: [] }
       | { required: []; optional: []; item: number; suffix: [] }
     >();
   });
 
   test("mixed unions", () => {
-    expectTypeOf(tupleParts([] as boolean[] | [number, string])).toEqualTypeOf<
-      | { required: []; optional: []; item: boolean; suffix: [] }
+    expectTypeOf(
+      tupleParts($typed<boolean[] | [number, string]>()),
+    ).toEqualTypeOf<
+      | {
+          required: [];
+          optional: [];
+          item: boolean;
+          suffix: [];
+        }
       | {
           required: [number, string];
           optional: [];
@@ -592,8 +604,13 @@ describe("unions", () => {
   });
 
   test("looks like an optional tuple", () => {
-    expectTypeOf(tupleParts([] as [] | [string | undefined])).toEqualTypeOf<
-      | { required: []; optional: []; item: never; suffix: [] }
+    expectTypeOf(tupleParts($typed<[] | [string | undefined]>())).toEqualTypeOf<
+      | {
+          required: [];
+          optional: [];
+          item: never;
+          suffix: [];
+        }
       | {
           required: [string | undefined];
           optional: [];

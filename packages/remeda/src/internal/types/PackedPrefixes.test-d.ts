@@ -106,11 +106,14 @@ describe("known issues!", () => {
     // The native methods are typed with the tuple's item type (`T[number]`),
     // where TypeScript adds `undefined` for optional items, although the
     // methods only visit the items that are present.
-    const result = packedPrefixes($typed<[1, 2, 3]>()).map((item) => item);
+    // eslint-disable-next-line unicorn/no-unused-builtin-method-return -- Intentional! we are testing types inside the callback.
+    packedPrefixes($typed<[1, 2, 3]>()).map((item) => {
+      expectTypeOf(item).not.toEqualTypeOf<1 | 2 | 3>();
 
-    expectTypeOf(result).not.toEqualTypeOf<(1 | 2 | 3)[]>();
+      // Actual
+      expectTypeOf(item).toEqualTypeOf<1 | 2 | 3 | undefined>();
 
-    // Actual
-    expectTypeOf(result).toEqualTypeOf<(1 | 2 | 3 | undefined)[]>();
+      return item;
+    });
   });
 });
