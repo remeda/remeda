@@ -170,16 +170,26 @@ type IntersectionParts<
 
 // The shortest tuple in a union of tuples of `unknown` items: all the tuples
 // start with its items.
-type ShortestOf<T extends readonly unknown[], All = T> = T extends unknown
-  ? [All] extends [readonly [...T, ...unknown[]]]
+type ShortestOf<
+  T extends readonly unknown[],
+  // The whole union, for comparing each of its tuples against the rest.
+  Undistributed = T,
+> = T extends unknown
+  ? [Undistributed] extends [readonly [...T, ...unknown[]]]
     ? T
     : never
   : never;
 
 // The longest tuple in a union of tuples of `unknown` items: none of the tuples
 // has more items.
-type LongestOf<T extends readonly unknown[], All = T> = T extends unknown
-  ? [Extract<All, readonly [...T, unknown, ...unknown[]]>] extends [never]
+type LongestOf<
+  T extends readonly unknown[],
+  // The whole union, for comparing each of its tuples against the rest.
+  Undistributed = T,
+> = T extends unknown
+  ? [Extract<Undistributed, readonly [...T, unknown, ...unknown[]]>] extends [
+      never,
+    ]
     ? T
     : never
   : never;
