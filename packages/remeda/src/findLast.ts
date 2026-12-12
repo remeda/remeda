@@ -10,7 +10,7 @@ import type { Narrowed } from "./internal/types/Narrowed";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type FoundLast<T extends readonly unknown[], Condition> =
+type FoundLast<T, Condition> =
   // We distribute the array type to support unions of arrays/tuples.
   T extends unknown
     ? FoundLastInFixedTuple<

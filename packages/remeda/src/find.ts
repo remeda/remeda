@@ -21,7 +21,7 @@ import type { Narrowed } from "./internal/types/Narrowed";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type Found<T extends readonly unknown[], Condition> =
+type Found<T, Condition> =
   // We distribute the array type to support unions of arrays/tuples.
   T extends unknown
     ? FoundInFixedTuple<

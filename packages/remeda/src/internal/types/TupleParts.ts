@@ -37,7 +37,7 @@ import type { TupleOf } from "type-fest";
  *   ...TupleParts<T>["suffix"],
  * ].
  */
-export type TupleParts<T extends readonly unknown[]> =
+export type TupleParts<T> =
   // Inferring the items also unwraps tuples that TypeScript otherwise keeps
   // wrapped, like `NoInfer<T>` in a type predicate.
   T extends readonly [...infer Items]
@@ -92,7 +92,7 @@ export type TupleParts<T extends readonly unknown[]> =
 // Build the tuple parts for array shapes (5-10). We assume that `T` is already
 // narrowed and checked to a single (non-union) tuple with a rest item.
 type ArrayParts<
-  T extends readonly unknown[],
+  T,
   Required extends readonly unknown[] = [],
 > = T extends readonly [infer Head, ...infer Remaining]
   ? // Strip out the required items from the prefix.
@@ -102,7 +102,7 @@ type ArrayParts<
 // Build the tuple parts for array shapes (5, 7, and 9). We assume that `T` is
 // already narrowed and checked to a single (non-union) tuple with a rest item.
 type ArraySuffixParts<
-  T extends readonly unknown[],
+  T,
   Required,
   Suffix extends readonly unknown[] = [],
 > = T extends readonly [...infer Remaining, infer Tail]
@@ -113,7 +113,7 @@ type ArraySuffixParts<
 // Build the tuple parts for array shapes (5 and 7). We assume that `T` is
 // already narrowed and checked to a single (non-union) tuple with a rest item.
 type ArrayOptionalParts<
-  T extends readonly unknown[],
+  T,
   Required,
   Suffix,
   Optional extends readonly unknown[] = [],
@@ -170,30 +170,24 @@ type IntersectionParts<
 
 // The shortest tuple in a union of tuples of `unknown` items: all the tuples
 // start with its items.
-type ShortestOf<
-  Tuples extends readonly unknown[],
-  All extends readonly unknown[] = Tuples,
-> = Tuples extends unknown
-  ? [All] extends [readonly [...Tuples, ...unknown[]]]
-    ? Tuples
+type ShortestOf<T extends readonly unknown[], All = T> = T extends unknown
+  ? [All] extends [readonly [...T, ...unknown[]]]
+    ? T
     : never
   : never;
 
 // The longest tuple in a union of tuples of `unknown` items: none of the tuples
 // has more items.
-type LongestOf<
-  Tuples extends readonly unknown[],
-  All extends readonly unknown[] = Tuples,
-> = Tuples extends unknown
-  ? [Extract<All, readonly [...Tuples, unknown, ...unknown[]]>] extends [never]
-    ? Tuples
+type LongestOf<T extends readonly unknown[], All = T> = T extends unknown
+  ? [Extract<All, readonly [...T, unknown, ...unknown[]]>] extends [never]
+    ? T
     : never
   : never;
 
 // A stricter version of the built-in `Required` where optional items keep
 // their type exactly as declared (e.g., `[a?: string | undefined]` results in
 // `[string | undefined]`). We assume that `T` is a tuple without a rest item.
-type StrictRequired<T extends readonly unknown[]> = UnwrappedItems<{
+type StrictRequired<T> = UnwrappedItems<{
   // Removing the optional modifier (`-?`) also strips `undefined` from an item
   // that declares it, so each item is wrapped in a tuple that the modifier
   // leaves alone.

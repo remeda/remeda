@@ -12,11 +12,7 @@ import type { TupleParts } from "./TupleParts";
  * @see groupByProp
  * @see partition (uses `IsNegated`)
  */
-export type FilteredArray<
-  T extends readonly unknown[],
-  Condition,
-  IsNegated = false,
-> =
+export type FilteredArray<T, Condition, IsNegated = false> =
   // We distribute the array type to support unions of arrays/tuples.
   T extends unknown
     ? // Reconstruct the tuple shape after filtering the items in each of its

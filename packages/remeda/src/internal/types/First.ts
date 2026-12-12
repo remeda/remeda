@@ -3,7 +3,7 @@ import type { TupleParts } from "./TupleParts";
 /**
  * The first element of `T`, or `undefined` when `T` might be empty.
  */
-export type First<T extends readonly unknown[]> =
+export type First<T> =
   // We distribute the array type to support unions of arrays/tuples.
   T extends unknown
     ? TupleParts<T>["required"] extends readonly []

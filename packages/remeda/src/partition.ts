@@ -8,7 +8,7 @@ import type { NonRefinedFilteredArray } from "./internal/types/NonRefinedFiltere
 import type { Not } from "./internal/types/Not";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
-type Partitioned<T extends readonly unknown[], Condition> =
+type Partitioned<T, Condition> =
   // We distribute the array type to support unions of arrays/tuples.
   T extends unknown
     ? [

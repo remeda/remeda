@@ -79,17 +79,16 @@ type EnsureValuesAreNonEmpty<
 
 // Go over the keys the object and return those that their value can accept an
 // empty array.
-type PossiblyEmptyArrayKeys<T extends Record<PropertyKey, readonly unknown[]>> =
-  keyof T extends infer Key extends unknown
-    ? Key extends keyof T
-      ? IsNonEmptyArray<T[Key]> extends true
-        ? never
-        : Key
-      : never
-    : never;
+type PossiblyEmptyArrayKeys<T> = keyof T extends infer Key extends unknown
+  ? Key extends keyof T
+    ? IsNonEmptyArray<T[Key]> extends true
+      ? never
+      : Key
+    : never
+  : never;
 
 // An array is non-empty if any of the fixed parts are non-empty.
-type IsNonEmptyArray<T extends readonly unknown[]> =
+type IsNonEmptyArray<T> =
   IsNonEmptyFixedTuple<TupleParts<T>["required"]> extends true
     ? true
     : IsNonEmptyFixedTuple<TupleParts<T>["suffix"]> extends true
