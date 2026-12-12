@@ -45,9 +45,12 @@ export function drop<T extends TupleInferringArray, N extends number>(
  * @lazy
  * @category Array
  */
-export function drop<N extends number>(
+export function drop<N extends number, Deferral = unknown>(
   n: N,
-): DeferredFunction<<T extends TupleInferringArray>(data: T) => Drop<T, N>, N>;
+): DeferredFunction<
+  <T extends TupleInferringArray>(data: T) => Drop<T, N>,
+  Deferral
+>;
 
 export function drop(
   dataOrN: readonly unknown[] | number,

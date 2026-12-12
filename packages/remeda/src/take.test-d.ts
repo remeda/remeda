@@ -72,4 +72,16 @@ describe("compiles inside a generic wrapper", () => {
 
     expectTypeOf(second([1, 2, 3])).toEqualTypeOf<number[]>();
   });
+
+  test("data-last with a type parameter as `n`", () => {
+    // eslint-disable-next-line unicorn/consistent-function-scoping, @typescript-eslint/no-unnecessary-type-parameters -- Intentional! the call inside the wrapper is what's under test: while `n` is still a type parameter the step has to stay a function of the data.
+    function firstN<T, N extends number>(
+      data: readonly T[],
+      n: N,
+    ): readonly T[] {
+      return pipe(data, take(n));
+    }
+
+    expectTypeOf(firstN([1, 2, 3], 2)).toEqualTypeOf<readonly number[]>();
+  });
 });

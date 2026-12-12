@@ -73,9 +73,9 @@ export function times<T, N extends number>(
  * @dataLast
  * @category Array
  */
-export function times<T>(
+export function times<T, Deferral = unknown>(
   fn: IndexCallback<T>,
-): DeferredFunction<<N extends number>(count: N) => TimesArray<T, N>, T>;
+): DeferredFunction<<N extends number>(count: N) => TimesArray<T, N>, Deferral>;
 
 export function times(
   countOrFn: number | IndexCallback,

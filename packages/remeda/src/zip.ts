@@ -107,11 +107,11 @@ export function zip<
  * @lazy
  * @category Array
  */
-export function zip<S extends TupleInferringArray>(
+export function zip<S extends TupleInferringArray, Deferral = unknown>(
   other: S,
 ): DeferredFunction<
   <T extends TupleInferringArray>(data: T) => Zipped<T, S>,
-  S
+  Deferral
 >;
 
 export function zip(

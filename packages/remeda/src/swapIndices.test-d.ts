@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
+import { pipe } from "./pipe";
 import { sortBy } from "./sortBy";
 import { swapIndices } from "./swapIndices";
 
@@ -19,4 +20,18 @@ test("as the data of a function with a callback", () => {
 
     return item.a;
   });
+});
+
+test("data-last with a type parameter as an index", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping, @typescript-eslint/no-unnecessary-type-parameters -- Intentional! the call inside the wrapper is what's under test: while the index is still a type parameter the step has to stay a function of the data.
+  function swappedWithFirst<T, K extends number>(
+    data: readonly T[],
+    index: K,
+  ): readonly T[] {
+    return pipe(data, swapIndices(index, 0));
+  }
+
+  expectTypeOf(swappedWithFirst([1, 2, 3], 2)).toEqualTypeOf<
+    readonly number[]
+  >();
 });

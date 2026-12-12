@@ -221,9 +221,12 @@ export function chunk<T extends TupleInferringArray, N extends number>(
  * @dataLast
  * @category Array
  */
-export function chunk<N extends number>(
+export function chunk<N extends number, Deferral = unknown>(
   size: N,
-): DeferredFunction<<T extends TupleInferringArray>(data: T) => Chunk<T, N>, N>;
+): DeferredFunction<
+  <T extends TupleInferringArray>(data: T) => Chunk<T, N>,
+  Deferral
+>;
 
 export function chunk(
   dataOrSize: readonly unknown[] | number,

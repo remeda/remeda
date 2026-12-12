@@ -50,11 +50,11 @@ export function intersection<
  * @lazy
  * @category Array
  */
-export function intersection<S extends readonly unknown[]>(
+export function intersection<S extends readonly unknown[], Deferral = unknown>(
   other: S,
 ): DeferredFunction<
   <T extends readonly unknown[]>(data: T) => Intersected<T, S>,
-  S
+  Deferral
 >;
 
 export function intersection(

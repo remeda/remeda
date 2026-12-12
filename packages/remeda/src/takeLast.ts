@@ -41,11 +41,11 @@ export function takeLast<T extends TupleInferringArray, N extends number>(
  * @dataLast
  * @category Array
  */
-export function takeLast<N extends number>(
+export function takeLast<N extends number, Deferral = unknown>(
   n: N,
 ): DeferredFunction<
   <T extends TupleInferringArray>(data: T) => TakeLast<T, N>,
-  N
+  Deferral
 >;
 
 export function takeLast(

@@ -40,13 +40,7 @@ export function concat<
  * @dataLast
  * @category Array
  */
-export function concat<
-  Other extends TupleInferringArray,
-  // Nothing infers this type parameter, so it's known as soon as the call is
-  // resolved. `T2` isn't when `other` is typed by a type parameter of the
-  // caller, and the returned function would then never become one.
-  Deferral = unknown,
->(
+export function concat<Other extends TupleInferringArray, Deferral = unknown>(
   other: Other,
 ): DeferredFunction<
   <T extends TupleInferringArray>(data: T) => Concatenated<T, Other>,

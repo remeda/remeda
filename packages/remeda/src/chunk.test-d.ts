@@ -3,6 +3,7 @@ import { $typed } from "../test/$typed";
 import { chunk } from "./chunk";
 import { first } from "./first";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
+import { pipe } from "./pipe";
 import { sortBy } from "./sortBy";
 
 describe("edge-cases", () => {
@@ -426,6 +427,20 @@ test("compiles inside a generic wrapper", () => {
     first(chunk(data, 2));
 
   expectTypeOf(firstChunk([1, 2, 3])).toEqualTypeOf<number[] | undefined>();
+});
+
+test("data-last with a type parameter as `size`", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping, @typescript-eslint/no-unnecessary-type-parameters -- Intentional! the call inside the wrapper is what's under test: while `size` is still a type parameter the step has to stay a function of the data.
+  function chunksOf<T, N extends number>(
+    data: readonly T[],
+    size: N,
+  ): readonly (readonly T[])[] {
+    return pipe(data, chunk(size));
+  }
+
+  expectTypeOf(chunksOf([1, 2, 3], 2)).toEqualTypeOf<
+    readonly (readonly number[])[]
+  >();
 });
 
 test("as the data of a function with a callback", () => {

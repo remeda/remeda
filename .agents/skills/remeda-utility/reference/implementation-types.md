@@ -14,6 +14,7 @@ A type parameter declared on the returned function (one no argument depends on, 
 
 - A constraint tying it to an argument's type parameter moves onto it: `hasSubObject`'s data-first overload constrains `S` by `T`, its data-last one `T` by `S`.
 - A rejection of the argument moves to `data` (see [Outputs and errors](#outputs-and-errors)).
+- When the returned function is generic in the data and every type parameter of the overload comes from its own arguments (`take(n)` returning `<T>(data: T) => Take<T, N>`), the overload wraps the returned function in `DeferredFunction` (`src/internal/types/DeferredFunction.ts`) and declares a `Deferral = unknown` type parameter for it, which the data-first overload doesn't have. The data-first call then keeps its type as the data of functions shaped like `sortBy`.
 
 Any other divergence gets a comment saying why.
 

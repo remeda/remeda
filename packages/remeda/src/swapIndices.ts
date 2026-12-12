@@ -153,14 +153,18 @@ export function swapIndices<
  * @dataLast
  * @category Array
  */
-export function swapIndices<K1 extends number, K2 extends number>(
+export function swapIndices<
+  K1 extends number,
+  K2 extends number,
+  Deferral = unknown,
+>(
   index1: K1,
   index2: K2,
 ): DeferredFunction<
   <T extends TupleInferringArray | string>(
     data: T,
   ) => SwappedIndices<T, K1, K2>,
-  K1
+  Deferral
 >;
 
 export function swapIndices(

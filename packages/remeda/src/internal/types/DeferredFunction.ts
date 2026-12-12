@@ -1,7 +1,8 @@
 /**
  * Returns the function `F` in a form TypeScript doesn't recognize as a function
- * until `Dependency` is known. It's for data-last overloads, so that their
- * data-first calls keep working as the data of functions shaped like `sortBy`.
+ * until the call that returns it is resolved. It's for data-last overloads, so
+ * that their data-first calls keep working as the data of functions shaped like
+ * `sortBy`.
  *
  * Take `sortBy(take(data, 2), (item) => item.a)`. TypeScript tries `sortBy`'s
  * overloads in order, starting with the data-last one, whose rest parameter of
@@ -26,6 +27,13 @@
  * generic overload returning a function is enough to defer a call, so every
  * such overload of the function needs it.
  *
+ * `Deferral` is a type parameter the overload declares for this alone, with
+ * `unknown` as its default. Nothing infers it, so it takes its default as soon
+ * as the call is resolved, and the result is `F` again. A type parameter that
+ * an argument infers stays one when the argument is typed by a type parameter
+ * of the caller (`take(n)` inside `<N extends number>(n: N) => ...`), and the
+ * result would never become a function.
+ *
  * It only fits overloads whose type parameters all come from their own
  * arguments, returning a function that is itself generic in the data, like
  * `take(n)` returning `<T>(data: T) => Take<T, N>`. An overload that infers its
@@ -36,14 +44,13 @@
  * deferred, infers `T` from nothing.
  *
  * @example
- *   function take<N extends number>(
+ *   function take<N extends number, Deferral = unknown>(
  *     n: N,
  *   ): DeferredFunction<
  *     <T extends TupleInferringArray>(data: T) => Take<T, N>,
- *     N
+ *     Deferral
  *   >;
  */
-export type DeferredFunction<F, Dependency> =
-  // Without the brackets the conditional would distribute, so a `never`
-  // `Dependency` would result in `never` instead of the function.
-  [Dependency] extends [unknown] ? F : never;
+export type DeferredFunction<F, Deferral> = Deferral extends unknown
+  ? F
+  : never;

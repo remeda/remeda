@@ -117,11 +117,11 @@ export function flat<T extends TupleInferringArray, Depth extends number = 1>(
  * @lazy
  * @category Array
  */
-export function flat<Depth extends number = 1>(
+export function flat<Depth extends number = 1, Deferral = unknown>(
   depth?: IsInteger<Depth> extends true ? Depth : never,
 ): DeferredFunction<
   <T extends TupleInferringArray>(data: T) => FlatArray<T, Depth>,
-  Depth
+  Deferral
 >;
 
 export function flat(

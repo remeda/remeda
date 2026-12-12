@@ -235,3 +235,17 @@ test("tuple and array", () => {
     [[1, string]?, [2, string]?]
   >();
 });
+
+test("data-last with a type parameter as `other`", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! the call inside the wrapper is what's under test: while `other` is still a type parameter the step has to stay a function of the data.
+  function withOther<T extends readonly unknown[]>(
+    data: readonly number[],
+    other: T,
+  ): readonly (readonly [number, T[number]])[] {
+    return pipe(data, zip(other));
+  }
+
+  expectTypeOf(withOther([1], ["a"])).toEqualTypeOf<
+    readonly (readonly [number, string])[]
+  >();
+});

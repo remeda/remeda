@@ -49,9 +49,12 @@ export function take<T extends TupleInferringArray, N extends number>(
  * @lazy
  * @category Array
  */
-export function take<N extends number>(
+export function take<N extends number, Deferral = unknown>(
   n: N,
-): DeferredFunction<<T extends TupleInferringArray>(data: T) => Take<T, N>, N>;
+): DeferredFunction<
+  <T extends TupleInferringArray>(data: T) => Take<T, N>,
+  Deferral
+>;
 
 export function take(
   dataOrN: readonly unknown[] | number,
