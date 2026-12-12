@@ -8,7 +8,10 @@ import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
 // them, so they are rejected by intersecting them with `never`.
 type SharingTypes<Items, Values> =
   IsNever<Extract<Values, Items> | Extract<Items, Values>> extends true
-    ? never
+    ? IsNever<Items> extends true
+      ? // Data without items has nothing to exclude, whatever the values are.
+        unknown
+      : never
     : unknown;
 
 /**

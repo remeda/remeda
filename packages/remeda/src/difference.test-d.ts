@@ -29,6 +29,14 @@ describe("dataFirst", () => {
     >();
   });
 
+  test("data without items", () => {
+    expectTypeOf(difference([], [1, 2, 3])).toEqualTypeOf<never[]>();
+  });
+
+  test("an empty tuple", () => {
+    expectTypeOf(difference([] as [], [1, 2, 3])).toEqualTypeOf<[]>();
+  });
+
   test("rejects values unrelated to the items", () => {
     // @ts-expect-error [ts2769] -- The values aren't strings like the items.
     difference(["a"], [2]);
@@ -122,6 +130,14 @@ describe("dataLast", () => {
     ).toEqualTypeOf<(1 | 2)[]>();
   });
 
+  test("data without items", () => {
+    expectTypeOf(pipe([], difference([1, 2, 3]))).toEqualTypeOf<never[]>();
+  });
+
+  test("an empty tuple", () => {
+    expectTypeOf(pipe([] as [], difference([1, 2, 3]))).toEqualTypeOf<[]>();
+  });
+
   test("rejects values unrelated to the items", () => {
     // @ts-expect-error [ts2345] -- The items aren't numbers like the values.
     pipe(["a"], difference([2]));
@@ -141,6 +157,11 @@ describe("union of arrays", () => {
         difference([] as (number | string)[], [] as number[] | string[]),
       ).toEqualTypeOf<(number | string)[]>();
     });
+
+    test("rejects values unrelated to the items beside an empty tuple", () => {
+      // @ts-expect-error [ts2769] -- The values aren't strings like the items.
+      difference($typed<[] | string[]>(), [2]);
+    });
   });
 
   describe("data-last", () => {
@@ -154,6 +175,11 @@ describe("union of arrays", () => {
       expectTypeOf(
         pipe([] as (number | string)[], difference([] as number[] | string[])),
       ).toEqualTypeOf<(number | string)[]>();
+    });
+
+    test("rejects values unrelated to the items beside an empty tuple", () => {
+      // @ts-expect-error [ts2345] -- The items aren't numbers like the values.
+      pipe($typed<[] | string[]>(), difference([2]));
     });
   });
 });

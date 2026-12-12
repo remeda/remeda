@@ -7,7 +7,7 @@ import { pipe } from "./pipe";
 import { take } from "./take";
 
 test("returns empty array on empty input", () => {
-  expect(difference([] as number[], [1, 2, 3])).toStrictEqual([]);
+  expect(difference([], [1, 2, 3])).toStrictEqual([]);
 });
 
 test("removes nothing on empty other array", () => {
