@@ -57,13 +57,19 @@ test("tuple with first and last", () => {
 test("tuple with optional and array", () => {
   const result = only(["a", 1] as [string?, ...number[]]);
 
-  expectTypeOf(result).toEqualTypeOf<number | string | undefined>();
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
 });
 
 test("tuple with all optional", () => {
   const result = only(["a", 1] as [string?, number?]);
 
-  expectTypeOf(result).toEqualTypeOf<number | string | undefined>();
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
+});
+
+test("tuple with required and optional", () => {
+  const result = only(["a", 1] as [string, number?]);
+
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
 });
 
 test("simple readonly array", () => {
@@ -111,13 +117,13 @@ test("readonly tuple with last", () => {
 test("readonly tuple with optional and array", () => {
   const result = only(["a", 1] as readonly [string?, ...number[]]);
 
-  expectTypeOf(result).toEqualTypeOf<number | string | undefined>();
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
 });
 
 test("readonly tuple with all optional", () => {
   const result = only(["a", 1] as readonly [string?, number?]);
 
-  expectTypeOf(result).toEqualTypeOf<number | string | undefined>();
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
 });
 
 // https://github.com/remeda/remeda/issues/1353

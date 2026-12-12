@@ -1,5 +1,5 @@
 import type { Tagged } from "type-fest";
-import { expectTypeOf, test } from "vitest";
+import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { PackedPrefixes } from "./PackedPrefixes";
 
@@ -99,4 +99,18 @@ test("optional tuple longer than the recursion limit", () => {
   >;
 
   expectTypeOf(packedPrefixes($typed<LongTuple>())).toEqualTypeOf<LongTuple>();
+});
+
+describe("known issues!", () => {
+  test("native array methods get `undefined` as a possible item", () => {
+    // The native methods are typed with the tuple's item type (`T[number]`),
+    // where TypeScript adds `undefined` for optional items, although the
+    // methods only visit the items that are present.
+    const result = packedPrefixes($typed<[1, 2, 3]>()).map((item) => item);
+
+    expectTypeOf(result).not.toEqualTypeOf<(1 | 2 | 3)[]>();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<(1 | 2 | 3 | undefined)[]>();
+  });
 });

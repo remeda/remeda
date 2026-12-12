@@ -15,7 +15,7 @@ describe("tuple shapes", () => {
 
   test("optional tuple", () => {
     expectTypeOf(first([] as ["a"?, "b"?, "c"?])).toEqualTypeOf<
-      "a" | "b" | "c" | undefined
+      "a" | undefined
     >();
   });
 
@@ -35,7 +35,7 @@ describe("tuple shapes", () => {
 
   test("optional-prefix array", () => {
     expectTypeOf(first([] as ["a"?, ..."b"[]])).toEqualTypeOf<
-      "a" | "b" | undefined
+      "a" | undefined
     >();
   });
 

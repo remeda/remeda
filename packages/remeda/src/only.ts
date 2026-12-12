@@ -1,4 +1,5 @@
 import { purry1 } from "./internal/purryByArity";
+import type { First } from "./internal/types/First";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
@@ -10,7 +11,11 @@ type Only<T extends readonly unknown[]> = T extends
   ? undefined
   : T extends readonly [unknown]
     ? ItemOf<T>
-    : ItemOf<T> | undefined;
+    : T extends Required<T>
+      ? ItemOf<T> | undefined
+      : // An optional item is only present when all the items before it are,
+        // so the only item is always the first one.
+        First<T> | undefined;
 
 /**
  * Returns the first and only element of `data`, or undefined otherwise.
