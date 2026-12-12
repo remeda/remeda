@@ -1,5 +1,5 @@
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Removes elements from an array and, optionally, inserts new elements in
@@ -26,12 +26,12 @@ import type { IterableContainer } from "./internal/types/IterableContainer";
  * @dataFirst
  * @category Array
  */
-export function splice<T extends IterableContainer>(
+export function splice<T extends readonly unknown[]>(
   data: T,
   start: number,
   deleteCount: number,
-  replacement?: readonly T[number][],
-): T[number][];
+  replacement?: readonly ItemOf<T>[],
+): ItemOf<T>[];
 
 /**
  * Removes elements from an array and, optionally, inserts new elements in
@@ -57,14 +57,14 @@ export function splice<T extends IterableContainer>(
  * @dataLast
  * @category Array
  */
-export function splice<T extends IterableContainer>(
+export function splice<T extends readonly unknown[]>(
   start: number,
   deleteCount: number,
-  replacement?: readonly T[number][],
-): (data: T) => T[number][];
+  replacement?: readonly ItemOf<T>[],
+): (data: T) => ItemOf<T>[];
 
 export function splice(
-  dataOrStart: IterableContainer | number,
+  dataOrStart: readonly unknown[] | number,
   startOrDeleteCount: number,
   // eslint-disable-next-line unicorn/no-non-function-verb-prefix -- Starts with `deleteCount`, `Array.prototype.splice`'s name for this parameter.
   deleteCountOrReplacement?: number | readonly unknown[],
@@ -94,7 +94,7 @@ const dataLast: DataLastBuilder<typeof spliceImplementation> =
   (start, deleteCount, replacement) => (data) =>
     spliceImplementation(data, start, deleteCount, replacement);
 
-function spliceImplementation<T extends IterableContainer>(
+function spliceImplementation<T extends readonly unknown[]>(
   data: T,
   start: number,
   // eslint-disable-next-line unicorn/no-non-function-verb-prefix -- `deleteCount` is `Array.prototype.splice`'s name for this parameter.

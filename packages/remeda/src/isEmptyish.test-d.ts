@@ -1,5 +1,6 @@
 import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { isEmptyish } from "./isEmptyish";
 
 declare const SYMBOL: unique symbol;
@@ -229,7 +230,7 @@ describe("all tuple shapes", () => {
   // See TupleParts for a description of all possible tuple shapes.
 
   test("empty tuple", () => {
-    const data = [] as [];
+    const data = $typed<[]>();
     if (isEmptyish(data)) {
       expectTypeOf(data).toEqualTypeOf<[]>();
     } else {

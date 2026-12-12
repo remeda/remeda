@@ -1,4 +1,5 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { doNothing } from "./doNothing";
 import { forEach } from "./forEach";
 import { pipe } from "./pipe";
@@ -48,4 +49,16 @@ test("data param is lazily reconstructed in data-last", () => {
       expectTypeOf(data).toEqualTypeOf<readonly [1, 2?, 3?]>();
     }),
   );
+});
+
+test("inline array of differently-shaped objects", () => {
+  forEach([{ a: 1 }, { a: 2, b: "x" }], ({ b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  forEach($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+  });
 });

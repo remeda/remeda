@@ -1,11 +1,12 @@
 import { purryOrderRules, type OrderRules } from "./internal/purryOrderRules";
 import type { CompareFunction } from "./internal/types/CompareFunction";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 const WAITING_FOR_FIRST_ITEM_SENTINEL = Symbol("firstBy/waitingForFirstItem");
 
-type FirstBy<T extends IterableContainer> =
-  | T[number]
+type FirstBy<T extends readonly unknown[]> =
+  | ItemOf<T>
   | (T extends readonly [unknown, ...(readonly unknown[])]
       ? never
       : T extends readonly [...(readonly unknown[]), unknown]
@@ -36,8 +37,8 @@ type FirstBy<T extends IterableContainer> =
  * @dataLast
  * @category Array
  */
-export function firstBy<T extends IterableContainer>(
-  ...rules: OrderRules<T[number]>
+export function firstBy<T extends TupleInferringArray>(
+  ...rules: OrderRules<ItemOf<T>>
 ): (data: T) => FirstBy<T>;
 
 /**
@@ -65,9 +66,9 @@ export function firstBy<T extends IterableContainer>(
  * @dataFirst
  * @category Array
  */
-export function firstBy<T extends IterableContainer>(
+export function firstBy<T extends TupleInferringArray>(
   data: T,
-  ...rules: OrderRules<T[number]>
+  ...rules: OrderRules<ItemOf<T>>
 ): FirstBy<T>;
 
 export function firstBy(...args: readonly unknown[]): unknown {

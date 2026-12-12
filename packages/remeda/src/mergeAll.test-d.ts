@@ -1,5 +1,6 @@
 import type { EmptyObject } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { mergeAll } from "./mergeAll";
 
 describe("arrays", () => {
@@ -173,4 +174,14 @@ describe("tuples", () => {
       expectTypeOf(result).toEqualTypeOf<{ a: 3; b: 1 }>();
     });
   });
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(mergeAll([])).toEqualTypeOf<EmptyObject>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(mergeAll($typed<[{ a: 1 }, { b: 2 }?]>())).toEqualTypeOf<
+    { a: 1 } | { a: 1; b: 2 }
+  >();
 });

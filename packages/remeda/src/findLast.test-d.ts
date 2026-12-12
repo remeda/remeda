@@ -9,6 +9,7 @@ import {
 } from "../test/interfaces";
 import { constant } from "./constant";
 import { findLast } from "./findLast";
+import type { NTuple } from "./internal/types/NTuple";
 import { isArray } from "./isArray";
 import { isNot } from "./isNot";
 import { isPlainObject } from "./isPlainObject";
@@ -200,7 +201,7 @@ describe("possible match", () => {
 
 describe("no match", () => {
   test("empty tuple", () => {
-    expectTypeOf(findLast([] as [], isString)).toEqualTypeOf<undefined>();
+    expectTypeOf(findLast($typed<[]>(), isString)).toEqualTypeOf<undefined>();
   });
 
   test("tuple", () => {
@@ -212,6 +213,26 @@ describe("no match", () => {
   test("optional item", () => {
     expectTypeOf(
       findLast([] as [number?], isString),
+    ).toEqualTypeOf<undefined>();
+  });
+});
+
+describe("long tuple", () => {
+  test("guaranteed match", () => {
+    expectTypeOf(
+      findLast($typed<[string, ...NTuple<number | string, 99>]>(), isString),
+    ).toEqualTypeOf<string>();
+  });
+
+  test("possible match", () => {
+    expectTypeOf(
+      findLast($typed<NTuple<number | string, 100>>(), isString),
+    ).toEqualTypeOf<string | undefined>();
+  });
+
+  test("no match", () => {
+    expectTypeOf(
+      findLast($typed<NTuple<number, 100>>(), isString),
     ).toEqualTypeOf<undefined>();
   });
 });
@@ -280,6 +301,34 @@ test("predicate with a mismatched param is an error", () => {
 });
 
 describe("data-last", () => {
+  test("inline callback inside a generic wrapper", () => {
+    const lastActive = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T | undefined =>
+      pipe(
+        data,
+        findLast((item) => item.active),
+      );
+
+    expectTypeOf(lastActive([{ active: true }])).toEqualTypeOf<
+      { active: true } | undefined
+    >();
+  });
+
+  test("inline callback inside a generic wrapper of the container", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `findLast` matters here, not how the wrapper is written.
+    const lastActive = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(
+        data,
+        findLast((item) => item.active),
+      );
+
+    expectTypeOf(lastActive([{ active: true }])).toEqualTypeOf<
+      { active: true } | undefined
+    >();
+  });
+
   test("narrowing predicate", () => {
     expectTypeOf(pipe([1, "a"], findLast(isString))).toEqualTypeOf<
       string | undefined
@@ -376,4 +425,30 @@ describe("data-last", () => {
       }),
     );
   });
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(findLast([1, "a"], isString)).toEqualTypeOf<string>();
+});
+
+test("callback items of a tuple with optional items", () => {
+  findLast($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("callback items of a tuple with optional and rest items", () => {
+  findLast($typed<[1?, ...2[]]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("guard typed on the items of a tuple with optional and rest items", () => {
+  expectTypeOf(
+    findLast($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+  ).toEqualTypeOf<1 | undefined>();
 });

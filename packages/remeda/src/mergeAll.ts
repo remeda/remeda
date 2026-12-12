@@ -5,15 +5,17 @@ import type {
   Simplify,
 } from "type-fest";
 import type { DisjointUnionFields } from "./internal/types/DisjointUnionFields";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ExpandedOptionals } from "./internal/types/ExpandedOptionals";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 import type { TupleParts } from "./internal/types/TupleParts";
 
 /**
  * Merge a tuple of object types, where props from later objects override earlier props.
  */
 type MergeTuple<
-  T extends IterableContainer,
+  T extends readonly unknown[],
   Result = object, // no-op for the first iteration in the successive merges, also infers object as type by default if an empty tuple is used
 > = T extends readonly [infer Head, ...infer Rest]
   ? MergeTuple<Rest, Merge<Result, Head>>
@@ -30,13 +32,17 @@ type MergeUnion<T extends object> = Simplify<
   SharedUnionFields<T> & Partial<DisjointUnionFields<T>>
 >;
 
-type MergeAll<T extends IterableContainer<object>> =
+type MergeAll<T extends readonly unknown[]> =
   // determine if it's a tuple or array
   TupleParts<T> extends { item: never }
-    ? T extends readonly []
-      ? EmptyObject
-      : MergeTuple<T>
-    : MergeUnion<T[number]> | EmptyObject;
+    ? // Any number of the optional objects might be missing from the end, so
+      // each number of present objects is merged on its own.
+      ExpandedOptionals<T> extends infer Shape extends readonly unknown[]
+      ? Shape extends readonly []
+        ? EmptyObject
+        : MergeTuple<Shape>
+      : never
+    : MergeUnion<Extract<ItemOf<T>, object>> | EmptyObject;
 
 /**
  * Merges a list of objects into a single object.
@@ -54,7 +60,7 @@ type MergeAll<T extends IterableContainer<object>> =
 export function mergeAll<T extends object>(
   objects: Readonly<NonEmptyArray<T>>,
 ): MergeUnion<T>;
-export function mergeAll<T extends IterableContainer<object>>(
+export function mergeAll<T extends TupleInferringShape<T, object>>(
   objects: T,
 ): MergeAll<T>;
 export function mergeAll(objects: readonly object[]): object {

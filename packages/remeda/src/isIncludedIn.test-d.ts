@@ -121,3 +121,11 @@ describe("narrowing", () => {
     }
   });
 });
+
+test("array literal container is inferred as a tuple in data-last", () => {
+  expectTypeOf(
+    // Inside a generic call such as Remeda's `filter`, TypeScript infers the
+    // container as a tuple only since 5.9.
+    ([] as ("a" | "b" | "c")[]).filter(isIncludedIn(["a", "b"])),
+  ).toEqualTypeOf<("a" | "b")[]>();
+});

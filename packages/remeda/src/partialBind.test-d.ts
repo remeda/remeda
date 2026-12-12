@@ -108,6 +108,15 @@ describe("simple rest param case", () => {
     ).toEqualTypeOf<(...parts: readonly (string | undefined)[]) => number>();
   });
 
+  test("undefined bound to a rest param typed with TypeScript's internal `missing` type", () => {
+    expectTypeOf(
+      partialBind(
+        (...{ length }: ReturnType<typeof $missingPropertyType>) => length,
+        undefined,
+      ),
+    ).toEqualTypeOf<(...parts: readonly (string | undefined)[]) => number>();
+  });
+
   test("should accept tuple typed partial arg with prefix", () => {
     expectTypeOf(
       partialBind(fn, ...(["hello"] as [string, ...string[]])),
@@ -186,6 +195,59 @@ describe("optional and rest param case", () => {
   });
 });
 
+describe("union of parameter lists", () => {
+  const fn = (
+    ...args: [id: number] | [name: string, isActive: boolean]
+  ): number => args.length;
+
+  test("bound argument fits the longer list", () => {
+    expectTypeOf(partialBind(fn, "a")).toEqualTypeOf<
+      (isActive: boolean) => number
+    >();
+  });
+
+  test("bound argument fits the shorter list", () => {
+    expectTypeOf(partialBind(fn, 1)).toEqualTypeOf<() => number>();
+  });
+
+  test("bound argument fits an optional parameter", () => {
+    const withOptional = (
+      ...args:
+        [id?: number, count?: number] | [name?: string, isActive?: boolean]
+    ): number => args.length;
+
+    expectTypeOf(partialBind(withOptional, "a")).toEqualTypeOf<
+      (isActive?: boolean) => number
+    >();
+  });
+});
+
+describe("inside a generic function", () => {
+  test("generic rest params", () => {
+    const withGreeting = <Args extends unknown[], Return>(
+      fn: (greeting: string, ...args: Args) => Return,
+      // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- The test checks the return type that partialBind infers, an annotation would replace it.
+    ) => partialBind(fn, "hello");
+
+    expectTypeOf(
+      withGreeting((greeting: string, count: number) => greeting.repeat(count)),
+    ).toEqualTypeOf<(count: number) => string>();
+  });
+
+  test("generic rest item", () => {
+    const withGreeting = <Item, Return>(
+      fn: (greeting: string, ...items: Item[]) => Return,
+      // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- The test checks the return type that partialBind infers, an annotation would replace it.
+    ) => partialBind(fn, "hello");
+
+    expectTypeOf(
+      withGreeting((greeting: string, ...items: number[]) =>
+        greeting.repeat(items.length),
+      ),
+    ).toEqualTypeOf<(...items: number[]) => string>();
+  });
+});
+
 describe("known issues!", () => {
   test("does not support readonly rest params", () => {
     const fn = (...parts: readonly string[]): string => parts.join("");
@@ -195,5 +257,19 @@ describe("known issues!", () => {
       // @ts-expect-error [ts2344]: blocked on https://github.com/microsoft/TypeScript/issues/37193
       (...parts: readonly string[]) => string
     >();
+  });
+
+  test("the bound function can't be annotated inside a generic function", () => {
+    // `RemovePrefix` stays unresolved while `Args` is a type parameter, so
+    // TypeScript can't tell that the bound function takes exactly `Args`.
+    const withGreeting = <Args extends unknown[], Return>(
+      fn: (greeting: string, ...args: Args) => Return,
+    ): ((...args: Args) => Return) =>
+      // @ts-expect-error [ts2322] -- The bound function takes exactly `Args`.
+      partialBind(fn, "hello");
+
+    expectTypeOf(
+      withGreeting((greeting: string, count: number) => greeting.repeat(count)),
+    ).toEqualTypeOf<(count: number) => string>();
   });
 });

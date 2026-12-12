@@ -113,3 +113,11 @@ describe("dataLast", () => {
     expectTypeOf(result).toEqualTypeOf<0>();
   });
 });
+
+test("callback items of a tuple with optional items", () => {
+  sumBy($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
+  });
+});

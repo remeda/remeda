@@ -1,6 +1,8 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
+import { filter } from "./filter";
 import { hasSubObject } from "./hasSubObject";
+import { isNot } from "./isNot";
 import { pipe } from "./pipe";
 
 describe("data-first", () => {
@@ -585,5 +587,14 @@ describe("data-last", () => {
         b: { foo: string; bar: boolean | number };
       }>();
     }
+  });
+
+  test("type parameters inferred through composition", () => {
+    expectTypeOf(
+      filter(
+        [] as ({ type: "a"; a: number } | { type: "b"; b: string })[],
+        isNot(hasSubObject({ type: "a" })),
+      ),
+    ).toEqualTypeOf<({ type: "a"; a: number } | { type: "b"; b: string })[]>();
   });
 });

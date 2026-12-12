@@ -1,18 +1,31 @@
 import type { IsNever, Simplify } from "type-fest";
 import { purry1 } from "./internal/purryByArity";
-import type { IterableContainer } from "./internal/types/IterableContainer";
 import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 import type { WidePropertyKey } from "./internal/types/WidePropertyKey";
-
-type FromEntriesError<Message extends string> = RemedaTypeError<
-  "fromEntries",
-  Message
->;
 
 type Entry<Key extends PropertyKey = PropertyKey, Value = unknown> = readonly [
   key: Key,
   value: Value,
 ];
+
+type FromEntries<T extends readonly unknown[]> =
+  // Distributing over `T` lets TypeScript resolve the result through `T`'s
+  // constraint inside generic functions, where `T` is still a type parameter.
+  T extends unknown
+    ? IsNever<WidePropertyKey<AllKeys<T>>> extends true
+      ? FromLiteralEntries<T>
+      : // When any of the keys is *wide* (`string`, `number`, or `symbol`),
+        // the result is a simple record of all the values, whether the input
+        // is a tuple or an array. TypeScript considers
+        // `Record<string, unknown>` to be **implicitly** partial, whereas
+        // `Record<"a", unknown>` is not, so there are no required keys to
+        // compute. Inline entries like `["a", 1]` infer with wide keys, and
+        // intersecting their records would result in `never` values when the
+        // values differ (`number & string`).
+        Record<WidePropertyKey<AllKeys<T>>, Extract<ItemOf<T>, Entry>[1]>
+    : never;
 
 // The 2 kinds of arrays we accept result in different kinds of outputs:
 // 1. If the input is a *tuple*, we know exactly what entries it would hold,
@@ -21,60 +34,52 @@ type Entry<Key extends PropertyKey = PropertyKey, Value = unknown> = readonly [
 // 2. If the input is an *array* then any keys defined in the array might not
 // actually show up in runtime, and thus need to be optional. (e.g. if the input
 // is an empty array).
-type FromEntries<Entries> = Entries extends readonly [
-  infer First,
-  ...infer Tail,
+// TODO: Migrate this type to TupleParts!
+type FromLiteralEntries<T> = T extends readonly [
+  infer Item extends Entry,
+  ...infer Rest,
 ]
-  ? FromEntriesTuple<First, Tail>
-  : Entries extends readonly [...infer Head, infer Last]
-    ? FromEntriesTuple<Last, Head>
-    : Entries extends IterableContainer<Entry>
-      ? FromEntriesArray<Entries>
-      : FromEntriesError<"Entries array-like could not be inferred">;
+  ? // For strict tuples we build the result by intersecting each entry as a
+    // record between its key and value, recursively.
+    FromLiteralEntries<Rest> & EntryRecord<Item>
+  : T extends readonly [...infer Rest, infer Item extends Entry]
+    ? FromLiteralEntries<Rest> & EntryRecord<Item>
+    : T extends TupleInferringShape<T, Entry>
+      ? // For the array case we need to make the record partial (because those
+        // props are explicit), and we need to match each key its specific
+        // possible value, as defined by the entries.
+        {
+          // All properties of the output are optional because we can't ensure
+          // that an entry will exist for every possible prop/key of the input.
+          [P in AllKeys<T>]?: IsNever<Extract<T[number], Entry<P>>> extends true
+            ? // I tried and failed to simplify the type here! What the ternary
+              // does here is to support the cases where the entries are defined
+              // by a single type that defines all entries, but it defines the
+              // keys as a union of literals (`['a' | 'b', number]`); which is
+              // different from the output of the `entries` function which would
+              // define a separate tuple literal for each key
+              // (`['a', number] | ['b', number]`). We need to support both
+              // cases!
+              Extract<T[number], Entry>[1]
+            : Extract<T[number], Entry<P>>[1];
+        }
+      : RemedaTypeError<
+          "fromEntries",
+          "Entries array-like could not be inferred",
+          { metadata: T }
+        >;
 
-// For strict tuples we build the result by intersecting each entry as a record
-// between its key and value, recursively. The recursion goes through our main
-// type so that we support tuples which also contain rest parts.
-type FromEntriesTuple<E, Rest> = E extends Entry
-  ? FromEntries<Rest> & Record<E[0], E[1]>
-  : FromEntriesError<"Array-like contains a non-entry element">;
+// An entry adds only one key, so a union of entries, or an entry with a union of
+// keys, adds one of several records.
+type EntryRecord<E extends Entry> = E extends unknown
+  ? E[0] extends infer Key extends PropertyKey
+    ? Key extends unknown
+      ? Record<Key, E[1]>
+      : never
+    : never
+  : never;
 
-// For the array case we also need to handle what kind of keys it defines:
-// 1. If the keys are *literals* then we need to make the record partial
-// (because those props are explicit), and we need to match each key its
-// specific possible value, as defined by the entries.
-// 2. If it defines a *wide* key (`string`, `number`, or `symbol`) then the
-// result is a simple record.
-//
-// Note that this distinction between keys is the result of how typescript
-// considers Record<string, unknown> to be **implicitly** partial, whereas
-// Record<"a", unknown> is not.
-type FromEntriesArray<Entries extends IterableContainer<Entry>> =
-  IsNever<WidePropertyKey<AllKeys<Entries>>> extends true
-    ? {
-        // All properties of the output are optional because we can't ensure
-        // that an entry will exist for every possible prop/key of the input.
-        [P in AllKeys<Entries>]?: ValueForKey<Entries, P>;
-      }
-    : Record<WidePropertyKey<AllKeys<Entries>>, Entries[number][1]>;
-
-type AllKeys<Entries extends IterableContainer<Entry>> = Extract<
-  Entries[number],
-  Entry
->[0];
-
-// I tried and failed to simplify the type here! What the ternary does here is
-// to support the cases where the entries are defined by a single type that
-// defines all entries, but it defines the keys as a union of literals
-// (`['a' | 'b', number]`); which is different from the output of the `entries`
-// function which would define a separate tuple literal for each key
-// (`['a', number] | ['b', number]`). We need to support both cases!
-type ValueForKey<
-  Entries extends IterableContainer<Entry>,
-  K extends PropertyKey,
-> = (IsNever<Extract<Entries[number], Entry<K>>> extends true
-  ? Entries[number]
-  : Extract<Entries[number], Entry<K>>)[1];
+type AllKeys<T extends readonly unknown[]> = Extract<T[number], Entry>[0];
 
 /**
  * Creates a new object from an array of tuples by pairing up first and second
@@ -100,9 +105,9 @@ type ValueForKey<
  * @dataFirst
  * @category Object
  */
-export function fromEntries<Entries extends IterableContainer<Entry>>(
-  data: Entries,
-): Simplify<FromEntries<Entries>>;
+export function fromEntries<
+  Entries extends TupleInferringShape<Entries, Entry>,
+>(data: Entries): Simplify<FromEntries<Entries>>;
 
 /**
  * Creates a new object from an array of tuples by pairing up first and second
@@ -130,16 +135,18 @@ export function fromEntries<Entries extends IterableContainer<Entry>>(
  * @dataLast
  * @category Object
  */
-export function fromEntries(): <Entries extends IterableContainer<Entry>>(
+export function fromEntries(): <
+  Entries extends TupleInferringShape<Entries, Entry>,
+>(
   data: Entries,
 ) => Simplify<FromEntries<Entries>>;
 
-export function fromEntries(data?: IterableContainer<Entry>): unknown {
+export function fromEntries(data?: readonly Entry[]): unknown {
   return purry1(fromEntriesImplementation, arguments.length, data);
 }
 
 function fromEntriesImplementation(
-  entries: IterableContainer<Entry>,
+  entries: readonly Entry[],
 ): Record<PropertyKey, unknown> {
   const result: Record<PropertyKey, unknown> = {};
 

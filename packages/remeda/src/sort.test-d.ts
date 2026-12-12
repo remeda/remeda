@@ -1,10 +1,9 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { sort } from "./sort";
 
 test("on empty tuple", () => {
-  const result = sort([] as [], (a, b) => a - b);
-
-  expectTypeOf(result).toEqualTypeOf<[]>();
+  expectTypeOf(sort($typed<[]>(), (a, b) => a - b)).toEqualTypeOf<[]>();
 });
 
 test("on empty readonly tuple", () => {
@@ -71,4 +70,19 @@ test("on mixed types tuple", () => {
       boolean | number | string,
     ]
   >();
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(sort([3, 1, 2], (a, b) => a - b)).toEqualTypeOf<
+    [number, number, number]
+  >();
+});
+
+test("callback items of a tuple with optional items", () => {
+  sort($typed<[1?, 2?]>(), (item, other) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+    expectTypeOf(other).toEqualTypeOf<1 | 2>();
+
+    return 0;
+  });
 });

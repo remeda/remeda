@@ -1,7 +1,8 @@
 import { purry1 } from "./internal/purryByArity";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 
-type Sum<T extends IterableContainer<bigint> | IterableContainer<number>> =
+type Sum<T extends readonly unknown[]> =
   // Empty arrays would always result in a sum of (a non-bigint) 0.
   T extends readonly []
     ? 0
@@ -9,7 +10,7 @@ type Sum<T extends IterableContainer<bigint> | IterableContainer<number>> =
       T extends readonly [bigint, ...(readonly unknown[])]
       ? bigint
       : // But an empty bigint array would result in a non-bigint 0.
-        T[number] extends bigint
+        ItemOf<T> extends bigint
         ? bigint | 0
         : // Non-bigint arrays are always handled correctly.
           number;
@@ -36,7 +37,7 @@ type Sum<T extends IterableContainer<bigint> | IterableContainer<number>> =
  * @category Number
  */
 export function sum<
-  T extends IterableContainer<bigint> | IterableContainer<number>,
+  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
 >(data: T): Sum<T>;
 
 /**
@@ -60,20 +61,18 @@ export function sum<
  * @category Number
  */
 export function sum(): <
-  T extends IterableContainer<bigint> | IterableContainer<number>,
+  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
 >(
   data: T,
 ) => Sum<T>;
 
-export function sum(
-  data?: IterableContainer<bigint> | IterableContainer<number>,
-): unknown {
+export function sum(data?: readonly bigint[] | readonly number[]): unknown {
   return purry1(sumImplementation, arguments.length, data);
 }
 
-function sumImplementation<
-  T extends IterableContainer<bigint> | IterableContainer<number>,
->(data: T): T[number] {
+function sumImplementation<T extends readonly bigint[] | readonly number[]>(
+  data: T,
+): T[number] {
   // eslint-disable-next-line @typescript-eslint/no-magic-numbers -- The rule differentiates 0 and 0n :(
   let out = typeof data[0] === "bigint" ? 0n : 0;
   for (const value of data) {

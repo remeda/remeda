@@ -1,4 +1,6 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
+import { identity } from "./identity";
 import { indexBy } from "./indexBy";
 import { pipe } from "./pipe";
 import { prop } from "./prop";
@@ -72,5 +74,35 @@ describe("data-last", () => {
         >
       >
     >();
+  });
+});
+
+describe("union of arrays", () => {
+  test("data-first", () => {
+    expectTypeOf(indexBy([] as number[] | string[], identity())).toEqualTypeOf<
+      Record<number | string, number | string>
+    >();
+  });
+
+  test("data-last", () => {
+    expectTypeOf(
+      pipe([] as number[] | string[], indexBy(identity())),
+    ).toEqualTypeOf<Record<number | string, number | string>>();
+  });
+});
+
+test("inline array of differently-shaped objects", () => {
+  indexBy([{ a: 1 }, { a: 2, b: "x" }], ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+    return a;
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  indexBy($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return "a";
   });
 });

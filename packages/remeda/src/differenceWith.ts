@@ -1,7 +1,9 @@
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy3 } from "./internal/purryWithLazyByArity";
+import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
 import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Excludes the values from `other` array.
@@ -22,11 +24,14 @@ import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
  * @lazy
  * @category Array
  */
-export function differenceWith<T, Other>(
-  data: readonly T[],
-  other: readonly Other[],
-  isEqual: IsEqualFunction<T, Other>,
-): T[];
+export function differenceWith<
+  T extends readonly unknown[],
+  Other extends readonly unknown[],
+>(
+  data: T,
+  other: Other,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<Other>>,
+): ArrayOfItems<T>;
 
 /**
  * Excludes the values from `other` array.
@@ -45,10 +50,13 @@ export function differenceWith<T, Other>(
  * @lazy
  * @category Array
  */
-export function differenceWith<T, Other>(
-  other: readonly Other[],
-  isEqual: IsEqualFunction<T, Other>,
-): (data: readonly T[]) => T[];
+export function differenceWith<
+  T extends readonly unknown[],
+  Other extends readonly unknown[],
+>(
+  other: Other,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<Other>>,
+): (data: T) => ArrayOfItems<T>;
 
 export function differenceWith(
   dataOrOther: readonly unknown[],

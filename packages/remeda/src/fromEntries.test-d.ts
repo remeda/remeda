@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { fromEntries } from "./fromEntries";
 
 describe("readonly inputs", () => {
@@ -191,4 +192,70 @@ describe("non-readonly inputs", () => {
       fromEntries([["a", 123]] as [string | number, 123][]),
     ).toEqualTypeOf<Record<string, 123>>();
   });
+});
+
+describe("inline entries", () => {
+  test("literal keys", () => {
+    expectTypeOf(
+      fromEntries([
+        ["a" as const, 1],
+        ["b" as const, "x"],
+      ]),
+    ).toEqualTypeOf<{ a: number; b: string }>();
+  });
+
+  test("wide keys with different values", () => {
+    expectTypeOf(
+      fromEntries([
+        ["a", 1],
+        ["b", "x"],
+      ]),
+    ).toEqualTypeOf<Record<string, number | string>>();
+  });
+
+  test("literal and wide keys", () => {
+    expectTypeOf(
+      fromEntries([
+        ["a" as const, 1],
+        ["b", "x"],
+      ]),
+    ).toEqualTypeOf<Record<string, number | string>>();
+  });
+});
+
+describe("compiles inside a generic wrapper", () => {
+  test("literal keys", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `fromEntries` matters here, not how the wrapper is written.
+    const valueOfA = <T extends readonly (readonly ["a", 1])[]>(data: T) =>
+      fromEntries(data).a;
+
+    expectTypeOf(valueOfA([["a", 1]])).toEqualTypeOf<1 | undefined>();
+  });
+
+  test("wide keys", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `fromEntries` matters here, not how the wrapper is written.
+    const valueOfA = <T extends readonly (readonly [string, 1])[]>(data: T) =>
+      fromEntries(data)["a"];
+
+    expectTypeOf(valueOfA([["a", 1]])).toEqualTypeOf<1 | undefined>();
+  });
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(fromEntries($typed<[["a", 1]?, ["b", 2]?]>())).toEqualTypeOf<{
+    a?: 1;
+    b?: 2;
+  }>();
+});
+
+test("tuple with a union of entries", () => {
+  expectTypeOf(
+    fromEntries($typed<[["a", 1] | ["b", 2], ["c", 3]]>()),
+  ).toEqualTypeOf<{ a: 1; c: 3 } | { b: 2; c: 3 }>();
+});
+
+test("tuple entry with a union of keys", () => {
+  expectTypeOf(fromEntries($typed<[["a" | "b", 1]]>())).toEqualTypeOf<
+    { a: 1 } | { b: 1 }
+  >();
 });

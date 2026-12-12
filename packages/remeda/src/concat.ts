@@ -1,5 +1,7 @@
 import { purry2 } from "./internal/purryByArity";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { Concatenated } from "./internal/types/Concatenated";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Merge two or more arrays. This method does not change the existing arrays,
@@ -19,9 +21,9 @@ import type { IterableContainer } from "./internal/types/IterableContainer";
  * @category Array
  */
 export function concat<
-  T1 extends IterableContainer,
-  T2 extends IterableContainer,
->(data: T1, other: T2): [...T1, ...T2];
+  T extends TupleInferringArray,
+  Other extends TupleInferringArray,
+>(data: T, other: Other): Concatenated<T, Other>;
 
 /**
  * Merge two or more arrays. This method does not change the existing arrays,
@@ -38,21 +40,24 @@ export function concat<
  * @dataLast
  * @category Array
  */
-export function concat<T2 extends IterableContainer>(
-  other: T2,
-): <T1 extends IterableContainer>(data: T1) => [...T1, ...T2];
+export function concat<Other extends TupleInferringArray, Deferral = unknown>(
+  other: Other,
+): DeferredFunction<
+  <T extends TupleInferringArray>(data: T) => Concatenated<T, Other>,
+  Deferral
+>;
 
 export function concat(
-  dataOrOther: IterableContainer,
-  other?: IterableContainer,
+  dataOrOther: readonly unknown[],
+  other?: readonly unknown[],
 ): unknown {
   return purry2(concatImplementation, arguments.length, dataOrOther, other);
 }
 
 const concatImplementation = <
-  T1 extends IterableContainer,
-  T2 extends IterableContainer,
+  T extends readonly unknown[],
+  Other extends readonly unknown[],
 >(
-  arr1: T1,
-  arr2: T2,
-): [...T1, ...T2] => [...arr1, ...arr2];
+  arr1: T,
+  arr2: Other,
+): [...T, ...Other] => [...arr1, ...arr2];

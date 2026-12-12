@@ -19,8 +19,8 @@ import { takeLastWhile } from "./takeLastWhile";
 describe("data-first", () => {
   test("empty array", () => {
     expectTypeOf(
-      takeLastWhile([] as [], constant($typed<boolean>())),
-    ).toEqualTypeOf<never[]>();
+      takeLastWhile($typed<[]>(), constant($typed<boolean>())),
+    ).toEqualTypeOf<[]>();
   });
 
   test("regular array", () => {
@@ -38,13 +38,13 @@ describe("data-first", () => {
   test("prefix array", () => {
     expectTypeOf(
       takeLastWhile([1] as [number, ...boolean[]], constant($typed<boolean>())),
-    ).toEqualTypeOf<(boolean | number)[]>();
+    ).toEqualTypeOf<boolean[] | [number, ...boolean[]]>();
   });
 
   test("suffix array", () => {
     expectTypeOf(
       takeLastWhile([1] as [...boolean[], number], constant($typed<boolean>())),
-    ).toEqualTypeOf<(boolean | number)[]>();
+    ).toEqualTypeOf<[] | [...boolean[], number]>();
   });
 
   test("array with suffix and prefix", () => {
@@ -53,19 +53,21 @@ describe("data-first", () => {
         [1, "a"] as [number, ...boolean[], string],
         constant($typed<boolean>()),
       ),
-    ).toEqualTypeOf<(boolean | number | string)[]>();
+    ).toEqualTypeOf<
+      [] | [number, ...boolean[], string] | [...boolean[], string]
+    >();
   });
 
   test("tuple", () => {
     expectTypeOf(
       takeLastWhile([1, "a", true] as const, constant($typed<boolean>())),
-    ).toEqualTypeOf<("a" | 1 | true)[]>();
+    ).toEqualTypeOf<[] | ["a", true] | [true] | [1, "a", true]>();
   });
 
   test("union of arrays", () => {
     expectTypeOf(
       takeLastWhile([] as boolean[] | string[], constant($typed<boolean>())),
-    ).toEqualTypeOf<(boolean | string)[]>();
+    ).toEqualTypeOf<boolean[] | string[]>();
   });
 
   test("trivial acceptor", () => {
@@ -81,13 +83,13 @@ describe("data-first", () => {
   });
 
   test("assert type using predicate", () => {
-    expectTypeOf(takeLastWhile([1, "a"], isNumber)).toEqualTypeOf<number[]>();
+    expectTypeOf(takeLastWhile(["a", 1], isNumber)).toEqualTypeOf<[number]>();
   });
 
   test("guard on a tuple", () => {
     expectTypeOf(
-      takeLastWhile([1, "a", true] as const, isNumber),
-    ).toEqualTypeOf<1[]>();
+      takeLastWhile([true, "a", 1] as const, isNumber),
+    ).toEqualTypeOf<[1]>();
   });
 
   test("guard on a union of arrays", () => {
@@ -103,7 +105,7 @@ describe("data-first", () => {
   });
 
   test("guard on an empty tuple", () => {
-    expectTypeOf(takeLastWhile([] as [], isString)).toEqualTypeOf<[]>();
+    expectTypeOf(takeLastWhile($typed<[]>(), isString)).toEqualTypeOf<[]>();
   });
 
   test("guard matching every item of a tuple", () => {
@@ -175,10 +177,38 @@ describe("data-first", () => {
 });
 
 describe("data-last", () => {
+  test("inline callback inside a generic wrapper", () => {
+    const trailingActive = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[] =>
+      pipe(
+        data,
+        takeLastWhile((item) => item.active),
+      );
+
+    expectTypeOf(trailingActive([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
+  test("inline callback inside a generic wrapper of the container", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `takeLastWhile` matters here, not how the wrapper is written.
+    const activeSuffix = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(
+        data,
+        takeLastWhile((item) => item.active),
+      );
+
+    expectTypeOf(activeSuffix([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
   test("empty array", () => {
     expectTypeOf(
-      pipe([] as [], takeLastWhile(constant($typed<boolean>()))),
-    ).toEqualTypeOf<never[]>();
+      pipe($typed<[]>(), takeLastWhile(constant($typed<boolean>()))),
+    ).toEqualTypeOf<[]>();
   });
 
   test("regular array", () => {
@@ -202,7 +232,7 @@ describe("data-last", () => {
         [1] as [number, ...boolean[]],
         takeLastWhile(constant($typed<boolean>())),
       ),
-    ).toEqualTypeOf<(boolean | number)[]>();
+    ).toEqualTypeOf<boolean[] | [number, ...boolean[]]>();
   });
 
   test("suffix array", () => {
@@ -211,7 +241,7 @@ describe("data-last", () => {
         [1] as [...boolean[], number],
         takeLastWhile(constant($typed<boolean>())),
       ),
-    ).toEqualTypeOf<(boolean | number)[]>();
+    ).toEqualTypeOf<[] | [...boolean[], number]>();
   });
 
   test("array with suffix and prefix", () => {
@@ -220,13 +250,15 @@ describe("data-last", () => {
         [1, "a"] as [number, ...boolean[], string],
         takeLastWhile(constant($typed<boolean>())),
       ),
-    ).toEqualTypeOf<(boolean | number | string)[]>();
+    ).toEqualTypeOf<
+      [] | [number, ...boolean[], string] | [...boolean[], string]
+    >();
   });
 
   test("tuple", () => {
     expectTypeOf(
       pipe([1, "a", true] as const, takeLastWhile(constant($typed<boolean>()))),
-    ).toEqualTypeOf<("a" | 1 | true)[]>();
+    ).toEqualTypeOf<[] | ["a", true] | [true] | [1, "a", true]>();
   });
 
   test("union of arrays", () => {
@@ -235,7 +267,7 @@ describe("data-last", () => {
         [] as boolean[] | string[],
         takeLastWhile(constant($typed<boolean>())),
       ),
-    ).toEqualTypeOf<(boolean | string)[]>();
+    ).toEqualTypeOf<boolean[] | string[]>();
   });
 
   test("trivial acceptor", () => {
@@ -261,8 +293,8 @@ describe("data-last", () => {
 
   test("guard on a tuple", () => {
     expectTypeOf(
-      pipe([1, "a", true] as const, takeLastWhile(isNumber)),
-    ).toEqualTypeOf<1[]>();
+      pipe([true, "a", 1] as const, takeLastWhile(isNumber)),
+    ).toEqualTypeOf<[1]>();
   });
 
   test("guard on a union of arrays", () => {
@@ -278,7 +310,9 @@ describe("data-last", () => {
   });
 
   test("guard on an empty tuple", () => {
-    expectTypeOf(pipe([] as [], takeLastWhile(isString))).toEqualTypeOf<[]>();
+    expectTypeOf(pipe($typed<[]>(), takeLastWhile(isString))).toEqualTypeOf<
+      []
+    >();
   });
 
   test("guard matching every item of a tuple", () => {
@@ -296,7 +330,7 @@ describe("data-last", () => {
   describe("predicate is typed correctly", () => {
     test("empty array", () => {
       pipe(
-        [] as [],
+        $typed<[]>(),
         takeLastWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<never>();
           expectTypeOf(index).toEqualTypeOf<number>();
@@ -434,4 +468,68 @@ describe("data-last", () => {
       (Cat & Named)[]
     >();
   });
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(takeLastWhile([1, 2], isNumber)).toEqualTypeOf<
+    [number, number]
+  >();
+});
+
+test("guard on a tuple item that might match", () => {
+  expectTypeOf(
+    takeLastWhile($typed<[string, number | string, number]>(), isNumber),
+  ).toEqualTypeOf<[number] | [number, number]>();
+});
+
+test("guard on an optional item", () => {
+  expectTypeOf(
+    takeLastWhile($typed<[number | string, number?]>(), isNumber),
+  ).toEqualTypeOf<[] | [number] | [number, number]>();
+});
+
+test("guard that might stop inside the rest items or go past them", () => {
+  expectTypeOf(
+    takeLastWhile(
+      $typed<[boolean, ...(number | string)[], number | string]>(),
+      isNot(isString),
+    ),
+  ).toEqualTypeOf<number[] | [boolean, ...number[], number]>();
+});
+
+test("guard that always goes past the rest items once it reaches them", () => {
+  expectTypeOf(
+    takeLastWhile($typed<[string, ...string[], number | string]>(), isString),
+  ).toEqualTypeOf<[] | [string, ...string[], string]>();
+});
+
+test("guard that always matches the fixed item before the rest items", () => {
+  expectTypeOf(
+    takeLastWhile($typed<[number | string, string, ...string[]]>(), isString),
+  ).toEqualTypeOf<[string, ...string[]] | [string, string, ...string[]]>();
+});
+
+test("callback items of a tuple with optional items", () => {
+  takeLastWhile($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("callback items of a tuple with optional and rest items", () => {
+  takeLastWhile($typed<[1?, ...2[]]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("guard typed on the items of a tuple with optional and rest items", () => {
+  expectTypeOf(
+    takeLastWhile(
+      $typed<[1?, ...2[]]>(),
+      (item: 1 | 2): item is 1 => item === 1,
+    ),
+  ).toEqualTypeOf<[] | [1]>();
 });

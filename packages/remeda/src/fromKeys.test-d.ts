@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { constant } from "./constant";
 import { fromKeys } from "./fromKeys";
 import { pipe } from "./pipe";
@@ -25,6 +26,12 @@ test("fixed tuple", () => {
     cat: 1;
     dog: 1;
   }>();
+});
+
+test("inline literal keys", () => {
+  expectTypeOf(
+    fromKeys(["a" as const, "b" as const], constant(1)),
+  ).toEqualTypeOf<{ a: 1; b: 1 }>();
 });
 
 describe("with simple keys", () => {
@@ -230,4 +237,11 @@ test("typescript doesn't choke on huge literal unions", () => {
   expectTypeOf(pipe(data, fromKeys(constant(1)))).toEqualTypeOf<
     Partial<Record<`${Letter}${Letter}`, 1>>
   >();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(fromKeys($typed<["a"?, "b"?]>(), () => 1)).toEqualTypeOf<{
+    a?: number;
+    b?: number;
+  }>();
 });

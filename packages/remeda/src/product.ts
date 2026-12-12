@@ -1,7 +1,8 @@
 import { purry1 } from "./internal/purryByArity";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 
-type Product<T extends IterableContainer<bigint> | IterableContainer<number>> =
+type Product<T extends readonly unknown[]> =
   // Empty arrays would always result in a product of (a non-bigint) 1
   T extends readonly []
     ? 1
@@ -9,7 +10,7 @@ type Product<T extends IterableContainer<bigint> | IterableContainer<number>> =
       T extends readonly [bigint, ...(readonly unknown[])]
       ? bigint
       : // But an empty bigint array would result in a non-bigint 1.
-        T[number] extends bigint
+        ItemOf<T> extends bigint
         ? bigint | 1
         : // Non-bigint arrays are always handled correctly.
           number;
@@ -37,7 +38,7 @@ type Product<T extends IterableContainer<bigint> | IterableContainer<number>> =
  * @category Number
  */
 export function product<
-  T extends IterableContainer<bigint> | IterableContainer<number>,
+  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
 >(data: T): Product<T>;
 
 /**
@@ -62,20 +63,18 @@ export function product<
  * @category Number
  */
 export function product(): <
-  T extends IterableContainer<bigint> | IterableContainer<number>,
+  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
 >(
   data: T,
 ) => Product<T>;
 
-export function product(
-  data?: IterableContainer<bigint> | IterableContainer<number>,
-): unknown {
+export function product(data?: readonly bigint[] | readonly number[]): unknown {
   return purry1(productImplementation, arguments.length, data);
 }
 
-function productImplementation<
-  T extends IterableContainer<bigint> | IterableContainer<number>,
->(data: T): T[number] {
+function productImplementation<T extends readonly bigint[] | readonly number[]>(
+  data: T,
+): T[number] {
   // eslint-disable-next-line @typescript-eslint/no-magic-numbers -- The rule differentiates 1 and 1n :(
   let out = typeof data[0] === "bigint" ? 1n : 1;
   for (const value of data) {

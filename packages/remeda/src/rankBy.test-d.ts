@@ -150,6 +150,84 @@ describe("dataLast", () => {
   });
 });
 
+describe("union of arrays", () => {
+  test("data-first", () => {
+    rankBy([] as number[] | string[], 2, (item) => {
+      expectTypeOf(item).toEqualTypeOf<number | string>();
+
+      return item;
+    });
+  });
+
+  test("data-last", () => {
+    pipe(
+      [] as number[] | string[],
+      rankBy(2, (item) => {
+        expectTypeOf(item).toEqualTypeOf<number | string>();
+
+        return item;
+      }),
+    );
+  });
+
+  describe("rejects an item unrelated to the items", () => {
+    test("data-first", () => {
+      // @ts-expect-error [ts2769] -- The items aren't booleans like the item.
+      rankBy([] as number[] | string[], true, identity());
+    });
+
+    test("data-last", () => {
+      // @ts-expect-error [ts2345] -- The items aren't booleans like the item.
+      pipe([] as number[] | string[], rankBy(true, identity()));
+    });
+  });
+});
+
+describe("union of arrays of objects", () => {
+  test("data-first", () => {
+    rankBy(
+      [] as { type: "cat"; age: number }[] | { type: "dog"; weight: number }[],
+      { type: "cat", age: 3 },
+      (item) => {
+        expectTypeOf(item).toEqualTypeOf<
+          { type: "cat"; age: number } | { type: "dog"; weight: number }
+        >();
+
+        return item.type;
+      },
+    );
+  });
+
+  test("data-last", () => {
+    pipe(
+      [] as { type: "cat"; age: number }[] | { type: "dog"; weight: number }[],
+      rankBy({ type: "cat", age: 3 }, (item) => {
+        expectTypeOf(item).toEqualTypeOf<
+          { type: "cat"; age: number } | { type: "dog"; weight: number }
+        >();
+
+        return item.type;
+      }),
+    );
+  });
+});
+
+test("inline array of differently-shaped objects", () => {
+  rankBy([{ a: 1 }, { a: 2, b: "x" }], { a: 1 }, ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+    return a;
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  rankBy($typed<[1?, 2?]>(), 1, (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
+  });
+});
+
 describe("known issues!", () => {
   test("a projection typed on an item wider than the items", () => {
     // The item isn't one of the items, so `T` is inferred from the item alone,

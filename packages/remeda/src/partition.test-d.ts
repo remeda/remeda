@@ -17,6 +17,7 @@ import { isNumber } from "./isNumber";
 import { isString } from "./isString";
 import { partition } from "./partition";
 import { pipe } from "./pipe";
+import { shuffle } from "./shuffle";
 
 test("partition with type guard", () => {
   expectTypeOf(partition([1, "a", 2, "b"], isNumber)).toEqualTypeOf<
@@ -56,8 +57,14 @@ test("tuple with an optional item", () => {
 
 test("union of arrays", () => {
   expectTypeOf(partition([] as string[] | number[], isString)).toEqualTypeOf<
-    [[] | string[], [] | number[]]
+    [string[], []] | [[], number[]]
   >();
+});
+
+test("union of arrays with a non-guard predicate", () => {
+  expectTypeOf(
+    partition([] as string[] | number[], constant($typed<boolean>())),
+  ).toEqualTypeOf<[string[], string[]] | [number[], number[]]>();
 });
 
 test("narrows with a guard incomparable to the item", () => {
@@ -153,7 +160,47 @@ test("readonly array with a non-guard predicate", () => {
   ).toEqualTypeOf<[number[], number[]]>();
 });
 
+test("compiles inside a generic wrapper", () => {
+  const shuffledMatches = <T>(
+    data: readonly T[],
+    predicate: (item: T) => boolean,
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the items are still a type parameter the result has to resolve to arrays of them. The call inside the wrapper is what's under test, we pass its result on because an unresolved result can still be assignable to the wrapper's return type.
+  ): T[] => shuffle(partition(data, predicate)[0]);
+
+  expectTypeOf(shuffledMatches([1, 2, 3], (item) => item > 1)).toEqualTypeOf<
+    number[]
+  >();
+});
+
 describe("data-last", () => {
+  test("inline callback inside a generic wrapper", () => {
+    const active = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[] =>
+      pipe(
+        data,
+        partition((item) => item.active),
+      )[0];
+
+    expectTypeOf(active([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
+  test("inline callback inside a generic wrapper of the container", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `partition` matters here, not how the wrapper is written.
+    const byActive = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(
+        data,
+        partition((item) => item.active),
+      );
+
+    expectTypeOf(byActive([{ active: true }])).branded.toEqualTypeOf<
+      [{ active: true }[], { active: true }[]]
+    >();
+  });
+
   test("non-guard predicate", () => {
     expectTypeOf(
       pipe([1, "a"], partition(constant($typed<boolean>()))),
@@ -238,4 +285,26 @@ describe("data-last", () => {
       }),
     );
   });
+});
+
+test("callback items of a tuple with optional items", () => {
+  partition($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("callback items of a tuple with optional and rest items", () => {
+  partition($typed<[1?, ...2[]]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return true;
+  });
+});
+
+test("guard typed on the items of a tuple with optional and rest items", () => {
+  expectTypeOf(
+    partition($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+  ).toEqualTypeOf<[[1?], 2[]]>();
 });

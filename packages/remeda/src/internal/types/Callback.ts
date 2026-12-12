@@ -1,22 +1,23 @@
 import type { EnumerableStringKeyOf } from "./EnumerableStringKeyOf";
 import type { EnumerableStringKeyedValueOf } from "./EnumerableStringKeyedValueOf";
-import type { IterableContainer } from "./IterableContainer";
+import type { ItemOf } from "./ItemOf";
 import type { NonEmptyPrefix } from "./NonEmptyPrefix";
+import type { TupleParts } from "./TupleParts";
 
 /**
  * The callback the native array methods take.
  */
 export type ArrayCallback<
-  T extends IterableContainer = IterableContainer,
+  T extends readonly unknown[] = readonly unknown[],
   R = unknown,
-> = (value: T[number], index: number, data: T) => R;
+> = (value: DeferredCallbackValue<T>, index: number, data: T) => R;
 
 /**
  * `ArrayCallback` as a type predicate; TypeScript has no
  * `ArrayCallback<T, is S>` syntax.
  */
-export type ArrayTypePredicate<T extends IterableContainer, S> = (
-  value: T[number],
+export type ArrayTypePredicate<T extends readonly unknown[], S> = (
+  value: DeferredCallbackValue<T>,
   index: number,
   data: T,
 ) => value is S;
@@ -27,8 +28,8 @@ export type ArrayTypePredicate<T extends IterableContainer, S> = (
  *
  * @see NonEmptyPrefix
  */
-export type LazyCallback<T extends IterableContainer, R = unknown> = (
-  value: T[number],
+export type LazyCallback<T extends readonly unknown[], R = unknown> = (
+  value: DeferredCallbackValue<T>,
   index: number,
   data: Readonly<NonEmptyPrefix<T>>,
 ) => R;
@@ -36,8 +37,8 @@ export type LazyCallback<T extends IterableContainer, R = unknown> = (
 /**
  * `LazyCallback` as a type predicate.
  */
-export type LazyTypePredicate<T extends IterableContainer, S> = (
-  value: T[number],
+export type LazyTypePredicate<T extends readonly unknown[], S> = (
+  value: DeferredCallbackValue<T>,
   index: number,
   data: Readonly<NonEmptyPrefix<T>>,
 ) => value is S;
@@ -46,7 +47,7 @@ export type LazyTypePredicate<T extends IterableContainer, S> = (
  * The callback for each enumerable string-keyed entry of an object, the ones
  * `Object.entries` lists.
  */
-export type ObjectCallback<T extends object = object, R = unknown> = (
+export type ObjectCallback<T = object, R = unknown> = (
   value: EnumerableStringKeyedValueOf<T>,
   key: EnumerableStringKeyOf<T>,
   data: T,
@@ -56,10 +57,24 @@ export type ObjectCallback<T extends object = object, R = unknown> = (
  * `ObjectCallback` as a type predicate.
  */
 export type ObjectTypePredicate<
-  T extends object,
+  T,
   S extends EnumerableStringKeyedValueOf<T>,
 > = (
   value: EnumerableStringKeyedValueOf<T>,
   key: EnumerableStringKeyOf<T>,
   data: T,
 ) => value is S;
+
+type DeferredCallbackValue<T extends readonly unknown[]> =
+  // Stays deferred while `T` is a type parameter, so a type predicate isn't
+  // limited to the item types: it can narrow to a supertype or a disjoint
+  // type. The other callbacks share it so that every overload types an inline
+  // callback the same way.
+  (T extends unknown ? CallbackValue<T>[] : never)[number];
+
+type CallbackValue<T extends readonly unknown[]> =
+  TupleParts<T>["optional"] extends readonly []
+    ? // For optional items TypeScript adds `undefined` to `T[number]` although
+      // it isn't actually a valid value of the tuple.
+      T[number]
+    : ItemOf<T>;

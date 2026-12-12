@@ -37,6 +37,12 @@ test("union data with distinct omitted prop on a single element", () => {
   ).toEqualTypeOf<EmptyObject | { b: string }>();
 });
 
+test("union data with keys array of props from different elements", () => {
+  expectTypeOf(
+    omit($typed<{ a: 1; c: 3 } | { b: 2; d: 4 }>(), $typed<("a" | "b")[]>()),
+  ).toEqualTypeOf<{ a?: 1; c: 3 } | { b?: 2; d: 4 }>();
+});
+
 test("omit everything", () => {
   expectTypeOf(
     omit({ a: "hello", b: "world" }, ["a", "b"]),

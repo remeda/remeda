@@ -1,35 +1,40 @@
 import type { IsNever, NonNegativeInteger, Writable } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
-import type { CoercedArray } from "./internal/types/CoercedArray";
-import type { IterableContainer } from "./internal/types/IterableContainer";
 import type { NTuple } from "./internal/types/NTuple";
 import type { PartialArray } from "./internal/types/PartialArray";
+import type { RestItemsOf } from "./internal/types/RestItemsOf";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type Sampled<T extends IterableContainer, N extends number> = [N] extends [0]
-  ? // Short-circuit on trivial inputs.
-    []
-  : [T["length"]] extends [0]
-    ? []
-    : IsNever<NonNegativeInteger<N>> extends true
-      ? SampledPrimitive<T>
-      : IsLongerThan<T, N> extends true
-        ? SampledLiteral<T, N>
-        : // If our tuple can never fulfil the sample size the only valid sample
-          // is the whole input tuple. Because it's a shallow clone we also
-          // strip any readonly-ness.
-          Writable<T>;
+type Sampled<T extends readonly unknown[], N extends number> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? [N] extends [0]
+      ? // Short-circuit on trivial inputs.
+        []
+      : [T["length"]] extends [0]
+        ? []
+        : IsNever<NonNegativeInteger<N>> extends true
+          ? SampledPrimitive<T>
+          : TupleParts<T>["optional"] extends readonly []
+            ? IsLongerThan<T, N> extends true
+              ? SampledLiteral<T, N>
+              : // If our tuple can never fulfil the sample size the only valid
+                // sample is the whole input tuple. Because it's a shallow clone
+                // we also strip any readonly-ness.
+                Writable<T>
+            : // TODO: Optional items fall back to the output for a non-literal sample size, which also has samples of other sizes. Sampling each way the optional items play out, as if they were required, would only give samples of the sample size, or the whole input when it's shorter.
+              SampledPrimitive<T>
+    : never;
 
 /**
  * When N is not a non-negative integer **literal** we can't use it in our
  * reconstructing logic so we fallback to a simpler definition of the output of
  * sample, which is any sub-tuple shape of T, of **any length**.
  */
-type SampledPrimitive<T extends IterableContainer> = [
+type SampledPrimitive<T extends readonly unknown[]> = [
   ...FixedSubTuples<TupleParts<T>["required"]>,
-  // TODO: This might be accurate, but We currently have no tests that check optional elements!
   ...PartialArray<FixedSubTuples<TupleParts<T>["optional"]>>,
-  ...CoercedArray<TupleParts<T>["item"]>,
+  ...RestItemsOf<T>,
   ...FixedSubTuples<TupleParts<T>["suffix"]>,
 ];
 
@@ -37,17 +42,14 @@ type SampledPrimitive<T extends IterableContainer> = [
  * Knowing N is a non-negative literal integer we can construct all sub-tuples
  * of T that are exactly N elements long.
  */
-type SampledLiteral<T extends IterableContainer, N extends number> =
+type SampledLiteral<T extends readonly unknown[], N extends number> =
   | Combinations<
       [
         ...TupleParts<T>["required"],
-        // TODO: This deliberately ignores optional elements which we don't have tests for either. In order to handle optional elements we can treat the "optional" tuple-part as more required elements.
         // We add N elements of the `item` type to the tuple so that we
         // consider any combination possible of elements of the prefix items,
         // any amount of rest items, and suffix items.
-        ...(IsNever<TupleParts<T>["item"]> extends true
-          ? []
-          : NTuple<TupleParts<T>["item"], N>),
+        ...(number extends T["length"] ? NTuple<TupleParts<T>["item"], N> : []),
         ...TupleParts<T>["suffix"],
       ],
       N
@@ -57,7 +59,6 @@ type SampledLiteral<T extends IterableContainer, N extends number> =
   // one sub-tuple at each length from the minimum length of T and up to N-1.
   | SubSampled<
       TupleParts<T>["required"],
-      // TODO: This deliberately ignores optional elements which we don't have tests for either. In order to handle optional elements we can treat the "optional" tuple-part as more required elements.
       TupleParts<T>["item"],
       TupleParts<T>["suffix"],
       N
@@ -81,10 +82,15 @@ type SubSampled<
       : [...Prefix, ...Suffix] | SubSampled<[...Prefix, Item], Item, Suffix, N>;
 
 type IsLongerThan<T extends readonly unknown[], N extends number> =
-  // Checking for `undefined` is a neat trick to avoid needing to compare
-  // integer literals because if N overflows the tuple then the type for that
-  // element will be `undefined`. This only works for fixed tuples!
-  [T[N]] extends [undefined] ? false : true;
+  // An array with a rest element can always be longer.
+  number extends T["length"]
+    ? true
+    : // Checking for `undefined` is a neat trick to avoid needing to compare
+      // integer literals because if N overflows the tuple then the type for
+      // that element will be `undefined`.
+      [T[N]] extends [undefined]
+      ? false
+      : true;
 
 // Assuming T is a fixed tuple we build all it's possible sub-tuples.
 type FixedSubTuples<T> = T extends readonly [infer Head, ...infer Rest]
@@ -96,7 +102,7 @@ type FixedSubTuples<T> = T extends readonly [infer Head, ...infer Rest]
  * Compute all combinations (sub-tuples) of T of exactly length N.
  */
 type Combinations<
-  T extends IterableContainer,
+  T extends readonly unknown[],
   N extends number,
   // Used an an incrementor that keeps track of the depth of the recursion.
   Counter extends readonly unknown[] = [],
@@ -135,7 +141,7 @@ type Combinations<
  * @dataFirst
  * @category Array
  */
-export function sample<const T extends IterableContainer, N extends number>(
+export function sample<const T extends readonly unknown[], N extends number>(
   data: T,
   sampleSize: N,
 ): Sampled<T, N>;
@@ -160,12 +166,12 @@ export function sample<const T extends IterableContainer, N extends number>(
  * @dataLast
  * @category Array
  */
-export function sample<const T extends IterableContainer, N extends number>(
+export function sample<const T extends readonly unknown[], N extends number>(
   sampleSize: N,
 ): (data: T) => Sampled<T, N>;
 
 export function sample(
-  dataOrSampleSize: IterableContainer | number,
+  dataOrSampleSize: readonly unknown[] | number,
   sampleSize?: number,
 ): unknown {
   return purry2(

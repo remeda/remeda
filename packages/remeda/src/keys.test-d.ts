@@ -1,5 +1,6 @@
 import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { keys } from "./keys";
 import { pipe } from "./pipe";
 
@@ -8,7 +9,7 @@ declare const SYMBOL_B: unique symbol;
 
 describe("arrays", () => {
   test("empty tuple", () => {
-    const result = keys([] as []);
+    const result = keys($typed<[]>());
 
     expectTypeOf(result).toEqualTypeOf<[]>();
   });
@@ -179,4 +180,18 @@ test("branded keys (issue #752)", () => {
   expectTypeOf(
     keys({} as Record<Tagged<string, "color">, string>),
   ).toEqualTypeOf<Tagged<string, "color">[]>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(keys($typed<[1?, 2?]>())).toEqualTypeOf<["0"?, "1"?]>();
+});
+
+test("tuple with required and optional items", () => {
+  expectTypeOf(keys($typed<[1, 2?]>())).toEqualTypeOf<["0", "1"?]>();
+});
+
+test("tuple with optional items and a rest tail", () => {
+  expectTypeOf(keys($typed<[1, 2?, ...3[]]>())).toEqualTypeOf<
+    ["0", "1"?, ...`${number}`[]]
+  >();
 });

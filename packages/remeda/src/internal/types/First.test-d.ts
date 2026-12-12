@@ -1,12 +1,12 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../../../test/$typed";
 import type { First } from "./First";
-import type { IterableContainer } from "./IterableContainer";
 
-declare function first<T extends IterableContainer>(data: T): First<T>;
+declare function first<T extends readonly unknown[]>(data: T): First<T>;
 
 describe("tuple shapes", () => {
   test("empty tuple", () => {
-    expectTypeOf(first([])).toEqualTypeOf<undefined>();
+    expectTypeOf(first($typed<[]>())).toEqualTypeOf<undefined>();
   });
 
   test("fixed tuple", () => {
@@ -15,7 +15,7 @@ describe("tuple shapes", () => {
 
   test("optional tuple", () => {
     expectTypeOf(first([] as ["a"?, "b"?, "c"?])).toEqualTypeOf<
-      "a" | "b" | "c" | undefined
+      "a" | undefined
     >();
   });
 
@@ -35,7 +35,7 @@ describe("tuple shapes", () => {
 
   test("optional-prefix array", () => {
     expectTypeOf(first([] as ["a"?, ..."b"[]])).toEqualTypeOf<
-      "a" | "b" | undefined
+      "a" | undefined
     >();
   });
 

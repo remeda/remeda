@@ -1,4 +1,5 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { only } from "./only";
 
 test("simple array", () => {
@@ -26,9 +27,7 @@ test("array with more than one item", () => {
 });
 
 test("trivial empty array", () => {
-  const result = only([] as []);
-
-  expectTypeOf(result).toEqualTypeOf<undefined>();
+  expectTypeOf(only($typed<[]>())).toEqualTypeOf<undefined>();
 });
 
 test("array with last", () => {
@@ -58,13 +57,19 @@ test("tuple with first and last", () => {
 test("tuple with optional and array", () => {
   const result = only(["a", 1] as [string?, ...number[]]);
 
-  expectTypeOf(result).toEqualTypeOf<number | string | undefined>();
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
 });
 
 test("tuple with all optional", () => {
   const result = only(["a", 1] as [string?, number?]);
 
-  expectTypeOf(result).toEqualTypeOf<number | string | undefined>();
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
+});
+
+test("tuple with required and optional", () => {
+  const result = only(["a", 1] as [string, number?]);
+
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
 });
 
 test("simple readonly array", () => {
@@ -112,13 +117,13 @@ test("readonly tuple with last", () => {
 test("readonly tuple with optional and array", () => {
   const result = only(["a", 1] as readonly [string?, ...number[]]);
 
-  expectTypeOf(result).toEqualTypeOf<number | string | undefined>();
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
 });
 
 test("readonly tuple with all optional", () => {
   const result = only(["a", 1] as readonly [string?, number?]);
 
-  expectTypeOf(result).toEqualTypeOf<number | string | undefined>();
+  expectTypeOf(result).toEqualTypeOf<string | undefined>();
 });
 
 // https://github.com/remeda/remeda/issues/1353
@@ -126,4 +131,8 @@ test("union of tuple shapes", () => {
   expectTypeOf(only(["a"] as ["a"] | ["b"] | ["c"])).toEqualTypeOf<
     "a" | "b" | "c"
   >();
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(only([1])).toEqualTypeOf<number>();
 });

@@ -1,33 +1,45 @@
-import type { IterableContainer } from "./internal/types/IterableContainer";
 import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
 import type { StrictFunction } from "./internal/types/StrictFunction";
-import type { TupleSplits } from "./internal/types/TupleSplits";
+import type { Suffixes } from "./internal/types/Suffixes";
 
 type PartialLastBindError<
   Message extends string,
   Metadata = never,
 > = RemedaTypeError<"partialLastBind", Message, { metadata: Metadata }>;
 
-type TupleSuffix<T extends IterableContainer> = TupleSplits<T>["right"];
+// Inside a generic function, `Suffixes` stays deferred on generic rest params
+// (`...args: [...Args, Last]`), and TypeScript can't check an argument against
+// a deferred conditional type. Through an indexed access it checks the
+// argument against the type's constraint instead, where `Args` is `unknown[]`.
+type BindableSuffixes<T extends readonly unknown[]> = (T extends unknown
+  ? { suffixes: Suffixes<T> }
+  : never)["suffixes"];
 
 type RemoveSuffix<
-  T extends IterableContainer,
-  Suffix extends TupleSuffix<T>,
+  T extends readonly unknown[],
+  Suffix extends readonly unknown[],
 > = Suffix extends readonly []
   ? T
   : T extends readonly [...infer TRest, infer TLast]
-    ? Suffix extends readonly [...infer SuffixRest, infer _SuffixLast]
-      ? // SuffixLast extends TLast.
-        RemoveSuffix<TRest, SuffixRest>
+    ? Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
+      ? // A parameter list in a union that the bound argument doesn't fit
+        // isn't the one that is called.
+        [SuffixLast] extends [TLast]
+        ? RemoveSuffix<TRest, SuffixRest>
+        : never
       : // Suffix (as a whole) extends readonly TLast[].
         // Suffix could possibly be empty, so this has to be TLast?.
         [...RemoveSuffix<TRest, Suffix>, TLast?]
     : // T has an optional or rest parameter last. If T is a parameter list,
       // this can only happen if we have optional arguments or a rest param;
       // both cases are similar.
-      T extends readonly [...infer TRest, unknown?]
-      ? Suffix extends readonly [...infer SuffixRest, infer _SuffixLast]
-        ? RemoveSuffix<TRest, SuffixRest>
+      T extends readonly [...infer TRest, (infer TLast)?]
+      ? Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
+        ? // A rest item is read through its index: inferring it strips
+          // TypeScript's internal `missing` type (see `TupleParts`).
+          [SuffixLast] extends [number extends T["length"] ? T[number] : TLast]
+          ? RemoveSuffix<TRest, SuffixRest>
+          : never
         : TRest
       : // We got passed a parameter list that isn't what we expected; this
         // is an internal error.
@@ -67,13 +79,13 @@ type RemoveSuffix<
  */
 export function partialLastBind<
   F extends StrictFunction,
-  SuffixArgs extends TupleSuffix<Parameters<F>>,
+  SuffixArgs extends BindableSuffixes<Parameters<F>>,
   RemovedSuffix extends RemoveSuffix<Parameters<F>, SuffixArgs>,
 >(
   func: F,
   ...partial: SuffixArgs
 ): (
-  ...rest: RemovedSuffix extends IterableContainer ? RemovedSuffix : never
+  ...rest: RemovedSuffix extends readonly unknown[] ? RemovedSuffix : never
 ) => ReturnType<F> {
   // @ts-expect-error [ts2345, ts2322] -- TypeScript infers the generic sub-
   // types too eagerly, making itself blind to the fact that the types match

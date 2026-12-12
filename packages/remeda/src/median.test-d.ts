@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { median } from "./median";
 import { pipe } from "./pipe";
 
@@ -58,4 +59,12 @@ describe("dataLast", () => {
 
     expectTypeOf(result).toEqualTypeOf<number | undefined>();
   });
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(median([1, 2])).toEqualTypeOf<number>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(median($typed<[1?, 2?]>())).toEqualTypeOf<number | undefined>();
 });

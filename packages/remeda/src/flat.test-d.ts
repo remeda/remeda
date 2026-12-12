@@ -1,7 +1,9 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { flat } from "./flat";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 import { pipe } from "./pipe";
+import { sortBy } from "./sortBy";
 
 test("works on empty arrays", () => {
   const result = flat([], 1);
@@ -176,4 +178,22 @@ test("doesn't accept non-integer depths in pipe", () => {
       0.5,
     ),
   );
+});
+
+test("inner tuples with optional items", () => {
+  expectTypeOf(flat($typed<[[1?, 2?], ["a"?, "b"?]]>())).toEqualTypeOf<
+    ["a"?, "b"?] | [1, "a"?, "b"?] | [1, 2, "a"?, "b"?]
+  >();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(flat($typed<[[1]?, [2]?]>())).toEqualTypeOf<[] | [1] | [1, 2]>();
+});
+
+test("as the data of a function with a callback", () => {
+  sortBy(flat([] as { a: number }[][]), (item) => {
+    expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+
+    return item.a;
+  });
 });

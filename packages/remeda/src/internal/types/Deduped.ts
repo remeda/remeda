@@ -1,5 +1,5 @@
+import type { ItemOf } from "./ItemOf";
 import type { NonEmptyArray } from "./NonEmptyArray";
-import type { IterableContainer } from "./IterableContainer";
 
 /**
  * The result of running a function that would dedupe an array (`unique`,
@@ -15,14 +15,14 @@ import type { IterableContainer } from "./IterableContainer";
  * first), but to make this utility the most useful we kept it simple and
  * generic for now.
  */
-export type Deduped<T extends IterableContainer> = T extends readonly []
+export type Deduped<T extends readonly unknown[]> = T extends readonly []
   ? []
   : T extends readonly [infer Head, ...infer Rest]
     ? // has a first item, we can copy it over. The rest of the array is made of
       // whatever comes after that item.
-      [Head, ...Rest[number][]]
+      [Head, ...ItemOf<Rest>[]]
     : T extends readonly [...unknown[], unknown]
       ? // is non empty, we can at least say that the output is non-empty as
         // well.
-        NonEmptyArray<T[number]>
-      : T[number][];
+        NonEmptyArray<ItemOf<T>>
+      : ItemOf<T>[];

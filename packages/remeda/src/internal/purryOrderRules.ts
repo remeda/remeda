@@ -25,7 +25,7 @@ import type { NonEmptyArray } from "./types/NonEmptyArray";
 export type OrderRule<T = unknown> =
   Projection<T> | readonly [projection: Projection<T>, direction: Direction];
 
-export type OrderRules<T = unknown> = Readonly<NonEmptyArray<OrderRule<T>>>;
+export type OrderRules<T> = Readonly<NonEmptyArray<OrderRule<T>>>;
 
 type Projection<T> = (x: T) => Comparable;
 type Direction = "asc" | "desc";

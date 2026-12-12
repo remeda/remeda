@@ -16,11 +16,12 @@ import type {
 } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { First } from "./internal/types/First";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { Narrowed } from "./internal/types/Narrowed";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type Found<T extends IterableContainer, Condition> =
+type Found<T, Condition> =
   // We distribute the array type to support unions of arrays/tuples.
   T extends unknown
     ? FoundInFixedTuple<
@@ -49,33 +50,37 @@ type Found<T extends IterableContainer, Condition> =
 
 // This type only works under the assumption that T is a simple fixed tuple (no
 // optional items and no rest items)!
-type FoundInFixedTuple<T, Condition, Fallback> = T extends readonly [
-  infer Head,
-  ...infer Rest,
-]
-  ? Assignability<
-      Head,
-      Condition,
-      {
-        full: Head;
-
-        // Because the match isn't full we need to also consider the rest of the
+//
+// The items that might be found before the current one are collected in
+// `Matches`, which keeps every recursive call in tail position, so that
+// TypeScript allows it to go much deeper, as needed for long tuples.
+type FoundInFixedTuple<
+  T,
+  Condition,
+  Fallback,
+  Matches = never,
+> = T extends readonly [infer Head, ...infer Rest]
+  ? Assignability<Head, Condition> extends "full"
+    ? Matches | Head
+    : Assignability<Head, Condition> extends "partial"
+      ? // Because the match isn't full we need to also consider the rest of the
         // items too because in runtime we might skip the current item.
-        partial:
-          | Narrowed<Head, Condition>
-          | FoundInFixedTuple<Rest, Condition, Fallback>;
-        none: FoundInFixedTuple<Rest, Condition, Fallback>;
-      }
-    >
-  : Fallback;
+        FoundInFixedTuple<
+          Rest,
+          Condition,
+          Fallback,
+          Matches | Narrowed<Head, Condition>
+        >
+      : FoundInFixedTuple<Rest, Condition, Fallback, Matches>
+  : Matches | Fallback;
 
 // For non-type-narrowing predicates, we can only provide more refined type when
 // we know the predicate returns a constant literal boolean value.
 type FoundNonRefined<
-  T extends IterableContainer,
+  T extends readonly unknown[],
   IsItemIncluded extends boolean,
 > = boolean extends IsItemIncluded
-  ? T[number] | undefined
+  ? ItemOf<T> | undefined
   : IsItemIncluded extends true
     ? // `find(data, constant(true))` is equivalent to `first(data)`.
       First<T>
@@ -108,13 +113,13 @@ type FoundNonRefined<
  * @lazy
  * @category Array
  */
-export function find<T extends IterableContainer, Condition>(
+export function find<T extends TupleInferringArray, Condition>(
   data: T,
   predicate: ArrayTypePredicate<T, Condition>,
 ): Found<T, Condition>;
 
 export function find<
-  T extends IterableContainer,
+  T extends TupleInferringArray,
   IsItemIncluded extends boolean,
 >(
   data: T,
@@ -152,20 +157,21 @@ export function find<
  * @lazy
  * @category Array
  */
-export function find<T extends IterableContainer, Condition>(
+export function find<T extends TupleInferringArray, Condition>(
   predicate: LazyTypePredicate<T, Condition>,
 ): (data: T) => Found<T, Condition>;
 
 export function find<
-  T extends IterableContainer,
+  T extends TupleInferringArray,
   IsItemIncluded extends boolean,
 >(
   predicate: LazyCallback<T, IsItemIncluded>,
 ): (data: T) => FoundNonRefined<T, IsItemIncluded>;
 
 export function find(
-  dataOrPredicate: IterableContainer | LazyCallback<IterableContainer, boolean>,
-  predicate?: ArrayCallback<IterableContainer, boolean>,
+  dataOrPredicate:
+    readonly unknown[] | LazyCallback<readonly unknown[], boolean>,
+  predicate?: ArrayCallback<readonly unknown[], boolean>,
 ): unknown {
   return typeof dataOrPredicate === "function"
     ? withLazyImplementation(

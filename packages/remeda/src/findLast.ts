@@ -1,3 +1,4 @@
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { LastArrayElement } from "type-fest";
 import type { Assignability } from "./internal/types/Assignability";
 import type {
@@ -5,11 +6,11 @@ import type {
   ArrayTypePredicate,
 } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { IterableContainer } from "./internal/types/IterableContainer";
 import type { Narrowed } from "./internal/types/Narrowed";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type FoundLast<T extends IterableContainer, Condition> =
+type FoundLast<T, Condition> =
   // We distribute the array type to support unions of arrays/tuples.
   T extends unknown
     ? FoundLastInFixedTuple<
@@ -38,33 +39,37 @@ type FoundLast<T extends IterableContainer, Condition> =
 
 // This type only works under the assumption that T is a simple fixed tuple (no
 // optional items and no rest items)!
-type FoundLastInFixedTuple<T, Condition, Fallback> = T extends readonly [
-  ...infer Rest,
-  infer Last,
-]
-  ? Assignability<
-      Last,
-      Condition,
-      {
-        full: Last;
-
-        // Because the match isn't full we need to also consider the rest of the
+//
+// The items that might be found after the current one are collected in
+// `Matches`, which keeps every recursive call in tail position, so that
+// TypeScript allows it to go much deeper, as needed for long tuples.
+type FoundLastInFixedTuple<
+  T,
+  Condition,
+  Fallback,
+  Matches = never,
+> = T extends readonly [...infer Rest, infer Last]
+  ? Assignability<Last, Condition> extends "full"
+    ? Matches | Last
+    : Assignability<Last, Condition> extends "partial"
+      ? // Because the match isn't full we need to also consider the rest of the
         // items too because in runtime we might skip the current item.
-        partial:
-          | Narrowed<Last, Condition>
-          | FoundLastInFixedTuple<Rest, Condition, Fallback>;
-        none: FoundLastInFixedTuple<Rest, Condition, Fallback>;
-      }
-    >
-  : Fallback;
+        FoundLastInFixedTuple<
+          Rest,
+          Condition,
+          Fallback,
+          Matches | Narrowed<Last, Condition>
+        >
+      : FoundLastInFixedTuple<Rest, Condition, Fallback, Matches>
+  : Matches | Fallback;
 
 // For non-type-narrowing predicates, we can only provide more refined type when
 // we know the predicate returns a constant literal boolean value.
 type FoundLastNonRefined<
-  T extends IterableContainer,
+  T extends readonly unknown[],
   IsItemIncluded extends boolean,
 > = boolean extends IsItemIncluded
-  ? T[number] | undefined
+  ? ItemOf<T> | undefined
   : IsItemIncluded extends true
     ? // `findLast(data, constant(true))` is equivalent to `last(data)`.
       LastArrayElement<T>
@@ -96,13 +101,13 @@ type FoundLastNonRefined<
  * @dataFirst
  * @category Array
  */
-export function findLast<T extends IterableContainer, Condition>(
+export function findLast<T extends TupleInferringArray, Condition>(
   data: T,
   predicate: ArrayTypePredicate<T, Condition>,
 ): FoundLast<T, Condition>;
 
 export function findLast<
-  T extends IterableContainer,
+  T extends TupleInferringArray,
   IsItemIncluded extends boolean,
 >(
   data: T,
@@ -137,12 +142,12 @@ export function findLast<
  * @dataLast
  * @category Array
  */
-export function findLast<T extends IterableContainer, Condition>(
+export function findLast<T extends TupleInferringArray, Condition>(
   predicate: ArrayTypePredicate<T, Condition>,
 ): (data: T) => FoundLast<T, Condition>;
 
 export function findLast<
-  T extends IterableContainer,
+  T extends TupleInferringArray,
   IsItemIncluded extends boolean,
 >(
   predicate: ArrayCallback<T, IsItemIncluded>,
@@ -150,8 +155,8 @@ export function findLast<
 
 export function findLast(
   dataOrPredicate:
-    IterableContainer | ArrayCallback<IterableContainer, boolean>,
-  predicate?: ArrayCallback<IterableContainer, boolean>,
+    readonly unknown[] | ArrayCallback<readonly unknown[], boolean>,
+  predicate?: ArrayCallback<readonly unknown[], boolean>,
 ): unknown {
   return typeof dataOrPredicate === "function"
     ? dataLast(dataOrPredicate)

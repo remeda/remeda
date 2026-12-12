@@ -1,138 +1,230 @@
-import type { Simplify } from "type-fest";
-import type { IterableContainer } from "./IterableContainer";
-import type { RemedaTypeError } from "./RemedaTypeError";
+import type { TupleOf } from "type-fest";
 
 /**
  * Takes a tuple and returns the types that make up its parts. These parts
  * follow TypeScript's only supported format for arrays/tuples:
- * [<required>, <optional>, ...<rest>[], <suffix>].
+ * [<required>, <optional>, ...<item>[], <suffix>].
  *
- * There are some limitations to what shapes TypeScript supports:
- * tuples can only have a suffix if they also have a non-never rest element,
- * **and** tuples cannot have both an optional part and a suffix; this means
- * there are only 10 possible shapes for tuples:
- *   1.  Empty Tuples: `[]`.
- *   2.  Fixed Tuples: `[string, number]`.
- *   3.  Optional Tuples: `[string?, number?]`.
- *   4.  Mixed Tuples: `[string, number?]`.
- *   5.  Arrays: `string[]`.
- *   6.  Fixed-Prefix Arrays: `[string, ...string[]]`.
- *   7.  Optional-Prefix Arrays: `[number?, ...boolean[]]`.
- *   8.  Mixed-Prefix Arrays: `[string, number?, ...boolean[]]`.
- *   9.  Fixed-Suffix Arrays: `[...string[], string]`.
- *   10. Fixed-Elements Arrays: `[string, ...string[], string]`.
+ * The parts are:
+ * - `required`: A fixed tuple of the required items at the start of the tuple.
+ * - `optional`: A fixed tuple of the optional items that follow `required`,
+ *   without the optional modifier (`[string?]` is `[string]`); wrap it with
+ *   `PartialArray` to add it back.
+ * - `item`: The type of the rest element's items: a single type, not a tuple;
+ *   `never` when there is no rest element. Use `RestItemsOf` to spread the rest
+ *   items into a new tuple.
+ * - `suffix`: A fixed tuple of the required items after the rest element.
+ *
+ * Each tuple part is `[]` when the tuple doesn't have that part.
+ *
+ * TypeScript only allows a suffix after a rest element, and not together with
+ * optional items, so there are only 10 possible shapes for tuples:
+ *   1.  Empty Tuples (none): `[]`.
+ *   2.  Fixed Tuples (required): `[string, number]`.
+ *   3.  Optional Tuples (optional): `[string?, number?]`.
+ *   4.  Mixed Tuples (required, optional): `[string, number?]`.
+ *   5.  Arrays (item): `string[]`.
+ *   6.  Fixed-Prefix Arrays (required, item): `[string, ...number[]]`.
+ *   7.  Optional-Prefix Arrays (optional, item): `[string?, ...number[]]`.
+ *   8.  Mixed-Prefix Arrays (required, optional, item): `[string, number?, ...boolean[]]`.
+ *   9.  Fixed-Suffix Arrays (item, suffix): `[...string[], number]`.
+ *   10. Fixed-Elements Arrays (required, item, suffix): `[string, ...number[], boolean]`.
  *
  * @example [
  *   ...TupleParts<T>["required"],
  *   ...PartialArray<TupleParts<T>["optional"]>,
- *   ...CoercedArray<TupleParts<T>["item"]>,
+ *   ...RestItemsOf<T>,
  *   ...TupleParts<T>["suffix"],
  * ].
  */
-export type TupleParts<
-  T extends IterableContainer,
-  Prefix extends unknown[] = [],
-> = T extends readonly [infer Head, ...infer Tail]
-  ? // The first step to building the tuple parts is to remove the extract (and
-    // remove) the required prefix from the tuple.
-    TupleParts<Tail, [...Prefix, Head]>
-  : // We wrap everything with `Simplify` to flatten all the intersections we
-    // use to construct the type.
-    Simplify<
-      {
-        /**
-         * A fixed tuple that defines the part of the tuple where all its
-         * elements are required. This will always be the first part of the
-         * tuple and will never contain any optional or rest elements. When the
-         * array doesn't have a required part this will be an empty tuple
-         * (`[]`).
-         */
-        required: Prefix;
-      } & TuplePartsWithoutRequired<T>
-    >;
+export type TupleParts<T> =
+  // Inferring the items also unwraps tuples that TypeScript otherwise keeps
+  // wrapped, like `NoInfer<T>` in a type predicate.
+  T extends readonly [...infer Items]
+    ? number extends T["length"]
+      ? // Arrays types (shapes 5-10), including intersection or interfaces.
+        [Items] extends [T]
+        ? // Simple array shapes.
+          ArrayParts<T>
+        : // Intersections (e.g., a tagged array), and interfaces that extend
+          // an array (e.g., `RegExpMatchArray`): TypeScript infers `unknown[]`
+          // for their items.
+          {
+            // Only the first item of an array that TypeScript can't infer
+            // whole is still inferred, when it's required.
+            required: T extends readonly [infer Item, ...unknown[]]
+              ? [Item]
+              : [];
+            optional: [];
+            // The other items are typed as any of the array's items.
+            item: T[number];
+            // The suffix only keeps whether there is one.
+            suffix: T extends readonly [...unknown[], unknown]
+              ? [T[number]]
+              : [];
+          }
+      : // Fixed tuples (shapes 1-4), including intersection or interfaces.
+        number extends Items["length"]
+        ? // Intersections (e.g., a tagged tuple) and interfaces that extend
+          // one: TypeScript infers `unknown[]` for their items, but their
+          // length is still fixed.
+          IntersectionParts<T>
+        : // Simple tuple shapes.
+          T extends Required<T>
+          ? // A (possibly empty) fixed tuple (shapes 1-2).
+            { required: Items; optional: []; item: never; suffix: [] }
+          : // With optional items (shapes 3-4).
+            StrictRequired<Items> extends readonly [
+                ...ShortestLength<Items>,
+                ...infer OptionalItems,
+              ]
+            ? {
+                required: ItemsAt<Items, ShortestLength<Items>>;
+                optional: OptionalItems;
+                item: never;
+                suffix: [];
+              }
+            : // The items always start with as many items as the shortest
+              // length, so this branch should be unreachable.
+              never
+    : never;
 
-// This is an internal type and assumes that the tuple has no required prefix!
-type TuplePartsWithoutRequired<
-  T extends IterableContainer,
-  Suffix extends unknown[] = [],
-> = T extends readonly [...infer Head, infer Tail]
-  ? // Our tuple has no required prefix, now we extract (and remove) the
-    // required suffix from the tuple.
-    TuplePartsWithoutRequired<Head, [Tail, ...Suffix]>
-  : (Suffix extends readonly []
-      ? // By definition the tuple can only have an optional part when the
-        // suffix is *empty*.
-        TuplePartsWithoutFixed<T>
-      : // When the suffix is not empty we can skip the optional part and go
-        // directly to the rest part.
-        { optional: [] } & TuplePartsRest<T>) & {
-      /**
-       * A *fixed* tuple that defines the part of a tuple **after** a non-never
-       * rest parameter. These could never be optional elements, and could
-       * never contain another rest element. When the array doesn't have a
-       * required part this will be an empty tuple (`[]`).
-       */
-      suffix: Suffix;
-    };
+// Build the tuple parts for array shapes (5-10). We assume that `T` is already
+// narrowed and checked to a single (non-union) tuple with a rest item.
+type ArrayParts<
+  T,
+  Required extends readonly unknown[] = [],
+> = T extends readonly [infer Head, ...infer Remaining]
+  ? // Strip out the required items from the prefix.
+    ArrayParts<Remaining, [...Required, Head]>
+  : ArraySuffixParts<T, Required>;
 
-// This is an internal type and assumes that the tuple has no required parts
-// (neither prefix nor suffix).
-type TuplePartsWithoutFixed<
-  T extends IterableContainer,
-  Optional extends unknown[] = [],
-> =
+// Build the tuple parts for array shapes (5, 7, and 9). We assume that `T` is
+// already narrowed and checked to a single (non-union) tuple with a rest item.
+type ArraySuffixParts<
+  T,
+  Required,
+  Suffix extends readonly unknown[] = [],
+> = T extends readonly [...infer Remaining, infer Tail]
+  ? // Strip out the suffix items.
+    ArraySuffixParts<Remaining, Required, [Tail, ...Suffix]>
+  : ArrayOptionalParts<T, Required, Suffix>;
+
+// Build the tuple parts for array shapes (5 and 7). We assume that `T` is
+// already narrowed and checked to a single (non-union) tuple with a rest item.
+type ArrayOptionalParts<
+  T,
+  Required,
+  Suffix,
+  Optional extends readonly unknown[] = [],
   // Don't infer the head yet: for arrays of TypeScript's internal `missing`
   // type, TypeScript strips `missing` from an inferred optional element but
-  // not from the array's items, so the array would fail to match. Inferring is
-  // safe once we know the head is an optional tuple element.
+  // not from the array's items, so the array would fail to match. Inferring
+  // is safe once we know the head is an optional tuple element.
   // @see `$missingPropertyType`
-  T extends readonly [unknown?, ...infer Tail]
-    ? // Arrays match with themselves as the tail, and the empty tuple matches
-      // with `unknown[]`; either way all of T's items fit in the tail, which
-      // means there are no optional elements left to extract.
-      T[number][] extends Tail
-      ? {
-          /**
-           * A *fixed* tuple that defines the part of a tuple where all its
-           * elements are suffixed with the optional operator (`?`); but with
-           * the optional operator removed (e.g. `[string?]` would be
-           * represented as `[string]`). These elements can only follow the
-           * `required` part (which could be empty).
-           * To add the optional operator back, wrap the result with the
-           * `PartialArray` type.
-           * When the array doesn't have a required part this will be an empty
-           * tuple (`[]`).
-           *
-           * @example PartialArray<TupleParts<T>["optional"]>
-           */
-          optional: Optional;
-        } & TuplePartsRest<T>
-      : T extends readonly [(infer Head)?, ...unknown[]]
-        ? TuplePartsWithoutFixed<Tail, [...Optional, Head]>
-        : RemedaTypeError<
-            "TupleParts",
-            "Could not infer optional tuple element",
-            { type: never; metadata: T }
-          >
-    : RemedaTypeError<
-        "TupleParts",
-        "Unexpected tuple shape",
-        { type: never; metadata: T }
-      >;
+> = T extends readonly [unknown?, ...infer Remaining]
+  ? T[number][] extends Remaining
+    ? // Only simple arrays (shape 5) can have their first optional item removed
+      // and still extend the remaining shape. At this point our input has been
+      // fully processed and we can return all accumulated parts.
+      {
+        required: Required;
+        optional: Optional;
+        item: T[number];
+        suffix: Suffix;
+      }
+    : T extends readonly [(infer Head)?, ...unknown[]]
+      ? // Strip out the optional items.
+        ArrayOptionalParts<Remaining, Required, Suffix, [...Optional, Head]>
+      : // We already know `T` extends this shape, we just wanted to infer the
+        // type of the optional part, so this branch should be unreachable.
+        never
+  : // We assume that `T` is a simple array with an optional part (that might
+    // be empty); it should always extend the optional shape above, making this
+    // branch unreachable.
+    never;
 
-// This is an internal type and assumes that the tuple is either an empty tuple
-// `[]` or a simple array, all other parts of the tuple should be stripped
-// before using it.
-type TuplePartsRest<T extends IterableContainer> = {
-  /**
-   * The type for the rest parameter of the tuple, if any. Unlike the
-   * other parts of the tuple, this is a single type and not
-   * represented as an array/tuple. When a tuple doesn't have a rest
-   * element, this will be `never`. To convert this to a matching array
-   * type that could be spread into a new type use the `CoercedArray`
-   * type which handles the `never` case correctly.
-   *
-   * @example CoercedArray<TupleParts<T>["item"]>
-   */
-  item: T extends readonly [] ? never : T[number];
+// TypeScript infers `unknown[]` for an intersection with a tuple (e.g., a
+// tagged tuple), but its length and the item at each index still resolve, so
+// the parts are read from them: the items up to its shortest length are
+// required, the rest are optional.
+type IntersectionParts<
+  T extends readonly unknown[],
+  Lengths extends readonly unknown[] = TupleOf<T["length"]>,
+  // TODO [>2]: The array constraint lets the items be spread below; TypeScript 5.3 and earlier can't derive one from the mapped type.
+  RequiredItems extends readonly unknown[] = ItemsAt<T, ShortestOf<Lengths>>,
+> =
+  // Reading an optional item adds `undefined` to its type, unless it's read
+  // through `Required`.
+  ItemsAt<Required<T>, LongestOf<Lengths>> extends readonly [
+    ...RequiredItems,
+    ...infer OptionalItems extends readonly T[number][],
+  ]
+    ? {
+        required: RequiredItems;
+        optional: OptionalItems;
+        item: never;
+        suffix: [];
+      }
+    : never;
+
+// The shortest tuple in a union of tuples of `unknown` items: all the tuples
+// start with its items.
+type ShortestOf<
+  T extends readonly unknown[],
+  // The whole union, for comparing each of its tuples against the rest.
+  Undistributed = T,
+> = T extends unknown
+  ? [Undistributed] extends [readonly [...T, ...unknown[]]]
+    ? T
+    : never
+  : never;
+
+// The longest tuple in a union of tuples of `unknown` items: none of the tuples
+// has more items.
+type LongestOf<
+  T extends readonly unknown[],
+  // The whole union, for comparing each of its tuples against the rest.
+  Undistributed = T,
+> = T extends unknown
+  ? [Extract<Undistributed, readonly [...T, unknown, ...unknown[]]>] extends [
+      never,
+    ]
+    ? T
+    : never
+  : never;
+
+// A stricter version of the built-in `Required` where optional items keep
+// their type exactly as declared (e.g., `[a?: string | undefined]` results in
+// `[string | undefined]`). We assume that `T` is a tuple without a rest item.
+type StrictRequired<T> = UnwrappedItems<{
+  // Removing the optional modifier (`-?`) also strips `undefined` from an item
+  // that declares it, so each item is wrapped in a tuple that the modifier
+  // leaves alone.
+  [Index in keyof T]-?: T extends Readonly<Partial<Record<Index, infer Item>>>
+    ? // Reading an optional item adds `undefined` to its type, inferring it
+      // doesn't.
+      [Item]
+    : never;
+}>;
+
+// Undo the wrapping of each item of `StrictRequired`.
+type UnwrappedItems<T> = {
+  [Index in keyof T]: T[Index] extends readonly [infer Item] ? Item : never;
+};
+
+// A tuple of `unknown` items as long as the shortest of `T`'s lengths: growing
+// it one item at a time reaches that length first.
+type ShortestLength<
+  T extends readonly unknown[],
+  Counter extends readonly unknown[] = [],
+> = Counter["length"] extends T["length"]
+  ? Counter
+  : ShortestLength<T, [...Counter, unknown]>;
+
+// The items of `T` at each index of the tuple `Indices`. A mapped type only
+// keeps the shape of a tuple it maps through a type parameter, so `Indices` is
+// one.
+type ItemsAt<T, Indices> = {
+  [Index in keyof Indices]: T[Index & keyof T];
 };

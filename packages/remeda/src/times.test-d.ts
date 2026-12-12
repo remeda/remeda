@@ -1,5 +1,8 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { identity } from "./identity";
+import { pipe } from "./pipe";
+import { sortBy } from "./sortBy";
 import { times } from "./times";
 
 test("works with 0", () => {
@@ -79,4 +82,23 @@ test("could be 'disabled' with large literals", () => {
   expectTypeOf(result[0]).toEqualTypeOf<number>();
   expectTypeOf(result[45]).toEqualTypeOf<number>();
   expectTypeOf(result[56]).toEqualTypeOf<number | undefined>();
+});
+
+test("as the data of a function with a callback", () => {
+  sortBy(
+    times(3, () => ({ a: 1 })),
+    (item) => {
+      expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+
+      return item.a;
+    },
+  );
+});
+
+test("data-last with a callback that returns a type parameter", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! the call inside the wrapper is what's under test: while the callback's result is still a type parameter the step has to stay a function of the count.
+  const threeOf = <T>(fn: (index: number) => T): [T, T, T] =>
+    pipe($typed<3>(), times(fn));
+
+  expectTypeOf(threeOf(identity())).toEqualTypeOf<[number, number, number]>();
 });

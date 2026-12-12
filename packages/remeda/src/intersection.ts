@@ -6,6 +6,13 @@ import {
   type StoppableLazyEvaluator,
 } from "./internal/makeStoppable";
 import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
+
+type Intersected<T extends readonly unknown[], S extends readonly unknown[]> =
+  // We distribute the array type so that each array in a union of arrays keeps
+  // its own items.
+  T extends unknown ? (ItemOf<T> & ItemOf<S>)[] : never;
 
 /**
  * Returns a list of elements that exist in both array. The output maintains the
@@ -23,10 +30,10 @@ import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
  * @lazy
  * @category Array
  */
-export function intersection<T, S>(
-  data: readonly T[],
-  other: readonly S[],
-): (T & S)[];
+export function intersection<
+  T extends readonly unknown[],
+  S extends readonly unknown[],
+>(data: T, other: S): Intersected<T, S>;
 
 /**
  * Returns a list of elements that exist in both array. The output maintains the
@@ -43,9 +50,12 @@ export function intersection<T, S>(
  * @lazy
  * @category Array
  */
-export function intersection<S>(
-  other: readonly S[],
-): <T>(data: readonly T[]) => (T & S)[];
+export function intersection<S extends readonly unknown[], Deferral = unknown>(
+  other: S,
+): DeferredFunction<
+  <T extends readonly unknown[]>(data: T) => Intersected<T, S>,
+  Deferral
+>;
 
 export function intersection(
   dataOrOther: readonly unknown[],
