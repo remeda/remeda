@@ -103,7 +103,7 @@ type FixedSubTuples<T> = T extends readonly [infer Head, ...infer Rest]
  */
 type Combinations<
   T extends readonly unknown[],
-  N extends number,
+  N,
   // Used an an incrementor that keeps track of the depth of the recursion.
   Counter extends readonly unknown[] = [],
 > =

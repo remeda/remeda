@@ -68,7 +68,7 @@ type LiteralChunk<T extends readonly unknown[], N extends number> =
  */
 type ChunkFixedTuple<
   T,
-  N extends number,
+  N,
   // Important! Result is initialized with an empty array (and not `[[]]`)
   // because the result of `chunk` on an empty array is `[]` and not `[[]]`.
   Result = [],

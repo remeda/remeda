@@ -6,12 +6,12 @@ import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type Difference<A extends number, B extends number> =
+type Difference<A, B> =
   TupleOfLength<A> extends [...infer U, ...TupleOfLength<B>]
     ? U["length"]
     : never;
 
-type isLessThan<A extends number, B extends number> =
+type isLessThan<A, B> =
   IsEqual<A, B> extends true
     ? false
     : 0 extends A
@@ -20,10 +20,9 @@ type isLessThan<A extends number, B extends number> =
         ? false
         : isLessThan<Difference<A, 1>, Difference<B, 1>>;
 
-type TupleOfLength<
-  L extends number,
-  T extends readonly unknown[] = [],
-> = T["length"] extends L ? T : TupleOfLength<L, [...T, unknown]>;
+type TupleOfLength<L, T extends readonly unknown[] = []> = T["length"] extends L
+  ? T
+  : TupleOfLength<L, [...T, unknown]>;
 
 type IsNonNegativeIntegerLiteral<T extends number> = `${T}` extends `-${string}`
   ? false

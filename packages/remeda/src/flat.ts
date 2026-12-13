@@ -15,7 +15,7 @@ import type { TupleParts } from "./internal/types/TupleParts";
 
 type FlatArray<
   T extends readonly unknown[],
-  Depth extends number,
+  Depth,
   Iteration extends readonly unknown[] = [],
 > = Depth extends Iteration["length"]
   ? // Stopping condition for the recursion when the array is a tuple.
@@ -50,7 +50,7 @@ type FlatArray<
 // @see https://github.com/microsoft/TypeScript/blob/main/src/lib/es2019.array.d.ts#L1-L5
 type FlatSimpleArrayItems<
   T,
-  Depth extends number,
+  Depth,
   Iteration extends readonly unknown[] = [],
   IsDone extends boolean = false,
 > = {
