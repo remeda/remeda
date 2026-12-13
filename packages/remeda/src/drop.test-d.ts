@@ -12,9 +12,9 @@ describe("data-first", () => {
   });
 
   test("union of arrays", () => {
-    const result = drop([] as boolean[] | string[], 2);
-
-    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+    expectTypeOf(drop([] as boolean[] | string[], 2)).toEqualTypeOf<
+      boolean[] | string[]
+    >();
   });
 
   test("as the data of a function with a callback", () => {
@@ -34,9 +34,9 @@ describe("data-last", () => {
   });
 
   test("union of arrays", () => {
-    const result = pipe([] as boolean[] | string[], drop(2));
-
-    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+    expectTypeOf(pipe([] as boolean[] | string[], drop(2))).toEqualTypeOf<
+      boolean[] | string[]
+    >();
   });
 });
 
@@ -53,13 +53,12 @@ test("compiles inside a generic wrapper", () => {
 });
 
 test("data-last with a type parameter as `n`", () => {
-  // eslint-disable-next-line unicorn/consistent-function-scoping, @typescript-eslint/no-unnecessary-type-parameters -- Intentional! the call inside the wrapper is what's under test: while `n` is still a type parameter the step has to stay a function of the data.
-  function allButFirstN<T, N extends number>(
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- Intentional! while `n` is still a type parameter the step has to stay a function of the data.
+  const allButFirstN = <T, N extends number>(
     data: readonly T[],
     n: N,
-  ): readonly T[] {
-    return pipe(data, drop(n));
-  }
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! the call inside the wrapper is what's under test.
+  ): readonly T[] => pipe(data, drop(n));
 
   expectTypeOf(allButFirstN([1, 2, 3], 2)).toEqualTypeOf<readonly number[]>();
 });

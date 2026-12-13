@@ -4,14 +4,18 @@ import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
 import type { IsNever } from "type-fest";
 import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
 
-// Values that don't share a type with any of the items can't exclude any of
-// them, so they are rejected by intersecting them with `never`.
-type SharingTypes<Items, Values> =
-  IsNever<Extract<Values, Items> | Extract<Items, Values>> extends true
-    ? IsNever<Items> extends true
+type SharingTypes<
+  T extends readonly unknown[],
+  Other extends readonly unknown[],
+> =
+  IsNever<
+    Extract<Other[number], T[number]> | Extract<T[number], Other[number]>
+  > extends true
+    ? IsNever<T[number]> extends true
       ? // Data without items has nothing to exclude, whatever the values are.
         unknown
-      : never
+      : // Values that share no type with the items can't exclude any of them.
+        never
     : unknown;
 
 /**
@@ -39,11 +43,11 @@ export function difference<
   T extends readonly unknown[],
   // When the values aren't all items we infer them on their own, and only
   // require them to share a type with the items.
-  S extends readonly unknown[],
+  Other extends readonly unknown[],
 >(
   data: T,
-  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- `S` is readonly and `SharingTypes` is `unknown` or `never`; the rule doesn't resolve the conditional type (suspected typescript-eslint limitation).
-  other: S & SharingTypes<T[number], S[number]>,
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- `Other` is readonly and `SharingTypes` is `unknown` or `never`; the rule doesn't resolve the conditional type (suspected typescript-eslint limitation).
+  other: Other & SharingTypes<T, Other>,
 ): ArrayOfItems<T>;
 
 /**
@@ -67,14 +71,14 @@ export function difference<T extends readonly unknown[] = never>(
   other: readonly NoInfer<T[number]>[],
 ): (data: T) => ArrayOfItems<T>;
 
-export function difference<S extends readonly unknown[]>(
-  // Otherwise we allow S to be inferred directly from the operand.
-  other: S,
+export function difference<Other extends readonly unknown[]>(
+  // Otherwise we allow `Other` to be inferred directly from the operand.
+  other: Other,
 ): <T extends readonly unknown[]>(
   // The values don't have to be items, they only need to share a type with
   // them.
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- `T` is readonly and `SharingTypes` is `unknown` or `never`; the rule doesn't resolve the conditional type (suspected typescript-eslint limitation).
-  data: T & SharingTypes<T[number], S[number]>,
+  data: T & SharingTypes<T, Other>,
 ) => ArrayOfItems<T>;
 
 export function difference(

@@ -6,15 +6,13 @@ import { takeLast } from "./takeLast";
 
 describe("data-first", () => {
   test("tuple", () => {
-    const result = dropLast([1, "a", true] as const, 2);
-
-    expectTypeOf(result).toEqualTypeOf<[1]>();
+    expectTypeOf(dropLast([1, "a", true] as const, 2)).toEqualTypeOf<[1]>();
   });
 
   test("union of arrays", () => {
-    const result = dropLast([] as boolean[] | string[], 2);
-
-    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+    expectTypeOf(dropLast([] as boolean[] | string[], 2)).toEqualTypeOf<
+      boolean[] | string[]
+    >();
   });
 
   test("as the data of a function with a callback", () => {
@@ -28,15 +26,15 @@ describe("data-first", () => {
 
 describe("data-last", () => {
   test("tuple", () => {
-    const result = pipe([1, "a", true] as const, dropLast(2));
-
-    expectTypeOf(result).toEqualTypeOf<[1]>();
+    expectTypeOf(pipe([1, "a", true] as const, dropLast(2))).toEqualTypeOf<
+      [1]
+    >();
   });
 
   test("union of arrays", () => {
-    const result = pipe([] as boolean[] | string[], dropLast(2));
-
-    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+    expectTypeOf(pipe([] as boolean[] | string[], dropLast(2))).toEqualTypeOf<
+      boolean[] | string[]
+    >();
   });
 });
 
@@ -68,13 +66,12 @@ describe("compiles inside a generic wrapper", () => {
   });
 
   test("data-last with a type parameter as `n`", () => {
-    // eslint-disable-next-line unicorn/consistent-function-scoping, @typescript-eslint/no-unnecessary-type-parameters -- Intentional! the call inside the wrapper is what's under test: while `n` is still a type parameter the step has to stay a function of the data.
-    function allButLastN<T, N extends number>(
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- Intentional! while `n` is still a type parameter the step has to stay a function of the data.
+    const allButLastN = <T, N extends number>(
       data: readonly T[],
       n: N,
-    ): readonly T[] {
-      return pipe(data, dropLast(n));
-    }
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! the call inside the wrapper is what's under test.
+    ): readonly T[] => pipe(data, dropLast(n));
 
     expectTypeOf(allButLastN([1, 2, 3], 2)).toEqualTypeOf<readonly number[]>();
   });

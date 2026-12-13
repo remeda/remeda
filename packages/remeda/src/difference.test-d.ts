@@ -139,8 +139,11 @@ describe("dataLast", () => {
   });
 
   test("rejects values unrelated to the items", () => {
-    // @ts-expect-error [ts2345] -- The items aren't numbers like the values.
-    pipe(["a"], difference([2]));
+    pipe(
+      ["a"],
+      // @ts-expect-error [ts2345] -- The items aren't numbers like the values.
+      difference([2]),
+    );
   });
 });
 
@@ -178,8 +181,11 @@ describe("union of arrays", () => {
     });
 
     test("rejects values unrelated to the items beside an empty tuple", () => {
-      // @ts-expect-error [ts2345] -- The items aren't numbers like the values.
-      pipe($typed<[] | string[]>(), difference([2]));
+      pipe(
+        $typed<[] | string[]>(),
+        // @ts-expect-error [ts2345] -- The items aren't numbers like the values.
+        difference([2]),
+      );
     });
   });
 });

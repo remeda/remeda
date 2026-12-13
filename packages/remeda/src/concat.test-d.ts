@@ -39,21 +39,22 @@ test("array followed by a tuple with optional items", () => {
 });
 
 test("as the data of a function with a callback", () => {
-  sortBy(concat([] as { a: number }[], [] as { a: number }[]), (item) => {
-    expectTypeOf(item).toEqualTypeOf<{ a: number }>();
+  sortBy(
+    concat($typed<{ a: number }[]>(), $typed<{ a: number }[]>()),
+    (item) => {
+      expectTypeOf(item).toEqualTypeOf<{ a: number }>();
 
-    return item.a;
-  });
+      return item.a;
+    },
+  );
 });
 
 test("data-last with a type parameter as `other`", () => {
-  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! the call inside the wrapper is what's under test: while `other` is still a type parameter the step has to stay a function of the data.
-  function withOther<T extends readonly unknown[]>(
+  const withOther = <T extends readonly unknown[]>(
     data: readonly number[],
     other: T,
-  ): readonly (number | T[number])[] {
-    return pipe(data, concat(other));
-  }
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! the call inside the wrapper is what's under test: while `other` is still a type parameter the step has to stay a function of the data.
+  ): readonly (number | T[number])[] => pipe(data, concat(other));
 
   expectTypeOf(withOther([1], ["a"])).toEqualTypeOf<
     readonly (number | string)[]
