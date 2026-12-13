@@ -19,26 +19,25 @@ import type { TupleParts } from "./internal/types/TupleParts";
 // TODO [>2]: Any cap is arbitrary, as compilers and CPUs vary. Consider not enumerating the possible sizes of the last chunk when the input has rest items, so that large sizes are cheap enough to not need a cap.
 type MAX_LITERAL_SIZE = 350;
 
-type Chunk<
-  T extends readonly unknown[],
-  N extends number,
-> = T extends readonly []
-  ? []
-  : // We distribute the size to support unions of sizes.
-    N extends unknown
+type Chunk<T extends readonly unknown[], N extends number> =
+  // We distribute the size to support unions of sizes.
+  N extends unknown
     ? `${N}` extends `-${string}` | "0"
       ? // The runtime throws on these sizes.
         never
-      : IsIntegerLiteral<N> extends true
-        ? LessThan<N, MAX_LITERAL_SIZE> extends true
-          ? TupleParts<T>["optional"] extends readonly []
-            ? // The spread here is used as a form of "Simplify" for arrays;
-              // without it our return type isn't useful.
-              [...LiteralChunk<T, N>]
-            : // TODO: Optional items fall back to the output for a non-literal size, which has any number of chunks of any size. Chunking each way the optional items play out, as if they were required, would give the exact chunks.
-              GenericChunk<T>
+      : T extends readonly []
+        ? // An empty input has no chunks at any valid size, literal or not.
+          []
+        : IsIntegerLiteral<N> extends true
+          ? LessThan<N, MAX_LITERAL_SIZE> extends true
+            ? TupleParts<T>["optional"] extends readonly []
+              ? // The spread here is used as a form of "Simplify" for arrays;
+                // without it our return type isn't useful.
+                [...LiteralChunk<T, N>]
+              : // TODO: Optional items fall back to the output for a non-literal size, which has any number of chunks of any size. Chunking each way the optional items play out, as if they were required, would give the exact chunks.
+                GenericChunk<T>
+            : GenericChunk<T>
           : GenericChunk<T>
-        : GenericChunk<T>
     : never;
 
 type LiteralChunk<T extends readonly unknown[], N extends number> =
@@ -57,11 +56,10 @@ type LiteralChunk<T extends readonly unknown[], N extends number> =
   // If both the prefix and suffix tuples are empty then our input is a simple
   // array of the form `Item[]`. This means it could also be empty, so we
   // need to add the empty output to our return type.
-  | ([
-      ...TupleParts<T>["required"],
-      ...TupleParts<T>["suffix"],
-    ] extends readonly []
-      ? []
+  | (TupleParts<T>["required"] extends readonly []
+      ? TupleParts<T>["suffix"] extends readonly []
+        ? []
+        : never
       : never);
 
 /**

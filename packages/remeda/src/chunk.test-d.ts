@@ -19,6 +19,18 @@ describe("edge-cases", () => {
 
     expectTypeOf(result).toEqualTypeOf<never>();
   });
+
+  test("0 chunk size on an empty tuple", () => {
+    const result = chunk($typed<[]>(), 0);
+
+    expectTypeOf(result).toEqualTypeOf<never>();
+  });
+
+  test("negative chunk size on an empty tuple", () => {
+    const result = chunk($typed<[]>(), -10);
+
+    expectTypeOf(result).toEqualTypeOf<never>();
+  });
 });
 
 describe("regular (non-literal) size", () => {
