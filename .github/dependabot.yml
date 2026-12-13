@@ -14,6 +14,14 @@ updates:
       minor:
         update-types:
           - minor
+    ignore:
+      # TODO [>2]: vitest 5.1 imports `hash` from node:crypto, which Node 18
+      # lacks. Remove once Node 18 leaves the runtime test matrix.
+      - dependency-name: vitest
+        versions: [">=5.1.0"]
+      # Its peer dependency pins vitest to the same exact version.
+      - dependency-name: "@vitest/coverage-v8"
+        versions: [">=5.1.0"]
 
   - package-ecosystem: github-actions
     directory: /

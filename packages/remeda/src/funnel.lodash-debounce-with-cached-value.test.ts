@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/explicit-function-return-type, unicorn/no-unnecessary-parameters --
+/* eslint-disable @typescript-eslint/explicit-function-return-type, unicorn/no-unnecessary-parameters, unicorn/prefer-options-parameter --
  * These aren't useful for a reference implementation for a legacy library!
  */
 
