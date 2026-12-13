@@ -6,121 +6,103 @@ import { pipe } from "./pipe";
 
 describe("data-first", () => {
   test("empty array", () => {
-    const result = dropWhile($typed<[]>(), constant(true));
-
-    expectTypeOf(result).toEqualTypeOf<[]>();
+    expectTypeOf(dropWhile($typed<[]>(), constant(true))).toEqualTypeOf<[]>();
   });
 
   test("regular array", () => {
-    const result = dropWhile([] as number[], constant(true));
-
-    expectTypeOf(result).toEqualTypeOf<number[]>();
+    expectTypeOf(dropWhile($typed<number[]>(), constant(true))).toEqualTypeOf<
+      number[]
+    >();
   });
 
   test("regular array with union type", () => {
-    const result = dropWhile([] as (number | string)[], constant(true));
-
-    expectTypeOf(result).toEqualTypeOf<(number | string)[]>();
+    expectTypeOf(
+      dropWhile($typed<(number | string)[]>(), constant(true)),
+    ).toEqualTypeOf<(number | string)[]>();
   });
 
   test("prefix array", () => {
-    const result = dropWhile([1] as [number, ...boolean[]], constant(true));
-
-    expectTypeOf(result).toEqualTypeOf<boolean[] | [number, ...boolean[]]>();
+    expectTypeOf(
+      dropWhile($typed<[number, ...boolean[]]>(), constant(true)),
+    ).toEqualTypeOf<boolean[] | [number, ...boolean[]]>();
   });
 
   test("suffix array", () => {
-    const result = dropWhile([1] as [...boolean[], number], constant(true));
-
-    expectTypeOf(result).toEqualTypeOf<[] | [...boolean[], number]>();
+    expectTypeOf(
+      dropWhile($typed<[...boolean[], number]>(), constant(true)),
+    ).toEqualTypeOf<[] | [...boolean[], number]>();
   });
 
   test("array with suffix and prefix", () => {
-    const result = dropWhile(
-      [1, "a"] as [number, ...boolean[], string],
-      constant(true),
-    );
-
-    expectTypeOf(result).toEqualTypeOf<
+    expectTypeOf(
+      dropWhile($typed<[number, ...boolean[], string]>(), constant(true)),
+    ).toEqualTypeOf<
       [] | [number, ...boolean[], string] | [...boolean[], string]
     >();
   });
 
   test("tuple", () => {
-    const result = dropWhile([1, "a", true] as const, constant(true));
-
-    expectTypeOf(result).toEqualTypeOf<
-      [] | ["a", true] | [true] | [1, "a", true]
-    >();
+    expectTypeOf(
+      dropWhile([1, "a", true] as const, constant(true)),
+    ).toEqualTypeOf<[] | ["a", true] | [true] | [1, "a", true]>();
   });
 
   test("union of arrays", () => {
-    const result = dropWhile([] as boolean[] | string[], constant(true));
-
-    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+    expectTypeOf(
+      dropWhile($typed<boolean[] | string[]>(), constant(true)),
+    ).toEqualTypeOf<boolean[] | string[]>();
   });
 });
 
 describe("data-last", () => {
   test("empty array", () => {
-    const result = pipe($typed<[]>(), dropWhile(constant(true)));
-
-    expectTypeOf(result).toEqualTypeOf<[]>();
+    expectTypeOf(pipe($typed<[]>(), dropWhile(constant(true)))).toEqualTypeOf<
+      []
+    >();
   });
 
   test("regular array", () => {
-    const result = pipe([] as number[], dropWhile(constant(true)));
-
-    expectTypeOf(result).toEqualTypeOf<number[]>();
+    expectTypeOf(
+      pipe($typed<number[]>(), dropWhile(constant(true))),
+    ).toEqualTypeOf<number[]>();
   });
 
   test("regular array with union type", () => {
-    const result = pipe([] as (number | string)[], dropWhile(constant(true)));
-
-    expectTypeOf(result).toEqualTypeOf<(number | string)[]>();
+    expectTypeOf(
+      pipe($typed<(number | string)[]>(), dropWhile(constant(true))),
+    ).toEqualTypeOf<(number | string)[]>();
   });
 
   test("prefix array", () => {
-    const result = pipe(
-      [1] as [number, ...boolean[]],
-      dropWhile(constant(true)),
-    );
-
-    expectTypeOf(result).toEqualTypeOf<boolean[] | [number, ...boolean[]]>();
+    expectTypeOf(
+      pipe($typed<[number, ...boolean[]]>(), dropWhile(constant(true))),
+    ).toEqualTypeOf<boolean[] | [number, ...boolean[]]>();
   });
 
   test("suffix array", () => {
-    const result = pipe(
-      [1] as [...boolean[], number],
-      dropWhile(constant(true)),
-    );
-
-    expectTypeOf(result).toEqualTypeOf<[] | [...boolean[], number]>();
+    expectTypeOf(
+      pipe($typed<[...boolean[], number]>(), dropWhile(constant(true))),
+    ).toEqualTypeOf<[] | [...boolean[], number]>();
   });
 
   test("array with suffix and prefix", () => {
-    const result = pipe(
-      [1, "a"] as [number, ...boolean[], string],
-      dropWhile(constant(true)),
-    );
-
-    expectTypeOf(result).toEqualTypeOf<
+    expectTypeOf(
+      pipe($typed<[number, ...boolean[], string]>(), dropWhile(constant(true))),
+    ).toEqualTypeOf<
       [] | [number, ...boolean[], string] | [...boolean[], string]
     >();
   });
 
   test("tuple", () => {
-    const result = pipe([1, "a", true] as const, dropWhile(constant(true)));
-
-    expectTypeOf(result).toEqualTypeOf<
-      [] | ["a", true] | [true] | [1, "a", true]
-    >();
+    expectTypeOf(
+      pipe([1, "a", true] as const, dropWhile(constant(true))),
+    ).toEqualTypeOf<[] | ["a", true] | [true] | [1, "a", true]>();
   });
 
   test("union of arrays", () => {
-    const result = pipe([] as boolean[] | string[], dropWhile(constant(true)));
-
-    expectTypeOf(result).toEqualTypeOf<boolean[] | string[]>();
+    expectTypeOf(
+      pipe($typed<boolean[] | string[]>(), dropWhile(constant(true))),
+    ).toEqualTypeOf<boolean[] | string[]>();
   });
 
   describe("predicate is typed correctly", () => {
@@ -139,7 +121,7 @@ describe("data-last", () => {
 
     test("regular array", () => {
       pipe(
-        [] as number[],
+        $typed<number[]>(),
         dropWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<number>();
           expectTypeOf(index).toEqualTypeOf<number>();
@@ -152,7 +134,7 @@ describe("data-last", () => {
 
     test("regular array with union type", () => {
       pipe(
-        [] as (number | string)[],
+        $typed<(number | string)[]>(),
         dropWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<number | string>();
           expectTypeOf(index).toEqualTypeOf<number>();
@@ -167,7 +149,7 @@ describe("data-last", () => {
 
     test("prefix array", () => {
       pipe(
-        [1] as [number, ...boolean[]],
+        $typed<[number, ...boolean[]]>(),
         dropWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<boolean | number>();
           expectTypeOf(index).toEqualTypeOf<number>();
@@ -180,7 +162,7 @@ describe("data-last", () => {
 
     test("suffix array", () => {
       pipe(
-        [1] as [...boolean[], number],
+        $typed<[...boolean[], number]>(),
         dropWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<boolean | number>();
           expectTypeOf(index).toEqualTypeOf<number>();
@@ -197,7 +179,7 @@ describe("data-last", () => {
 
     test("array with suffix and prefix", () => {
       pipe(
-        [1, "a"] as [number, ...boolean[], string],
+        $typed<[number, ...boolean[], string]>(),
         dropWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<boolean | number | string>();
           expectTypeOf(index).toEqualTypeOf<number>();
@@ -211,7 +193,7 @@ describe("data-last", () => {
       );
     });
 
-    test("tuple", () => {
+    test("fixed tuple", () => {
       pipe(
         [1, "a", true] as const,
         dropWhile((item, index, array) => {
@@ -226,7 +208,7 @@ describe("data-last", () => {
 
     test("union of arrays", () => {
       pipe(
-        [] as boolean[] | string[],
+        $typed<boolean[] | string[]>(),
         dropWhile((item, index, array) => {
           expectTypeOf(item).toEqualTypeOf<boolean | string>();
           expectTypeOf(index).toEqualTypeOf<number>();
@@ -252,7 +234,7 @@ describe("callback data param", () => {
 });
 
 test("array literals are inferred as tuples", () => {
-  expectTypeOf(dropWhile([1, "a"], constant($typed<boolean>()))).toEqualTypeOf<
+  expectTypeOf(dropWhile([1, "a"], constant(true))).toEqualTypeOf<
     [number, string] | [string] | []
   >();
 });
@@ -271,7 +253,15 @@ describe("known issues!", () => {
     // TypeScript applies to array literals, so the items keep the shapes they
     // were written with. Declaring the array first, or calling the function
     // in a `pipe`, normalizes it.
-    // @ts-expect-error [ts2339] -- The call is valid, `b` is `undefined` on the items that don't have it.
-    dropWhile([{ a: 1 }, { a: 2, b: "x" }], ({ b }) => b === undefined);
+    dropWhile([{ a: 1 }, { a: 2, b: "x" }], (item) => {
+      expectTypeOf(item).not.toEqualTypeOf<{ a: number; b?: string }>();
+
+      // Actual
+      expectTypeOf(item).toEqualTypeOf<
+        { a: number } | { a: number; b: string }
+      >();
+
+      return true;
+    });
   });
 });

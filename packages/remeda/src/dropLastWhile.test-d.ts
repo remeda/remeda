@@ -249,7 +249,15 @@ describe("known issues!", () => {
     // TypeScript applies to array literals, so the items keep the shapes they
     // were written with. Declaring the array first, or calling the function
     // in a `pipe`, normalizes it.
-    // @ts-expect-error [ts2339] -- The call is valid, `b` is `undefined` on the items that don't have it.
-    dropLastWhile([{ a: 1 }, { a: 2, b: "x" }], ({ b }) => b === undefined);
+    dropLastWhile([{ a: 1 }, { a: 2, b: "x" }], (item) => {
+      expectTypeOf(item).not.toEqualTypeOf<{ a: number; b?: string }>();
+
+      // Actual
+      expectTypeOf(item).toEqualTypeOf<
+        { a: number } | { a: number; b: string }
+      >();
+
+      return true;
+    });
   });
 });
