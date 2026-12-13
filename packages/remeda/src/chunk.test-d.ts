@@ -430,13 +430,12 @@ test("compiles inside a generic wrapper", () => {
 });
 
 test("data-last with a type parameter as `size`", () => {
-  // eslint-disable-next-line unicorn/consistent-function-scoping, @typescript-eslint/no-unnecessary-type-parameters -- Intentional! the call inside the wrapper is what's under test: while `size` is still a type parameter the step has to stay a function of the data.
-  function chunksOf<T, N extends number>(
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- Intentional! we are testing that the type-param works through the generic call.
+  const chunksOf = <T, N extends number>(
     data: readonly T[],
     size: N,
-  ): readonly (readonly T[])[] {
-    return pipe(data, chunk(size));
-  }
+    // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we are testing the generic function itself.
+  ): readonly (readonly T[])[] => pipe(data, chunk(size));
 
   expectTypeOf(chunksOf([1, 2, 3], 2)).toEqualTypeOf<
     readonly (readonly number[])[]
