@@ -1,6 +1,6 @@
-import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
 import type { FixedTuplePrefixes } from "./internal/types/FixedTuplePrefixes";
+import type { IsIntegerLiteral } from "./internal/types/IsIntegerLiteral";
 import type { PartialArray } from "./internal/types/PartialArray";
 import type { RestItemsOf } from "./internal/types/RestItemsOf";
 import type { Splits } from "./internal/types/Splits";
@@ -12,20 +12,16 @@ type SplitAt<T extends readonly unknown[], Index extends number> =
   // index to support unions of indices.
   T extends unknown
     ? Index extends unknown
-      ? // `IsInteger` also accepts a branded `number` (e.g.,
-        // `Tagged<number, "brand">`), which isn't a literal.
-        [IsNumericLiteral<Index>, IsInteger<Index>] extends [true, true]
-        ? IsNegative<Index> extends true
-          ? // A negative index counts from the end of the array.
-            `${Index}` extends `-${infer Count extends number}`
-            ? SplitAtLastFromParts<
-                TupleParts<T>["required"],
-                TupleParts<T>["optional"],
-                RestItemsOf<T>,
-                TupleParts<T>["suffix"],
-                Count
-              >
-            : never
+      ? IsIntegerLiteral<Index> extends true
+        ? // A negative index counts from the end of the array.
+          `${Index}` extends `-${infer Count extends number}`
+          ? SplitAtLastFromParts<
+              TupleParts<T>["required"],
+              TupleParts<T>["optional"],
+              RestItemsOf<T>,
+              TupleParts<T>["suffix"],
+              Count
+            >
           : SplitAtFromParts<
               TupleParts<T>["required"],
               TupleParts<T>["optional"],

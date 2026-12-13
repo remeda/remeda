@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
+import type { IsIntegerLiteral } from "./IsIntegerLiteral";
 import type { PartialArray } from "./PartialArray";
 import type { RestItemsOf } from "./RestItemsOf";
 import type { Suffixes } from "./Suffixes";
@@ -14,13 +14,11 @@ export type Drop<T extends readonly unknown[], N extends number> =
   // We distribute the array and the count to support unions.
   T extends unknown
     ? N extends unknown
-      ? IsNegative<N> extends true
+      ? `${N}` extends `-${string}`
         ? // `drop` effectively clamps the count to 0. Our outputs are always
           // mutable.
           WritableTuple<T>
-        : // `IsInteger` also accepts a branded `number` (e.g.,
-          // `Tagged<number, "brand">`), which isn't a literal.
-          [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
+        : IsIntegerLiteral<N> extends true
           ? // The real deal, a single tuple shape and a single literal count!
             DropLiteral<
               // We normalize `T` before processing it to strip any `readonly`

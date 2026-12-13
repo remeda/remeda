@@ -1,6 +1,7 @@
 import type { IsEqual, Join } from "type-fest";
 import { purry3 } from "./internal/purryByArity";
 import type { DeferredFunction } from "./internal/types/DeferredFunction";
+import type { IsIntegerLiteral } from "./internal/types/IsIntegerLiteral";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 import type { TupleParts } from "./internal/types/TupleParts";
@@ -24,11 +25,9 @@ type TupleOfLength<
   T extends readonly unknown[] = [],
 > = T["length"] extends L ? T : TupleOfLength<L, [...T, unknown]>;
 
-type IsNonNegative<T extends number> = number extends T
+type IsNonNegativeIntegerLiteral<T extends number> = `${T}` extends `-${string}`
   ? false
-  : `${T}` extends `-${string}`
-    ? false
-    : true;
+  : IsIntegerLiteral<T>;
 
 type CharactersTuple<T extends string> = string extends T
   ? string[]
@@ -80,8 +79,8 @@ type SwapArrayInRange<
   K1 extends number,
   K2 extends number,
 > =
-  IsNonNegative<K1> extends true
-    ? IsNonNegative<K2> extends true
+  IsNonNegativeIntegerLiteral<K1> extends true
+    ? IsNonNegativeIntegerLiteral<K2> extends true
       ? isLessThan<K1, T["length"]> extends true
         ? isLessThan<K2, T["length"]> extends true
           ? SwapArrayInternal<T, K1, K2>
@@ -202,12 +201,18 @@ function swapArray(
     return result;
   }
 
-  const positiveIndexA = index1 < 0 ? data.length + index1 : index1;
+  // Non-integer indices are truncated before counting from the end, like
+  // `Array.prototype.at` does.
+  const integerIndexA = Math.trunc(index1);
+  const positiveIndexA =
+    integerIndexA < 0 ? data.length + integerIndexA : integerIndexA;
   if (positiveIndexA < 0 || positiveIndexA >= data.length) {
     return result;
   }
 
-  const positiveIndexB = index2 < 0 ? data.length + index2 : index2;
+  const integerIndexB = Math.trunc(index2);
+  const positiveIndexB =
+    integerIndexB < 0 ? data.length + integerIndexB : integerIndexB;
   if (positiveIndexB < 0 || positiveIndexB >= data.length) {
     return result;
   }

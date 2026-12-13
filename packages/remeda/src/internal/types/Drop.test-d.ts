@@ -174,12 +174,6 @@ describe("count", () => {
     ).toEqualTypeOf<[1, 2] | [2] | []>();
   });
 
-  test("branded literal", () => {
-    expectTypeOf(
-      drop($typed<[1, 2]>(), $typed<Tagged<1, "brand">>()),
-    ).toEqualTypeOf<[2]>();
-  });
-
   test("union", () => {
     expectTypeOf(drop($typed<[1, 2, 3]>(), $typed<1 | 2>())).toEqualTypeOf<
       [2, 3] | [3]
@@ -193,6 +187,17 @@ describe("known issues!", () => {
     // literal count is computed exactly; any other count gets the output of a
     // non-literal one.
     const result = drop($typed<[1, 2]>(), 1.5);
+
+    expectTypeOf(result).not.toEqualTypeOf<[2]>();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<[1, 2] | [2] | []>();
+  });
+
+  test("a branded literal count isn't computed exactly", () => {
+    // A branded literal doesn't stringify to its digits, so it can't be told
+    // apart from a branded `number` and gets the output of a non-literal count.
+    const result = drop($typed<[1, 2]>(), $typed<Tagged<1, "brand">>());
 
     expectTypeOf(result).not.toEqualTypeOf<[2]>();
 

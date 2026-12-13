@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
+import type { IsIntegerLiteral } from "./IsIntegerLiteral";
 import type { PackedPrefixes } from "./PackedPrefixes";
 import type { RestItemsOf } from "./RestItemsOf";
 import type { TupleParts } from "./TupleParts";
@@ -16,11 +16,9 @@ export type Take<T extends readonly unknown[], N extends number> =
   // count to support unions of counts.
   T extends unknown
     ? N extends unknown
-      ? IsNegative<N> extends true
+      ? `${N}` extends `-${string}`
         ? []
-        : // `IsInteger` also accepts a branded `number`
-          // (e.g., `Tagged<number, "brand">`), which isn't a literal.
-          [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
+        : IsIntegerLiteral<N> extends true
           ? TakeFromParts<
               TupleParts<T>["required"],
               TupleParts<T>["optional"],

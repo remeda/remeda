@@ -1,5 +1,5 @@
-import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
 import type { ExpandedOptionals } from "./ExpandedOptionals";
+import type { IsIntegerLiteral } from "./IsIntegerLiteral";
 import type { PackedPrefixes } from "./PackedPrefixes";
 import type { TupleParts } from "./TupleParts";
 import type { WritableTuple } from "./WritableTuple";
@@ -13,13 +13,11 @@ export type DropLast<T extends readonly unknown[], N extends number> =
   // We distribute the array and the count to support unions.
   T extends unknown
     ? N extends unknown
-      ? IsNegative<N> extends true
+      ? `${N}` extends `-${string}`
         ? // `dropLast` effectively clamps the count to 0. Our outputs are
           // always mutable.
           WritableTuple<T>
-        : // `IsInteger` also accepts a branded `number` (e.g.,
-          // `Tagged<number, "brand">`), which isn't a literal.
-          [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
+        : IsIntegerLiteral<N> extends true
           ? // The real deal, a single tuple shape and a single literal count!
             DropLastLiteral<
               // We normalize `T` before processing it to strip any `readonly`

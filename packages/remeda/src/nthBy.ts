@@ -29,7 +29,7 @@ export function nthBy<T extends readonly unknown[]>(
 ): ItemOf<T> | undefined;
 
 /**
- * Retrieves the element that would be at the given index if the array were sorted according to specified rules. This function uses the *QuickSelect* algorithm running at an average complexity of *O(n)*. Semantically it is equivalent to `sortBy(data, ...rules)[index]` which would run at *O(nlogn)*.
+ * Retrieves the element that would be at the given index if the array were sorted according to specified rules. This function uses the *QuickSelect* algorithm running at an average complexity of *O(n)*. Semantically it is equivalent to `sortBy(data, ...rules).at(index)` which would run at *O(nlogn)*.
  *
  * See also `firstBy` which provides an even more efficient algorithm and a stricter return type, but only for `index === 0`. See `takeFirstBy` to get all the elements up to and including `index`.
  *
@@ -57,8 +57,15 @@ function nthByImplementation<T>(
   compareFn: CompareFunction<T>,
   index: number,
 ): T | undefined {
+  const integerIndex = Number.isNaN(index)
+    ? // `Array.prototype.at` reads a NaN index as 0.
+      0
+    : // Non-integer indices are truncated before counting back from the end,
+      // like `Array.prototype.at` does.
+      Math.trunc(index);
   // Negative indices count back from the end, like `Array.prototype.at`.
-  const absoluteIndex = index >= 0 ? index : data.length + index;
+  const absoluteIndex =
+    integerIndex >= 0 ? integerIndex : data.length + integerIndex;
   return absoluteIndex < 0 || absoluteIndex >= data.length
     ? // QuickSelect only works on indices within the array.
       undefined

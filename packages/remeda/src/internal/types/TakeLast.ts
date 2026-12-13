@@ -1,4 +1,4 @@
-import type { IsInteger, IsNegative, IsNumericLiteral } from "type-fest";
+import type { IsIntegerLiteral } from "./IsIntegerLiteral";
 import type { FixedTuplePrefixes } from "./FixedTuplePrefixes";
 import type { PartialArray } from "./PartialArray";
 import type { RestItemsOf } from "./RestItemsOf";
@@ -17,12 +17,10 @@ export type TakeLast<T extends readonly unknown[], N extends number> =
   // We distribute the array and the count to support unions.
   T extends unknown
     ? N extends unknown
-      ? IsNegative<N> extends true
+      ? `${N}` extends `-${string}`
         ? // We take nothing...
           []
-        : // `IsInteger` also accepts a branded `number` (e.g.,
-          // `Tagged<number, "brand">`), which isn't a literal.
-          [IsNumericLiteral<N>, IsInteger<N>] extends [true, true]
+        : IsIntegerLiteral<N> extends true
           ? TakeLastFromParts<
               TupleParts<T>["required"],
               TupleParts<T>["optional"],

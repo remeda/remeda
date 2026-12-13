@@ -27,6 +27,28 @@ describe("data_first", () => {
     expect(swapIndices([1, 2, 3], 0, 3)).toStrictEqual([1, 2, 3]);
     expect(swapIndices("apple", 5, 0)).toBe("apple");
   });
+
+  describe("non-integer indices are truncated", () => {
+    test("positive", () => {
+      expect(swapIndices([1, 2, 3], 0.5, 2.9)).toStrictEqual([3, 2, 1]);
+    });
+
+    test("negative, before counting from the end", () => {
+      expect(swapIndices([1, 2, 3], -1.5, 0)).toStrictEqual([3, 2, 1]);
+    });
+
+    test("negative above -1, to the first index", () => {
+      expect(swapIndices([1, 2, 3], -0.5, 2)).toStrictEqual([3, 2, 1]);
+    });
+
+    test("to the length, out of bounds", () => {
+      expect(swapIndices([1, 2, 3], 3.5, 0)).toStrictEqual([1, 2, 3]);
+    });
+
+    test("on a string", () => {
+      expect(swapIndices("apple", 0.5, 1)).toBe("paple");
+    });
+  });
 });
 
 describe("data_last", () => {

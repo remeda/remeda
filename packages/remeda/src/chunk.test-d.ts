@@ -1,3 +1,4 @@
+import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { chunk } from "./chunk";
@@ -402,6 +403,13 @@ describe("literal size", () => {
     });
   });
 
+  test("union", () => {
+    expectTypeOf(chunk([1, 2, 3, 4], $typed<1 | 2>())).toEqualTypeOf<
+      | [[number], [number], [number], [number]]
+      | [[number, number], [number, number]]
+    >();
+  });
+
   test("above max", () => {
     const result = chunk(["abc", true] as [string, ...number[], boolean], 1000);
 
@@ -459,5 +467,44 @@ describe("known issues!", () => {
 
     // Actual
     expectTypeOf(result).toEqualTypeOf<NonEmptyArray<1 | 2>[]>();
+  });
+
+  test("a non-integer size below 1 isn't never", () => {
+    // The runtime throws for any size below 1, but only an integer literal
+    // size is computed exactly; any other size gets the output of a
+    // non-literal one.
+    const result = chunk([1, 2, 3], 0.5);
+
+    expectTypeOf(result).not.toEqualTypeOf<never>();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<NonEmptyArray<NonEmptyArray<number>>>();
+  });
+
+  test("a non-integer size isn't computed exactly", () => {
+    // The runtime truncates each chunk's bounds, like `Array.prototype.slice`
+    // does, but only an integer literal size is computed exactly; any other
+    // size gets the output of a non-literal one.
+    const result = chunk([1, 2, 3, 4, 5, 6], 2.5);
+
+    expectTypeOf(result).not.toEqualTypeOf<
+      [[number, number], [number, number, number], [number]]
+    >();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<NonEmptyArray<NonEmptyArray<number>>>();
+  });
+
+  test("a branded literal size isn't computed exactly", () => {
+    // A branded literal doesn't stringify to its digits, so it can't be told
+    // apart from a branded `number` and gets the output of a non-literal size.
+    const result = chunk([1, 2, 3, 4], $typed<Tagged<2, "brand">>());
+
+    expectTypeOf(result).not.toEqualTypeOf<
+      [[number, number], [number, number]]
+    >();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<NonEmptyArray<NonEmptyArray<number>>>();
   });
 });

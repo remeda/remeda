@@ -1,13 +1,8 @@
-import type {
-  IntRange,
-  IsNumericLiteral,
-  LessThan,
-  Subtract,
-  ValueOf,
-} from "type-fest";
+import type { IntRange, LessThan, Subtract, ValueOf } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
 import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { IntRangeInclusive } from "./internal/types/IntRangeInclusive";
+import type { IsIntegerLiteral } from "./internal/types/IsIntegerLiteral";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { NTuple } from "./internal/types/NTuple";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
@@ -29,18 +24,22 @@ type Chunk<
   N extends number,
 > = T extends readonly []
   ? []
-  : IsNumericLiteral<N> extends true
-    ? LessThan<N, 1> extends true
-      ? never
-      : LessThan<N, MAX_LITERAL_SIZE> extends true
-        ? TupleParts<T>["optional"] extends readonly []
-          ? // The spread here is used as a form of "Simplify" for arrays;
-            // without it our return type isn't useful.
-            [...LiteralChunk<T, N>]
-          : // TODO: Optional items fall back to the output for a non-literal size, which has any number of chunks of any size. Chunking each way the optional items play out, as if they were required, would give the exact chunks.
-            GenericChunk<T>
+  : // We distribute the size to support unions of sizes.
+    N extends unknown
+    ? `${N}` extends `-${string}` | "0"
+      ? // The runtime throws on these sizes.
+        never
+      : IsIntegerLiteral<N> extends true
+        ? LessThan<N, MAX_LITERAL_SIZE> extends true
+          ? TupleParts<T>["optional"] extends readonly []
+            ? // The spread here is used as a form of "Simplify" for arrays;
+              // without it our return type isn't useful.
+              [...LiteralChunk<T, N>]
+            : // TODO: Optional items fall back to the output for a non-literal size, which has any number of chunks of any size. Chunking each way the optional items play out, as if they were required, would give the exact chunks.
+              GenericChunk<T>
+          : GenericChunk<T>
         : GenericChunk<T>
-    : GenericChunk<T>;
+    : never;
 
 type LiteralChunk<T extends readonly unknown[], N extends number> =
   | (number extends T["length"]
