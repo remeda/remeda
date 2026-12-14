@@ -64,6 +64,12 @@ test("branded types", () => {
   expectTypeOf(isBounded(1 as Tagged<number, symbol>)).toEqualTypeOf<false>();
 });
 
+test("branded literals", () => {
+  // A `Record` drops a branded key instead of making it a required prop.
+  expectTypeOf(isBounded("a" as Tagged<"a", symbol>)).toEqualTypeOf<false>();
+  expectTypeOf(isBounded(1 as Tagged<1, symbol>)).toEqualTypeOf<false>();
+});
+
 test("bounded template strings", () => {
   expectTypeOf(isBounded($typed<`a_${1 | 2}`>())).toEqualTypeOf<true>();
   expectTypeOf(

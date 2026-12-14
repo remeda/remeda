@@ -1,4 +1,4 @@
-import type { Simplify } from "type-fest";
+import type { Simplify, Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { fromEntries } from "./fromEntries";
@@ -61,14 +61,15 @@ describe("readonly inputs", () => {
   });
 
   test("mixed literals and generics", () => {
-    const result = fromEntries([["a", 1]] as readonly (
-      readonly ["a", 1] | readonly [`testing_${string}`, boolean]
-    )[]);
-
-    expectTypeOf(result).toEqualTypeOf<{
-      [x: `testing_${string}`]: boolean;
-      a?: 1;
-    }>();
+    expectTypeOf(
+      fromEntries(
+        $typed<
+          readonly (
+            readonly ["a", 1] | readonly [`testing_${string}`, boolean]
+          )[]
+        >(),
+      ),
+    ).toEqualTypeOf<{ [x: `testing_${string}`]: boolean; a?: 1 }>();
   });
 
   test("array with literal keys", () => {
@@ -153,14 +154,9 @@ describe("non-readonly inputs", () => {
   });
 
   test("mixed literals and generics", () => {
-    const result = fromEntries([["a", 1]] as (
-      ["a", 1] | [`testing_${string}`, boolean]
-    )[]);
-
-    expectTypeOf(result).toEqualTypeOf<{
-      [x: `testing_${string}`]: boolean;
-      a?: 1;
-    }>();
+    expectTypeOf(
+      fromEntries($typed<(["a", 1] | [`testing_${string}`, boolean])[]>()),
+    ).toEqualTypeOf<{ [x: `testing_${string}`]: boolean; a?: 1 }>();
   });
 
   test("array with literal keys", () => {
@@ -285,7 +281,7 @@ test("array with entries of single keys and of a union of keys", () => {
 
 test("tagged array", () => {
   expectTypeOf(
-    fromEntries($typed<(readonly ["a", 1])[] & { tag: true }>()),
+    fromEntries($typed<Tagged<(readonly ["a", 1])[], "brand">>()),
   ).toEqualTypeOf<{ a?: 1 }>();
 });
 
@@ -303,11 +299,11 @@ test("interface extending an array", () => {
 });
 
 test("number and unique symbol keys", () => {
-  const key = Symbol("key");
+  const mySymbol = Symbol("key");
 
   expectTypeOf(
-    fromEntries($typed<[[typeof key, 1], [1, "one"]]>()),
-  ).toEqualTypeOf<{ [key]: 1; 1: "one" }>();
+    fromEntries($typed<[[typeof mySymbol, 1], [1, "one"]]>()),
+  ).toEqualTypeOf<{ [mySymbol]: 1; 1: "one" }>();
 });
 
 test("very long tuple", () => {
