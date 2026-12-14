@@ -80,15 +80,30 @@ describe("data-last", () => {
 describe("union of arrays", () => {
   test("data-first", () => {
     expectTypeOf(indexBy([] as number[] | string[], identity())).toEqualTypeOf<
-      Record<number | string, number | string>
+      Record<number | string, number> | Record<number | string, string>
     >();
   });
 
   test("data-last", () => {
     expectTypeOf(
       pipe([] as number[] | string[], indexBy(identity())),
-    ).toEqualTypeOf<Record<number | string, number | string>>();
+    ).toEqualTypeOf<
+      Record<number | string, number> | Record<number | string, string>
+    >();
   });
+});
+
+test("compiles inside a generic wrapper of the container", () => {
+  // While the array is still a type parameter the result is deferred, and has
+  // to stay assignable to records of its items. The call inside the wrapper is
+  // what's under test.
+  const byKey = <T extends readonly { key: string }[]>(
+    data: T,
+  ): Record<string, T[number]> => indexBy(data, ({ key }) => key);
+
+  expectTypeOf(byKey([{ key: "a" }])).toEqualTypeOf<
+    Record<string, { key: string }>
+  >();
 });
 
 test("inline array of differently-shaped objects", () => {
@@ -104,5 +119,22 @@ test("callback items of a tuple with optional items", () => {
     expectTypeOf(item).toEqualTypeOf<1 | 2>();
 
     return "a";
+  });
+});
+
+describe("known issues!", () => {
+  test("a `prop` callback's result isn't a plain record inside a generic wrapper", () => {
+    // `prop`'s key stays unresolved while the container is a type parameter, so
+    // `BoundedPartial` can't tell whether the keys are bounded, and the result
+    // stays a union with its `Partial` form.
+    const byKey = <T extends readonly { key: string }[]>(
+      data: T,
+    ): Record<string, T[number]> =>
+      // @ts-expect-error [ts2322] -- The keys are `string`, so the result is a plain record.
+      indexBy(data, prop("key"));
+
+    expectTypeOf(byKey([{ key: "a" }])).toEqualTypeOf<
+      Record<string, { key: string }>
+    >();
   });
 });

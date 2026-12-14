@@ -4,6 +4,12 @@ import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 
+type Grouped<T extends readonly unknown[], Key extends PropertyKey> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? BoundedPartial<Record<Key, NonEmptyArray<ItemOf<T>>>>
+    : never;
+
 /**
  * Groups the elements of a given iterable according to the string values
  * returned by a provided callback function. The returned object has separate
@@ -34,10 +40,7 @@ import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 export function groupBy<
   T extends readonly unknown[],
   Key extends PropertyKey = PropertyKey,
->(
-  data: T,
-  callbackfn: ArrayCallback<T, Key | undefined>,
-): BoundedPartial<Record<Key, NonEmptyArray<ItemOf<T>>>>;
+>(data: T, callbackfn: ArrayCallback<T, Key | undefined>): Grouped<T, Key>;
 
 /**
  * Groups the elements of a given iterable according to the string values
@@ -74,9 +77,7 @@ export function groupBy<
 export function groupBy<
   T extends readonly unknown[],
   Key extends PropertyKey = PropertyKey,
->(
-  callbackfn: ArrayCallback<T, Key | undefined>,
-): (data: T) => BoundedPartial<Record<Key, NonEmptyArray<ItemOf<T>>>>;
+>(callbackfn: ArrayCallback<T, Key | undefined>): (data: T) => Grouped<T, Key>;
 
 export function groupBy(
   dataOrCallbackfn:

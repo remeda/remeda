@@ -3,6 +3,10 @@ import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { ItemOf } from "./internal/types/ItemOf";
 
+type Indexed<T extends readonly unknown[], Key extends PropertyKey> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown ? BoundedPartial<Record<Key, ItemOf<T>>> : never;
+
 /**
  * Converts a list of objects into an object indexing the objects by the given
  * key.
@@ -26,7 +30,7 @@ import type { ItemOf } from "./internal/types/ItemOf";
 export function indexBy<T extends readonly unknown[], K extends PropertyKey>(
   data: T,
   mapper: ArrayCallback<T, K>,
-): BoundedPartial<Record<K, ItemOf<T>>>;
+): Indexed<T, K>;
 
 /**
  * Converts a list of objects into an object indexing the objects by the given
@@ -52,7 +56,7 @@ export function indexBy<T extends readonly unknown[], K extends PropertyKey>(
  */
 export function indexBy<T extends readonly unknown[], K extends PropertyKey>(
   mapper: ArrayCallback<T, K>,
-): (data: T) => BoundedPartial<Record<K, ItemOf<T>>>;
+): (data: T) => Indexed<T, K>;
 
 export function indexBy(
   dataOrMapper:
