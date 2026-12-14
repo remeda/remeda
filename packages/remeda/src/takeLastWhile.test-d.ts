@@ -184,7 +184,7 @@ describe("data-last", () => {
     ): T[] =>
       pipe(
         data,
-        takeLastWhile((item) => item.active),
+        takeLastWhile(({ active }) => active),
       );
 
     expectTypeOf(trailingActive([{ active: true }])).toEqualTypeOf<
@@ -197,7 +197,7 @@ describe("data-last", () => {
     const activeSuffix = <T extends readonly { active: boolean }[]>(data: T) =>
       pipe(
         data,
-        takeLastWhile((item) => item.active),
+        takeLastWhile(({ active }) => active),
       );
 
     expectTypeOf(activeSuffix([{ active: true }])).toEqualTypeOf<
@@ -471,9 +471,11 @@ describe("data-last", () => {
 });
 
 test("array literals are inferred as tuples", () => {
-  expectTypeOf(takeLastWhile([1, 2], isNumber)).toEqualTypeOf<
-    [number, number]
-  >();
+  takeLastWhile([1, 2], (_value, _index, data) => {
+    expectTypeOf(data).toEqualTypeOf<[number, number]>();
+
+    return true;
+  });
 });
 
 test("guard on a tuple item that might match", () => {
@@ -527,9 +529,6 @@ test("callback items of a tuple with optional and rest items", () => {
 
 test("guard typed on the items of a tuple with optional and rest items", () => {
   expectTypeOf(
-    takeLastWhile(
-      $typed<[1?, ...2[]]>(),
-      (item: 1 | 2): item is 1 => item === 1,
-    ),
+    takeLastWhile($typed<[1?, ...2[]]>(), (item): item is 1 => item === 1),
   ).toEqualTypeOf<[] | [1]>();
 });

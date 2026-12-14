@@ -124,7 +124,11 @@ describe("fixed tuple", () => {
 });
 
 test("array literals are inferred as tuples", () => {
-  expectTypeOf(filter([1, "hello", true], isString)).toEqualTypeOf<[string]>();
+  filter([1, "hello", true], (_value, _index, data) => {
+    expectTypeOf(data).toEqualTypeOf<[number, string, boolean]>();
+
+    return true;
+  });
 });
 
 describe("special tuple shapes", () => {
@@ -473,7 +477,7 @@ describe("compiles inside a generic wrapper", () => {
     ): T[] =>
       pipe(
         data,
-        filter((item) => item.active),
+        filter(({ active }) => active),
         shuffle(),
       );
 
@@ -523,7 +527,7 @@ describe("compiles inside a generic wrapper", () => {
     const activeOnly = <T extends readonly { active: boolean }[]>(data: T) =>
       pipe(
         data,
-        filter((item) => item.active),
+        filter(({ active }) => active),
       );
 
     expectTypeOf(activeOnly([{ active: true }])).toEqualTypeOf<
@@ -582,7 +586,7 @@ test("callback items of a tuple with optional and rest items", () => {
 
 test("guard typed on the items of a tuple with optional and rest items", () => {
   expectTypeOf(
-    filter($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+    filter($typed<[1?, ...2[]]>(), (item): item is 1 => item === 1),
   ).toEqualTypeOf<[1?]>();
 });
 
@@ -600,7 +604,7 @@ describe("known issues!", () => {
     ): T[number] | undefined => last(filter(data, predicate));
 
     expectTypeOf(
-      lastMatch([1, 2, 3] as number[], (item) => item > 1),
+      lastMatch($typed<number[]>(), (item) => item > 1),
     ).toEqualTypeOf<number | undefined>();
   });
 });

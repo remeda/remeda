@@ -182,7 +182,7 @@ describe("data-last", () => {
     ): T[] =>
       pipe(
         data,
-        takeWhile((item) => item.active),
+        takeWhile(({ active }) => active),
       );
 
     expectTypeOf(leadingActive([{ active: true }])).toEqualTypeOf<
@@ -195,7 +195,7 @@ describe("data-last", () => {
     const activePrefix = <T extends readonly { active: boolean }[]>(data: T) =>
       pipe(
         data,
-        takeWhile((item) => item.active),
+        takeWhile(({ active }) => active),
       );
 
     expectTypeOf(activePrefix([{ active: true }])).toEqualTypeOf<
@@ -574,6 +574,6 @@ test("callback items of a tuple with optional and rest items", () => {
 
 test("guard typed on the items of a tuple with optional and rest items", () => {
   expectTypeOf(
-    takeWhile($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+    takeWhile($typed<[1?, ...2[]]>(), (item): item is 1 => item === 1),
   ).toEqualTypeOf<[1?]>();
 });

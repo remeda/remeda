@@ -7,6 +7,7 @@ import { map } from "./map";
 import { omit } from "./omit";
 import { pipe } from "./pipe";
 import { set } from "./set";
+import { sum } from "./sum";
 
 declare const SYMBOL: unique symbol;
 
@@ -20,7 +21,7 @@ describe("data first", () => {
       },
       {
         id: add(1),
-        quartile: sum,
+        quartile: (quartile) => sum(quartile),
         time: { elapsed: add(1), remaining: add(-1) },
       },
     );
@@ -214,7 +215,7 @@ describe("data last", () => {
       },
       evolve({
         id: add(1),
-        quartile: sum,
+        quartile: (quartile) => sum(quartile),
         time: { elapsed: add(1), remaining: add(-1) },
       }),
     );
@@ -338,5 +339,3 @@ describe("data last", () => {
     );
   });
 });
-
-declare function sum(data: readonly number[]): number;

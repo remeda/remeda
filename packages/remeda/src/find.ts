@@ -50,10 +50,6 @@ type Found<T, Condition> =
 
 // This type only works under the assumption that T is a simple fixed tuple (no
 // optional items and no rest items)!
-//
-// The items that might be found before the current one are collected in
-// `Matches`, which keeps every recursive call in tail position, so that
-// TypeScript allows it to go much deeper, as needed for long tuples.
 type FoundInFixedTuple<
   T,
   Condition,

@@ -310,7 +310,7 @@ describe("data-last", () => {
     ): T | undefined =>
       pipe(
         data,
-        find((item) => item.active),
+        find(({ active }) => active),
       );
 
     expectTypeOf(firstActive([{ active: true }])).toEqualTypeOf<
@@ -323,7 +323,7 @@ describe("data-last", () => {
     const firstActive = <T extends readonly { active: boolean }[]>(data: T) =>
       pipe(
         data,
-        find((item) => item.active),
+        find(({ active }) => active),
       );
 
     expectTypeOf(firstActive([{ active: true }])).toEqualTypeOf<
@@ -456,7 +456,11 @@ describe("callback data param", () => {
 });
 
 test("array literals are inferred as tuples", () => {
-  expectTypeOf(find([1, "a"], isString)).toEqualTypeOf<string>();
+  find([1, "a"], (_value, _index, data) => {
+    expectTypeOf(data).toEqualTypeOf<[number, string]>();
+
+    return true;
+  });
 });
 
 test("callback items of a tuple with optional items", () => {
@@ -477,6 +481,6 @@ test("callback items of a tuple with optional and rest items", () => {
 
 test("guard typed on the items of a tuple with optional and rest items", () => {
   expectTypeOf(
-    find($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+    find($typed<[1?, ...2[]]>(), (item): item is 1 => item === 1),
   ).toEqualTypeOf<1 | undefined>();
 });

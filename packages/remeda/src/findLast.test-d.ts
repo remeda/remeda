@@ -308,7 +308,7 @@ describe("data-last", () => {
     ): T | undefined =>
       pipe(
         data,
-        findLast((item) => item.active),
+        findLast(({ active }) => active),
       );
 
     expectTypeOf(lastActive([{ active: true }])).toEqualTypeOf<
@@ -321,7 +321,7 @@ describe("data-last", () => {
     const lastActive = <T extends readonly { active: boolean }[]>(data: T) =>
       pipe(
         data,
-        findLast((item) => item.active),
+        findLast(({ active }) => active),
       );
 
     expectTypeOf(lastActive([{ active: true }])).toEqualTypeOf<
@@ -449,6 +449,6 @@ test("callback items of a tuple with optional and rest items", () => {
 
 test("guard typed on the items of a tuple with optional and rest items", () => {
   expectTypeOf(
-    findLast($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+    findLast($typed<[1?, ...2[]]>(), (item): item is 1 => item === 1),
   ).toEqualTypeOf<1 | undefined>();
 });

@@ -174,16 +174,16 @@ test("compiles inside a generic wrapper", () => {
 
 describe("data-last", () => {
   test("inline callback inside a generic wrapper", () => {
-    const active = <T extends { active: boolean }>(
+    const activeItems = <T extends { active: boolean }>(
       data: readonly T[],
       // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
     ): T[] =>
       pipe(
         data,
-        partition((item) => item.active),
+        partition(({ active }) => active),
       )[0];
 
-    expectTypeOf(active([{ active: true }])).toEqualTypeOf<
+    expectTypeOf(activeItems([{ active: true }])).toEqualTypeOf<
       { active: true }[]
     >();
   });
@@ -193,7 +193,7 @@ describe("data-last", () => {
     const byActive = <T extends readonly { active: boolean }[]>(data: T) =>
       pipe(
         data,
-        partition((item) => item.active),
+        partition(({ active }) => active),
       );
 
     expectTypeOf(byActive([{ active: true }])).branded.toEqualTypeOf<
@@ -305,6 +305,6 @@ test("callback items of a tuple with optional and rest items", () => {
 
 test("guard typed on the items of a tuple with optional and rest items", () => {
   expectTypeOf(
-    partition($typed<[1?, ...2[]]>(), (item: 1 | 2): item is 1 => item === 1),
+    partition($typed<[1?, ...2[]]>(), (item): item is 1 => item === 1),
   ).toEqualTypeOf<[[1?], 2[]]>();
 });
