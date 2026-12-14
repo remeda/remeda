@@ -240,8 +240,8 @@ test("typescript doesn't choke on huge literal unions", () => {
 });
 
 test("tuple with optional items", () => {
-  expectTypeOf(fromKeys($typed<["a"?, "b"?]>(), () => 1)).toEqualTypeOf<{
-    a?: number;
-    b?: number;
+  expectTypeOf(fromKeys($typed<["a"?, "b"?]>(), constant(1))).toEqualTypeOf<{
+    a?: 1;
+    b?: 1;
   }>();
 });

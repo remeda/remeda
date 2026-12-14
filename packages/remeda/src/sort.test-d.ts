@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
+import { constant } from "./constant";
 import { sort } from "./sort";
 
 test("on empty tuple", () => {
@@ -61,7 +62,10 @@ test("on readonly tuple with rest head", () => {
 });
 
 test("on mixed types tuple", () => {
-  const result = sort([1, "hello", true] as [number, string, boolean], () => 1);
+  const result = sort(
+    [1, "hello", true] as [number, string, boolean],
+    constant(1),
+  );
 
   expectTypeOf(result).toEqualTypeOf<
     [

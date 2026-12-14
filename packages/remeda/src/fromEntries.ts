@@ -1,6 +1,5 @@
 import type { IsNever, Simplify } from "type-fest";
 import { purry1 } from "./internal/purryByArity";
-import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
 import type { WidePropertyKey } from "./internal/types/WidePropertyKey";
@@ -15,67 +14,161 @@ type FromEntries<T extends readonly unknown[]> =
   // constraint inside generic functions, where `T` is still a type parameter.
   T extends unknown
     ? IsNever<WidePropertyKey<AllKeys<T>>> extends true
-      ? FromLiteralEntries<T>
-      : // When any of the keys is *wide* (`string`, `number`, or `symbol`),
-        // the result is a simple record of all the values, whether the input
-        // is a tuple or an array. TypeScript considers
-        // `Record<string, unknown>` to be **implicitly** partial, whereas
-        // `Record<"a", unknown>` is not, so there are no required keys to
-        // compute. Inline entries like `["a", 1]` infer with wide keys, and
-        // intersecting their records would result in `never` values when the
-        // values differ (`number & string`).
-        Record<WidePropertyKey<AllKeys<T>>, Extract<ItemOf<T>, Entry>[1]>
+      ? FromEntriesWalk<T>
+      : IsNever<NonWideKeyEntries<ItemOf<T>>> extends true
+        ? // When every key is *wide* (`string`, `number`, or `symbol`), any
+          // entry might set any key, so the result is a simple record of all
+          // the values, whether the input is a tuple or an array. Inline
+          // entries like `["a", 1]` infer with wide keys.
+          Record<WidePropertyKey<AllKeys<T>>, Extract<ItemOf<T>, Entry>[1]>
+        : FromEntriesWalk<T>
     : never;
 
-// The 2 kinds of arrays we accept result in different kinds of outputs:
-// 1. If the input is a *tuple*, we know exactly what entries it would hold,
-// and thus can type the result so that the keys are required. We will then run
-// recursively on the rest of the tuple.
-// 2. If the input is an *array* then any keys defined in the array might not
-// actually show up in runtime, and thus need to be optional. (e.g. if the input
-// is an empty array).
-// TODO: Migrate this type to TupleParts!
-type FromLiteralEntries<T> = T extends readonly [
-  infer Item extends Entry,
-  ...infer Rest,
+// Each key gets its value from the *last* entry that sets it, so the walk goes
+// from the last entry to the first.
+type FromEntriesWalk<
+  // The items still to walk. They come off the end while it's a required item.
+  Items extends readonly unknown[],
+  // The required items before rest or optional items, taken off the front of
+  // `Items`, and walked once `Items` runs out.
+  Prefix extends readonly unknown[] = [],
+  // The literal keys that a later entry is certain to set.
+  CertainKeys = never,
+  // The later entries that might set a key: those with a pattern key, and the
+  // rest and optional items.
+  UncertainEntries = never,
+  // A required prop for each certain key.
+  CertainProps = unknown,
+> = Items extends readonly [
+  ...infer Remaining extends readonly unknown[],
+  infer Tail,
 ]
-  ? // For strict tuples we build the result by intersecting each entry as a
-    // record between its key and value, recursively.
-    FromLiteralEntries<Rest> & EntryRecord<Item>
-  : T extends readonly [...infer Rest, infer Item extends Entry]
-    ? FromLiteralEntries<Rest> & EntryRecord<Item>
-    : T extends TupleInferringShape<T, Entry>
-      ? // For the array case we need to make the record partial (because those
-        // props are explicit), and we need to match each key its specific
-        // possible value, as defined by the entries.
-        {
-          // All properties of the output are optional because we can't ensure
-          // that an entry will exist for every possible prop/key of the input.
-          [P in AllKeys<T>]?: IsNever<Extract<T[number], Entry<P>>> extends true
-            ? // I tried and failed to simplify the type here! What the ternary
-              // does here is to support the cases where the entries are defined
-              // by a single type that defines all entries, but it defines the
-              // keys as a union of literals (`['a' | 'b', number]`); which is
-              // different from the output of the `entries` function which would
-              // define a separate tuple literal for each key
-              // (`['a', number] | ['b', number]`). We need to support both
-              // cases!
-              Extract<T[number], Entry>[1]
-            : Extract<T[number], Entry<P>>[1];
-        }
-      : RemedaTypeError<
-          "fromEntries",
-          "Entries array-like could not be inferred",
-          { metadata: T }
-        >;
+  ? // A union of entries splits here, and each entry continues as a walk of
+    // its own.
+    Tail extends readonly [infer Key extends PropertyKey, infer Value]
+    ? // A union of keys splits here, too.
+      Key extends CertainKeys
+      ? // A later entry overrides this one.
+        FromEntriesWalk<
+          Remaining,
+          Prefix,
+          CertainKeys,
+          UncertainEntries,
+          CertainProps
+        >
+      : // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- `Record` makes a pattern key an index signature, which `{}`, the type without props, satisfies, and a literal key a required prop, which it doesn't; `object` isn't assignable to index signatures.
+        {} extends Record<Key, unknown>
+        ? // A pattern key (`string`, `number`, `symbol`, or a template literal
+          // like `prefix_${string}`) stands for many keys, so its entry might
+          // set any of them, without being certain to set one.
+          FromEntriesWalk<
+            Remaining,
+            Prefix,
+            CertainKeys,
+            UncertainEntries | readonly [Key, Value],
+            CertainProps
+          >
+        : FromEntriesWalk<
+            Remaining,
+            Prefix,
+            CertainKeys | Key,
+            UncertainEntries,
+            CertainProps & CertainProp<Key, Value, UncertainEntries>
+          >
+    : never
+  : Items extends readonly [
+        infer Head,
+        ...infer Remaining extends readonly unknown[],
+      ]
+    ? FromEntriesWalk<
+        Remaining,
+        [...Prefix, Head],
+        CertainKeys,
+        UncertainEntries,
+        CertainProps
+      >
+    : // Only rest and optional items are left in `Items`.
+      Prefix extends readonly [unknown, ...unknown[]]
+      ? FromEntriesWalk<
+          Prefix,
+          [],
+          CertainKeys,
+          UncertainEntries | Items[number],
+          CertainProps
+        >
+      : CertainProps &
+          UncertainProps<CertainKeys, UncertainEntries | Items[number]>;
 
-// An entry adds only one key, so a union of entries, or an entry with a union of
-// keys, adds one of several records.
-type EntryRecord<E extends Entry> = E extends unknown
-  ? E[0] extends infer Key extends PropertyKey
-    ? Key extends unknown
-      ? Record<Key, E[1]>
+// The value of a certain key is its own entry's, or that of a later entry that
+// might set it.
+type CertainProp<Key extends PropertyKey, Value, UncertainEntries> = Record<
+  Key,
+  Value | ValuesForKey<UncertainEntries, Key>
+>;
+
+// Keys that only uncertain entries set might not be set at all.
+type UncertainProps<CertainKeys, Entries> =
+  IsNever<PatternKeys<Extract<Entries, Entry>[0]>> extends true
+    ? {
+        [
+          Key in Exclude<Extract<Entries, Entry>[0], CertainKeys>
+        ]?: ValuesForKey<Entries, Key>;
+      }
+    : // A pattern key absorbs the literal keys it matches (`"a" | string` is
+      // `string`), so the literal keys are read from each entry on its own.
+      {
+        [Key in Exclude<LiteralKeys<Entries>, CertainKeys>]?: ValuesForKey<
+          Entries,
+          Key
+        >;
+      } & IndexSignatures<PatternEntries<Entries>>;
+
+type IndexSignatures<Entries> =
+  IsNever<WidePropertyKey<Extract<Entries, Entry>[0]>> extends true
+    ? // Template literal keys don't absorb each other, so each one gets the
+      // values of the entries whose keys it matches.
+      {
+        [Key in Extract<Entries, Entry>[0]]: Extract<Entries, Entry<Key>>[1];
+      }
+    : Record<
+        WidePropertyKey<Extract<Entries, Entry>[0]>,
+        Extract<Entries, Entry>[1]
+      >;
+
+type PatternKeys<Key> = Key extends PropertyKey
+  ? // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Detects pattern keys, as in `FromEntriesWalk`.
+    {} extends Record<Key, unknown>
+    ? Key
+    : never
+  : never;
+
+// An entry with a union of keys splits into an entry for each of them.
+type PatternEntries<Entries> = Entries extends readonly [
+  infer Key extends PropertyKey,
+  infer Value,
+]
+  ? Key extends unknown
+    ? // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Detects pattern keys, as in `FromEntriesWalk`.
+      {} extends Record<Key, unknown>
+      ? readonly [Key, Value]
       : never
+    : never
+  : never;
+
+type LiteralKeys<Entries> = Entries extends Entry
+  ? Exclude<Entries[0], PatternKeys<Entries[0]>>
+  : never;
+
+// Entries with a union of keys, or with a pattern key, might set `Key` too.
+type ValuesForKey<Entries, Key> = Entries extends Entry
+  ? Key extends Entries[0]
+    ? Entries[1]
+    : never
+  : never;
+
+type NonWideKeyEntries<Entries> = Entries extends Entry
+  ? IsNever<WidePropertyKey<Entries[0]>> extends true
+    ? Entries
     : never
   : never;
 

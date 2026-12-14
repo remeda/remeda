@@ -191,7 +191,7 @@ test("tuple with optional items", () => {
 });
 
 test("as the data of a function with a callback", () => {
-  sortBy(flat([] as { a: number }[][]), (item) => {
+  sortBy(flat($typed<{ a: number }[][]>()), (item) => {
     expectTypeOf(item).toEqualTypeOf<{ a: number }>();
 
     return item.a;

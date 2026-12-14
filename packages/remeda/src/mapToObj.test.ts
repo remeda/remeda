@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { constant } from "./constant";
 import { mapToObj } from "./mapToObj";
 import { pipe } from "./pipe";
 
@@ -103,7 +104,7 @@ describe("data_first", () => {
     // V8 names the destructured call in the message, which is `fn` in the
     // implementation.
     // @ts-expect-error [ts2322] -- The invalid result is the input under test.
-    expect(() => mapToObj([1], () => 1)).toThrow(
+    expect(() => mapToObj([1], constant(1))).toThrow(
       new TypeError(
         "mapper is not a function or its return value is not iterable",
       ),
@@ -174,7 +175,7 @@ describe("data_last", () => {
       pipe(
         [1],
         // @ts-expect-error [ts2322] -- The invalid result is the input under test.
-        mapToObj(() => 1),
+        mapToObj(constant(1)),
       ),
     ).toThrow(
       new TypeError(

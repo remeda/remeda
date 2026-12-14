@@ -13,8 +13,16 @@ declare class NumberList extends Array<number> {
 
 declare function numbers<T extends TupleInferringShape<T, number>>(data: T): T;
 
+declare function numbersOrStrings<
+  T extends TupleInferringShape<T, number | string>,
+>(data: T): T;
+
 test("infers tuples", () => {
   expectTypeOf(numbers([1, 2])).toEqualTypeOf<[number, number]>();
+});
+
+test("union item type", () => {
+  expectTypeOf(numbersOrStrings([1, "a"])).toEqualTypeOf<[number, string]>();
 });
 
 test("empty tuple", () => {

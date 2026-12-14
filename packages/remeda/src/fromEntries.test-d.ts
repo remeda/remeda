@@ -1,6 +1,9 @@
+import type { Simplify } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
 import { fromEntries } from "./fromEntries";
+import type { NTuple } from "./internal/types/NTuple";
+import { pipe } from "./pipe";
 
 describe("readonly inputs", () => {
   test("trivial empty case", () => {
@@ -63,7 +66,7 @@ describe("readonly inputs", () => {
     )[]);
 
     expectTypeOf(result).toEqualTypeOf<{
-      [x: `testing_${string}`]: boolean | undefined;
+      [x: `testing_${string}`]: boolean;
       a?: 1;
     }>();
   });
@@ -155,7 +158,7 @@ describe("non-readonly inputs", () => {
     )[]);
 
     expectTypeOf(result).toEqualTypeOf<{
-      [x: `testing_${string}`]: boolean | undefined;
+      [x: `testing_${string}`]: boolean;
       a?: 1;
     }>();
   });
@@ -219,7 +222,9 @@ describe("inline entries", () => {
         ["a" as const, 1],
         ["b", "x"],
       ]),
-    ).toEqualTypeOf<Record<string, number | string>>();
+    ).toEqualTypeOf<
+      Simplify<{ a: number | string } & Record<string, string>>
+    >();
   });
 });
 
@@ -258,4 +263,125 @@ test("tuple entry with a union of keys", () => {
   expectTypeOf(fromEntries($typed<[["a" | "b", 1]]>())).toEqualTypeOf<
     { a: 1 } | { b: 1 }
   >();
+});
+
+test("tuple with a prefix, rest items and a suffix", () => {
+  expectTypeOf(
+    fromEntries($typed<[["a", 1], ...["b", 2][], ["c", 3], ["d", 4]]>()),
+  ).toEqualTypeOf<{ a: 1; b?: 2; c: 3; d: 4 }>();
+});
+
+test("tuple with optional items before rest items", () => {
+  expectTypeOf(
+    fromEntries($typed<[["a", 1]?, ...["b", 2][]]>()),
+  ).toEqualTypeOf<{ a?: 1; b?: 2 }>();
+});
+
+test("array with entries of single keys and of a union of keys", () => {
+  expectTypeOf(
+    fromEntries($typed<(readonly ["a", 1] | readonly ["a" | "b", 2])[]>()),
+  ).toEqualTypeOf<{ a?: 1 | 2; b?: 2 }>();
+});
+
+test("tagged array", () => {
+  expectTypeOf(
+    fromEntries($typed<(readonly ["a", 1])[] & { tag: true }>()),
+  ).toEqualTypeOf<{ a?: 1 }>();
+});
+
+test("interface extending an array", () => {
+  interface Entries extends ReadonlyArray<
+    readonly ["a", 1] | readonly ["b", 2]
+  > {
+    readonly tag: true;
+  }
+
+  expectTypeOf(fromEntries($typed<Entries>())).toEqualTypeOf<{
+    a?: 1;
+    b?: 2;
+  }>();
+});
+
+test("number and unique symbol keys", () => {
+  const key = Symbol("key");
+
+  expectTypeOf(
+    fromEntries($typed<[[typeof key, 1], [1, "one"]]>()),
+  ).toEqualTypeOf<{ [key]: 1; 1: "one" }>();
+});
+
+test("very long tuple", () => {
+  expectTypeOf(
+    fromEntries($typed<NTuple<readonly ["a", 1], 600>>()),
+  ).toEqualTypeOf<{ a: 1 }>();
+});
+
+test("data last", () => {
+  expectTypeOf(pipe([["a", 1]] as const, fromEntries())).toEqualTypeOf<{
+    a: 1;
+  }>();
+});
+
+test("rejects items that aren't entries", () => {
+  // @ts-expect-error [ts2345] -- `1` isn't a key-value pair.
+  fromEntries([["a", 1], 1]);
+});
+
+describe("later entries override earlier ones", () => {
+  test("same key", () => {
+    expectTypeOf(
+      fromEntries([
+        ["a", 1],
+        ["a", 2],
+      ] as const),
+    ).toEqualTypeOf<{ a: 2 }>();
+  });
+
+  test("suffix after rest items", () => {
+    expectTypeOf(
+      fromEntries($typed<[...["a", 2][], ["a", 1]]>()),
+    ).toEqualTypeOf<{ a: 1 }>();
+  });
+
+  test("rest items after a required item", () => {
+    expectTypeOf(
+      fromEntries($typed<[["a", 1], ...["a", 2][]]>()),
+    ).toEqualTypeOf<{ a: 1 | 2 }>();
+  });
+
+  test("optional item after a required item", () => {
+    expectTypeOf(fromEntries($typed<[["a", 1], ["a", 2]?]>())).toEqualTypeOf<{
+      a: 1 | 2;
+    }>();
+  });
+
+  test("union of entries", () => {
+    expectTypeOf(
+      fromEntries($typed<[["a", 0], ["a", 1] | ["b", 2]]>()),
+    ).toEqualTypeOf<{ a: 1 } | { a: 0; b: 2 }>();
+  });
+
+  test("wide key after a literal key", () => {
+    expectTypeOf(
+      fromEntries($typed<[["a", 1], [string, "x"]]>()),
+    ).toEqualTypeOf<Simplify<{ a: 1 | "x" } & Record<string, "x">>>();
+  });
+
+  test("wide key before a literal key", () => {
+    expectTypeOf(
+      fromEntries($typed<[[string, "x"], ["a", 1]]>()),
+    ).toEqualTypeOf<Simplify<{ a: 1 } & Record<string, "x">>>();
+  });
+
+  test("template key after a matching literal key", () => {
+    expectTypeOf(
+      fromEntries($typed<[["a", 1], [`a${string}`, "x"]]>()),
+    ).toEqualTypeOf<Simplify<{ a: 1 | "x" } & Record<`a${string}`, "x">>>();
+  });
+
+  test("array with literal and wide keys", () => {
+    expectTypeOf(
+      fromEntries($typed<(["a", 1] | [string, "x"])[]>()),
+    ).toEqualTypeOf<Simplify<{ a?: 1 | "x" } & Record<string, "x">>>();
+  });
 });
