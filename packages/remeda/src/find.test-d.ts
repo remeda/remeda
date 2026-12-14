@@ -16,6 +16,7 @@ import { isPlainObject } from "./isPlainObject";
 import { isString } from "./isString";
 import { isTruthy } from "./isTruthy";
 import { pipe } from "./pipe";
+import { prop } from "./prop";
 
 test("can narrow types", () => {
   expectTypeOf(find([] as (number | string)[], isString)).toEqualTypeOf<
@@ -318,6 +319,17 @@ describe("data-last", () => {
     >();
   });
 
+  test("`prop` callback inside a generic wrapper", () => {
+    const firstActive = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T | undefined => pipe(data, find(prop("active")));
+
+    expectTypeOf(firstActive([{ active: true }])).toEqualTypeOf<
+      { active: true } | undefined
+    >();
+  });
+
   test("inline callback inside a generic wrapper of the container", () => {
     // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `find` matters here, not how the wrapper is written.
     const firstActive = <T extends readonly { active: boolean }[]>(data: T) =>
@@ -325,6 +337,16 @@ describe("data-last", () => {
         data,
         find(({ active }) => active),
       );
+
+    expectTypeOf(firstActive([{ active: true }])).toEqualTypeOf<
+      { active: true } | undefined
+    >();
+  });
+
+  test("`prop` callback inside a generic wrapper of the container", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `find` matters here, not how the wrapper is written.
+    const firstActive = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(data, find(prop("active")));
 
     expectTypeOf(firstActive([{ active: true }])).toEqualTypeOf<
       { active: true } | undefined

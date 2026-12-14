@@ -4,6 +4,7 @@ import { firstBy } from "./firstBy";
 import { identity } from "./identity";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 import { map } from "./map";
+import { prop } from "./prop";
 
 test("can return undefined on arrays", () => {
   const data: readonly number[] = [1, 2, 3];
@@ -49,16 +50,13 @@ describe("known issues!", () => {
     // `map`'s data-last overload infers `T` from the call it's in, so it can't
     // use `DeferredFunction`, and TypeScript defers `map(...)` while it types
     // the callback against `firstBy`'s data-last overload.
-    firstBy(
-      map([] as { a: number }[], (x) => x.a),
-      (item) => {
-        expectTypeOf(item).not.toEqualTypeOf<number>();
+    firstBy(map($typed<{ a: number }[]>(), prop("a")), (item) => {
+      expectTypeOf(item).not.toEqualTypeOf<number>();
 
-        // Actual
-        expectTypeOf(item).toEqualTypeOf<unknown>();
+      // Actual
+      expectTypeOf(item).toEqualTypeOf<unknown>();
 
-        return 0;
-      },
-    );
+      return 0;
+    });
   });
 });

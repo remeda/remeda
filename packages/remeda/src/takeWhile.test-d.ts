@@ -14,6 +14,7 @@ import { isNumber } from "./isNumber";
 import { isString } from "./isString";
 import { isTruthy } from "./isTruthy";
 import { pipe } from "./pipe";
+import { prop } from "./prop";
 import { takeWhile } from "./takeWhile";
 
 describe("data-first", () => {
@@ -190,6 +191,17 @@ describe("data-last", () => {
     >();
   });
 
+  test("`prop` callback inside a generic wrapper", () => {
+    const leadingActive = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[] => pipe(data, takeWhile(prop("active")));
+
+    expectTypeOf(leadingActive([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
   test("inline callback inside a generic wrapper of the container", () => {
     // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `takeWhile` matters here, not how the wrapper is written.
     const activePrefix = <T extends readonly { active: boolean }[]>(data: T) =>
@@ -197,6 +209,16 @@ describe("data-last", () => {
         data,
         takeWhile(({ active }) => active),
       );
+
+    expectTypeOf(activePrefix([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
+  test("`prop` callback inside a generic wrapper of the container", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `takeWhile` matters here, not how the wrapper is written.
+    const activePrefix = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(data, takeWhile(prop("active")));
 
     expectTypeOf(activePrefix([{ active: true }])).toEqualTypeOf<
       { active: true }[]

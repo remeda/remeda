@@ -17,6 +17,7 @@ import { isNumber } from "./isNumber";
 import { isString } from "./isString";
 import { partition } from "./partition";
 import { pipe } from "./pipe";
+import { prop } from "./prop";
 import { shuffle } from "./shuffle";
 
 test("partition with type guard", () => {
@@ -182,6 +183,17 @@ describe("data-last", () => {
         data,
         partition(({ active }) => active),
       )[0];
+
+    expectTypeOf(activeItems([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
+  test("`prop` callback inside a generic wrapper", () => {
+    const activeItems = <T extends { active: boolean }>(
+      data: readonly T[],
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! we can only test generic inference via a function.
+    ): T[] => pipe(data, partition(prop("active")))[0];
 
     expectTypeOf(activeItems([{ active: true }])).toEqualTypeOf<
       { active: true }[]

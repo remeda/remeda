@@ -19,6 +19,7 @@ import { isStrictEqual } from "./isStrictEqual";
 import { isString } from "./isString";
 import { last } from "./last";
 import { pipe } from "./pipe";
+import { prop } from "./prop";
 import { shuffle } from "./shuffle";
 
 describe("primitives arrays", () => {
@@ -529,6 +530,16 @@ describe("compiles inside a generic wrapper", () => {
         data,
         filter(({ active }) => active),
       );
+
+    expectTypeOf(activeOnly([{ active: true }])).toEqualTypeOf<
+      { active: true }[]
+    >();
+  });
+
+  test("`prop` callback on a generic container in data-last", () => {
+    // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `filter` matters here, not how the wrapper is written.
+    const activeOnly = <T extends readonly { active: boolean }[]>(data: T) =>
+      pipe(data, filter(prop("active")));
 
     expectTypeOf(activeOnly([{ active: true }])).toEqualTypeOf<
       { active: true }[]
