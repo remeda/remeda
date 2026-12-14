@@ -1,7 +1,7 @@
 import type { IsNever, Simplify } from "type-fest";
 import { purry1 } from "./internal/purryByArity";
 import type { ItemOf } from "./internal/types/ItemOf";
-import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 import type { WidePropertyKey } from "./internal/types/WidePropertyKey";
 
 type Entry<Key extends PropertyKey = PropertyKey, Value = unknown> = readonly [
@@ -199,7 +199,7 @@ type AllKeys<T extends readonly unknown[]> = Extract<T[number], Entry>[0];
  * @category Object
  */
 export function fromEntries<
-  Entries extends TupleInferringShape<Entries, Entry>,
+  Entries extends TupleInferringArrayOf<Entry, Entries>,
 >(data: Entries): Simplify<FromEntries<Entries>>;
 
 /**
@@ -229,7 +229,7 @@ export function fromEntries<
  * @category Object
  */
 export function fromEntries(): <
-  Entries extends TupleInferringShape<Entries, Entry>,
+  Entries extends TupleInferringArrayOf<Entry, Entries>,
 >(
   data: Entries,
 ) => Simplify<FromEntries<Entries>>;

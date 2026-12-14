@@ -8,7 +8,7 @@ import type { DisjointUnionFields } from "./internal/types/DisjointUnionFields";
 import type { ExpandedOptionals } from "./internal/types/ExpandedOptionals";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 import type { ItemOf } from "./internal/types/ItemOf";
-import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 import type { TupleParts } from "./internal/types/TupleParts";
 
 /**
@@ -60,7 +60,7 @@ type MergeAll<T extends readonly unknown[]> =
 export function mergeAll<T extends object>(
   objects: Readonly<NonEmptyArray<T>>,
 ): MergeUnion<T>;
-export function mergeAll<T extends TupleInferringShape<T, object>>(
+export function mergeAll<T extends TupleInferringArrayOf<object, T>>(
   objects: T,
 ): MergeAll<T>;
 export function mergeAll(objects: readonly object[]): object {

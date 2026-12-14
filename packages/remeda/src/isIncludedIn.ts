@@ -1,6 +1,6 @@
 import type { IsLiteral, IsUnion } from "type-fest";
 import type { ItemOf } from "./internal/types/ItemOf";
-import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 
 /**
  * A "constant" tuple is a type that has a single runtime value that can fulfil
@@ -93,7 +93,7 @@ type IsNarrowable<T, S extends readonly unknown[]> =
  * @dataFirst
  * @category Guard
  */
-export function isIncludedIn<T, S extends TupleInferringShape<S, T>>(
+export function isIncludedIn<T, S extends TupleInferringArrayOf<T, S>>(
   data: T,
   container: IsNarrowable<T, S> extends true ? S : never,
 ): data is Extract<ItemOf<S>, T>;
@@ -130,7 +130,7 @@ export function isIncludedIn<T, S extends T>(
  * @dataLast
  * @category Guard
  */
-export function isIncludedIn<T, S extends TupleInferringShape<S, T>>(
+export function isIncludedIn<T, S extends TupleInferringArrayOf<T, S>>(
   container: IsNarrowable<T, S> extends true ? S : never,
 ): (data: T) => data is Extract<ItemOf<S>, T>;
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- S keeps the data the only inference site for T, so its constraint rejects container items outside T (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inlinable.

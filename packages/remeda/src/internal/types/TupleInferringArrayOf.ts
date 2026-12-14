@@ -2,21 +2,19 @@
  * A constraint for a type parameter `T` whose items must all be `Item`s, that
  * makes TypeScript infer an array literal argument as a tuple and accepts
  * tuples with optional items (`[1, 2?]`). `T` constrains itself through it:
- * `T extends TupleInferringShape<T, number>`.
+ * `T extends TupleInferringArrayOf<number, T>`.
  *
  * Use it when the result's type depends on the argument's tuple shape and the
  * items are constrained to a type. An array of `Item` rejects tuples with
  * optional items, because TypeScript reads an optional item as possibly
  * `undefined`, which isn't an `Item`; this type checks each of `T`'s positions
- * against `Item` instead, so it needs `T`. When the items aren't constrained,
- * use `TupleInferringArray`, which accepts optional items because `undefined`
- * is `unknown`.
+ * against `Item` instead, so it needs `T`.
  *
  * @example
- *   function mean<T extends TupleInferringShape<T, number>>(data: T): Mean<T>;
- * @see `TupleInferringArray`
+ *   function mean<T extends TupleInferringArrayOf<number, T>>(data: T): Mean<T>;
+ * @see `TupleInferringArray` whenever you use `unknown` for `T`.
  */
-export type TupleInferringShape<T, Item> =
+export type TupleInferringArrayOf<Item, T> =
   // Arrays with properties besides their items (tagged arrays, interfaces and
   // classes that extend an array), which the mapping below turns into items,
   // and type parameters constrained to an array of `Item`, which TypeScript

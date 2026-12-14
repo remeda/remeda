@@ -1,7 +1,7 @@
 import type { Tagged } from "type-fest";
 import { expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
-import type { TupleInferringShape } from "./TupleInferringShape";
+import type { TupleInferringArrayOf } from "./TupleInferringArrayOf";
 
 interface Numbers extends ReadonlyArray<number> {
   readonly unit: string;
@@ -11,10 +11,12 @@ declare class NumberList extends Array<number> {
   public unit: string;
 }
 
-declare function numbers<T extends TupleInferringShape<T, number>>(data: T): T;
+declare function numbers<T extends TupleInferringArrayOf<number, T>>(
+  data: T,
+): T;
 
 declare function numbersOrStrings<
-  T extends TupleInferringShape<T, number | string>,
+  T extends TupleInferringArrayOf<number | string, T>,
 >(data: T): T;
 
 test("infers tuples", () => {

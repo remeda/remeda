@@ -3,7 +3,7 @@ import type { BoundedPartial } from "./internal/types/BoundedPartial";
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { ItemOf } from "./internal/types/ItemOf";
-import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 
 // Takes a union of literals and creates a union of records with the value V for
 // each key **separately**
@@ -43,7 +43,7 @@ type FromKeys<T extends readonly unknown[], V> = T extends readonly []
  * @dataFirst
  * @category Object
  */
-export function fromKeys<T extends TupleInferringShape<T, PropertyKey>, V>(
+export function fromKeys<T extends TupleInferringArrayOf<PropertyKey, T>, V>(
   data: T,
   mapper: ArrayCallback<T, V>,
 ): Simplify<FromKeys<T, V>>;
@@ -70,7 +70,7 @@ export function fromKeys<T extends TupleInferringShape<T, PropertyKey>, V>(
  * @dataLast
  * @category Object
  */
-export function fromKeys<T extends TupleInferringShape<T, PropertyKey>, V>(
+export function fromKeys<T extends TupleInferringArrayOf<PropertyKey, T>, V>(
   mapper: ArrayCallback<T, V>,
 ): (data: T) => Simplify<FromKeys<T, V>>;
 

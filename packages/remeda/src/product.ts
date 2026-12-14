@@ -1,6 +1,6 @@
 import { purry1 } from "./internal/purryByArity";
 import type { ItemOf } from "./internal/types/ItemOf";
-import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 
 type Product<T extends readonly unknown[]> =
   // Empty arrays would always result in a product of (a non-bigint) 1
@@ -38,7 +38,7 @@ type Product<T extends readonly unknown[]> =
  * @category Number
  */
 export function product<
-  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
+  T extends TupleInferringArrayOf<bigint, T> | TupleInferringArrayOf<number, T>,
 >(data: T): Product<T>;
 
 /**
@@ -63,7 +63,7 @@ export function product<
  * @category Number
  */
 export function product(): <
-  T extends TupleInferringShape<T, bigint> | TupleInferringShape<T, number>,
+  T extends TupleInferringArrayOf<bigint, T> | TupleInferringArrayOf<number, T>,
 >(
   data: T,
 ) => Product<T>;

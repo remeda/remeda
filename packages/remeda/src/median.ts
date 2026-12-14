@@ -1,5 +1,5 @@
 import { purry1 } from "./internal/purryByArity";
-import type { TupleInferringShape } from "./internal/types/TupleInferringShape";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 
 type Median<T extends readonly unknown[]> =
   | (T extends readonly [] ? never : number)
@@ -25,7 +25,7 @@ type Median<T extends readonly unknown[]> =
  * @dataFirst
  * @category Number
  */
-export function median<T extends TupleInferringShape<T, number>>(
+export function median<T extends TupleInferringArrayOf<number, T>>(
   data: T,
 ): Median<T>;
 
@@ -48,7 +48,7 @@ export function median<T extends TupleInferringShape<T, number>>(
  * @dataLast
  * @category Number
  */
-export function median(): <T extends TupleInferringShape<T, number>>(
+export function median(): <T extends TupleInferringArrayOf<number, T>>(
   data: T,
 ) => Median<T>;
 
