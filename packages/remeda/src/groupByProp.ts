@@ -101,9 +101,7 @@ type IsNonEmptyFixedTuple<T> = IsNever<Extract<T, readonly []>>;
 
 // We coerce the arbitrary array values to have a prefix of at least one item.
 type CoercedNonEmptyValues<T extends Record<PropertyKey, readonly unknown[]>> =
-  {
-    [P in keyof T]: ArrayRequiredPrefix<T[P], 1>;
-  };
+  { [P in keyof T]: ArrayRequiredPrefix<T[P], 1> };
 
 /**
  * Groups the elements of an array of objects based on the values of a

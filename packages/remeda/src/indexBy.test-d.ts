@@ -79,14 +79,16 @@ describe("data-last", () => {
 
 describe("union of arrays", () => {
   test("data-first", () => {
-    expectTypeOf(indexBy([] as number[] | string[], identity())).toEqualTypeOf<
+    expectTypeOf(
+      indexBy($typed<number[] | string[]>(), identity()),
+    ).toEqualTypeOf<
       Record<number | string, number> | Record<number | string, string>
     >();
   });
 
   test("data-last", () => {
     expectTypeOf(
-      pipe([] as number[] | string[], indexBy(identity())),
+      pipe($typed<number[] | string[]>(), indexBy(identity())),
     ).toEqualTypeOf<
       Record<number | string, number> | Record<number | string, string>
     >();

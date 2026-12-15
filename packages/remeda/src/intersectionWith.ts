@@ -29,11 +29,11 @@ import type { ItemOf } from "./internal/types/ItemOf";
  */
 export function intersectionWith<
   T extends readonly unknown[],
-  S extends readonly unknown[],
+  Other extends readonly unknown[],
 >(
   data: T,
-  other: S,
-  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<S>>,
+  other: Other,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<Other>>,
 ): ArrayOfItems<T>;
 
 /**
@@ -58,14 +58,14 @@ export function intersectionWith<
  */
 export function intersectionWith<
   T extends readonly unknown[],
-  S extends readonly unknown[],
+  Other extends readonly unknown[],
 >(
-  other: S,
+  other: Other,
   /**
    * Type inference doesn't work properly for the comparator's first parameter
    * in data last variant.
    */
-  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<S>>,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<Other>>,
 ): (data: T) => ArrayOfItems<T>;
 
 export function intersectionWith(
@@ -83,10 +83,10 @@ export function intersectionWith(
   );
 }
 
-function intersectionWithImplementation<T, S>(
+function intersectionWithImplementation<T, Other>(
   data: readonly T[],
-  other: readonly S[],
-  isEqual: IsEqualFunction<T, S>,
+  other: readonly Other[],
+  isEqual: IsEqualFunction<T, Other>,
 ): T[] {
   const result: T[] = [];
   for (const value of data) {
@@ -99,9 +99,9 @@ function intersectionWithImplementation<T, S>(
 }
 
 const lazyImplementation =
-  <T, S>([other, isEqual]: readonly [
-    other: readonly S[],
-    isEqual: IsEqualFunction<T, S>,
+  <T, Other>([other, isEqual]: readonly [
+    other: readonly Other[],
+    isEqual: IsEqualFunction<T, Other>,
   ]): LazyEvaluator<T> =>
   (value) =>
     other.some((otherValue) => isEqual(value, otherValue)) ? value : SKIP_ITEM;

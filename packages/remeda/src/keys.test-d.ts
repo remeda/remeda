@@ -1,6 +1,7 @@
 import type { Tagged } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
+import type { NTuple } from "./internal/types/NTuple";
 import { keys } from "./keys";
 import { pipe } from "./pipe";
 
@@ -9,9 +10,7 @@ declare const SYMBOL_B: unique symbol;
 
 describe("arrays", () => {
   test("empty tuple", () => {
-    const result = keys($typed<[]>());
-
-    expectTypeOf(result).toEqualTypeOf<[]>();
+    expectTypeOf(keys($typed<[]>())).toEqualTypeOf<[]>();
   });
 
   test("empty readonly tuple", () => {
@@ -78,6 +77,12 @@ describe("arrays", () => {
     const result = keys(["a", "c"] as readonly ["a", ..."b"[], "c"]);
 
     expectTypeOf(result).toEqualTypeOf<["0", ...`${number}`[], `${number}`]>();
+  });
+
+  test("very long suffix", () => {
+    expectTypeOf(
+      keys($typed<[...string[], ...NTuple<number, 600>]>()),
+    ).toEqualTypeOf<[...`${number}`[], ...NTuple<`${number}`, 600>]>();
   });
 });
 
@@ -194,4 +199,44 @@ test("tuple with optional items and a rest tail", () => {
   expectTypeOf(keys($typed<[1, 2?, ...3[]]>())).toEqualTypeOf<
     ["0", "1"?, ...`${number}`[]]
   >();
+});
+
+test("tagged array", () => {
+  expectTypeOf(keys($typed<Tagged<string[], "brand">>())).toExtend<
+    readonly string[]
+  >();
+});
+
+test("tagged tuple", () => {
+  expectTypeOf(keys($typed<Tagged<[1, 2], "brand">>())).toExtend<
+    readonly string[]
+  >();
+});
+
+// The wrappers only compile when TypeScript treats the result as an array
+// before `T` is known.
+describe("inside a generic wrapper", () => {
+  /* eslint-disable @typescript-eslint/no-unnecessary-type-parameters, unicorn/consistent-function-scoping -- Intentional! `keys` only receives a generic type from inside a generic function. */
+
+  test("data first", () => {
+    const wrapper = <T extends object>(data: T): readonly string[] =>
+      keys(data);
+
+    expectTypeOf(wrapper({ a: 1 })).toEqualTypeOf<readonly string[]>();
+  });
+
+  test("data last", () => {
+    const wrapper = <T extends object>(data: T): readonly string[] =>
+      pipe(data, keys());
+
+    expectTypeOf(wrapper({ a: 1 })).toEqualTypeOf<readonly string[]>();
+  });
+
+  test("array properties", () => {
+    const wrapper = <T extends object>(data: T): number => keys(data).length;
+
+    expectTypeOf(wrapper({ a: 1 })).toEqualTypeOf<number>();
+  });
+
+  /* eslint-enable @typescript-eslint/no-unnecessary-type-parameters, unicorn/consistent-function-scoping */
 });

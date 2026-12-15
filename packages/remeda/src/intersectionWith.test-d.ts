@@ -8,30 +8,37 @@ describe("union of arrays", () => {
   describe("data-first", () => {
     test("each data array keeps its own items", () => {
       expectTypeOf(
-        intersectionWith([] as number[] | string[], [1], isStrictEqual),
+        intersectionWith($typed<number[] | string[]>(), [1], isStrictEqual),
       ).toEqualTypeOf<number[] | string[]>();
     });
 
     test("the comparator gets the items to compare against from every array", () => {
-      intersectionWith([] as number[], [] as number[] | string[], (a, b) => {
-        expectTypeOf(b).toEqualTypeOf<number | string>();
+      intersectionWith(
+        $typed<number[]>(),
+        $typed<number[] | string[]>(),
+        (a, b) => {
+          expectTypeOf(b).toEqualTypeOf<number | string>();
 
-        return a === b;
-      });
+          return a === b;
+        },
+      );
     });
   });
 
   describe("data-last", () => {
     test("each data array keeps its own items", () => {
       expectTypeOf(
-        pipe([] as number[] | string[], intersectionWith([1], isStrictEqual)),
+        pipe(
+          $typed<number[] | string[]>(),
+          intersectionWith([1], isStrictEqual),
+        ),
       ).toEqualTypeOf<number[] | string[]>();
     });
 
     test("the comparator gets the items to compare against from every array", () => {
       pipe(
-        [] as number[],
-        intersectionWith([] as number[] | string[], (a, b) => {
+        $typed<number[]>(),
+        intersectionWith($typed<number[] | string[]>(), (a, b) => {
           expectTypeOf(b).toEqualTypeOf<number | string>();
 
           return a === b;

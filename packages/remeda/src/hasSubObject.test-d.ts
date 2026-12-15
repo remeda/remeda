@@ -11,7 +11,6 @@ describe("data-first", () => {
   });
 
   test("doesn't require sub-object to have all keys", () => {
-    // ok
     hasSubObject({ a: 1, b: 2 }, { b: 2 });
   });
 
@@ -49,7 +48,6 @@ describe("data-first", () => {
   });
 
   test("allows const types", () => {
-    // ok - const value
     hasSubObject({ a: 2, b: 2 }, { a: 1 } as const);
   });
 
@@ -138,8 +136,7 @@ describe("data-first", () => {
     }
 
     expectTypeOf(
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- preserves the named interface; that's what this test exercises.
-      hasSubObject({ a: 1, b: 2 } as AB, { a: 1 } as A),
+      hasSubObject($typed<AB>(), $typed<A>()),
     ).toEqualTypeOf<boolean>();
   });
 
@@ -276,9 +273,7 @@ describe("data-last", () => {
   });
 
   test("doesn't require sub-object to have all keys", () => {
-    // ok
     hasSubObject({ b: 2 })({ a: 1, b: 2 });
-    // ok
     pipe({ a: 1, b: 2 }, hasSubObject({ b: 2 }));
   });
 
@@ -331,7 +326,6 @@ describe("data-last", () => {
   });
 
   test("allows const types", () => {
-    // ok - const value
     pipe({ a: 2, b: 2 }, hasSubObject({ a: 1 } as const));
   });
 
@@ -459,10 +453,8 @@ describe("data-last", () => {
       a: number;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- preserves the named interface; that's what this test exercises.
-    hasSubObject({ a: 1 } as A)({ a: 1, b: 2 } as AB);
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- preserves the named interface; that's what this test exercises.
-    pipe({ a: 1, b: 2 } as AB, hasSubObject({ a: 1 } as A));
+    hasSubObject($typed<A>())($typed<AB>());
+    pipe($typed<AB>(), hasSubObject($typed<A>()));
   });
 
   test("narrows with empty object", () => {
@@ -592,8 +584,12 @@ describe("data-last", () => {
   test("type parameters inferred through composition", () => {
     expectTypeOf(
       filter(
-        [] as ({ type: "a"; a: number } | { type: "b"; b: string })[],
-        isNot(hasSubObject({ type: "a" })),
+        $typed<({ type: "a"; a: number } | { type: "b"; b: string })[]>(),
+        isNot(
+          // The sub-object is inferred as `{ type: string }`, and the guard is
+          // branded, so negating it doesn't exclude any member of the union.
+          hasSubObject({ type: "a" }),
+        ),
       ),
     ).toEqualTypeOf<({ type: "a"; a: number } | { type: "b"; b: string })[]>();
   });

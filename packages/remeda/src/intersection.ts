@@ -9,10 +9,13 @@ import { purryWithLazy2 } from "./internal/purryWithLazyByArity";
 import type { DeferredFunction } from "./internal/types/DeferredFunction";
 import type { ItemOf } from "./internal/types/ItemOf";
 
-type Intersected<T extends readonly unknown[], S extends readonly unknown[]> =
+type Intersected<
+  T extends readonly unknown[],
+  Other extends readonly unknown[],
+> =
   // We distribute the array type so that each array in a union of arrays keeps
   // its own items.
-  T extends unknown ? (ItemOf<T> & ItemOf<S>)[] : never;
+  T extends unknown ? (ItemOf<T> & ItemOf<Other>)[] : never;
 
 /**
  * Returns a list of elements that exist in both array. The output maintains the
@@ -32,8 +35,8 @@ type Intersected<T extends readonly unknown[], S extends readonly unknown[]> =
  */
 export function intersection<
   T extends readonly unknown[],
-  S extends readonly unknown[],
->(data: T, other: S): Intersected<T, S>;
+  Other extends readonly unknown[],
+>(data: T, other: Other): Intersected<T, Other>;
 
 /**
  * Returns a list of elements that exist in both array. The output maintains the
@@ -50,10 +53,13 @@ export function intersection<
  * @lazy
  * @category Array
  */
-export function intersection<S extends readonly unknown[], Deferral = unknown>(
-  other: S,
+export function intersection<
+  Other extends readonly unknown[],
+  Deferral = unknown,
+>(
+  other: Other,
 ): DeferredFunction<
-  <T extends readonly unknown[]>(data: T) => Intersected<T, S>,
+  <T extends readonly unknown[]>(data: T) => Intersected<T, Other>,
   Deferral
 >;
 
@@ -70,19 +76,19 @@ export function intersection(
   );
 }
 
-function intersectionImplementation<T, S>(
+function intersectionImplementation<T, Other>(
   data: readonly T[],
-  other: readonly S[],
-): (T & S)[] {
+  other: readonly Other[],
+): (T & Other)[] {
   // Each copy in `other` matches a single occurrence in `data`, so the map
   // counts the copies that are still unmatched. A value leaves the map once
   // all its copies are matched, so an empty map ends the search early.
-  const remaining = new Map<T | S, number>();
+  const remaining = new Map<T | Other, number>();
   for (const value of other) {
     remaining.set(value, (remaining.get(value) ?? 0) + 1);
   }
 
-  const result: (T & S)[] = [];
+  const result: (T & Other)[] = [];
   for (const value of data) {
     if (remaining.size === 0) {
       return result;
@@ -94,7 +100,7 @@ function intersectionImplementation<T, S>(
     }
 
     result.push(
-      // @ts-expect-error [ts2345] -- `value` is `T & S` here semantically, but TypeScript can't infer it via this implementation.
+      // @ts-expect-error [ts2345] -- `value` is `T & Other` here semantically, but TypeScript can't infer it via this implementation.
       value,
     );
 
@@ -109,7 +115,7 @@ function intersectionImplementation<T, S>(
 }
 
 const lazyImplementation = makeStoppable(
-  <T, S>(other: readonly S[]): StoppableLazyEvaluator<T, T & S> => {
+  <T, Other>(other: readonly Other[]): StoppableLazyEvaluator<T, T & Other> => {
     if (other.length === 0) {
       return LAZY_EMPTY_EVALUATOR;
     }
@@ -117,7 +123,7 @@ const lazyImplementation = makeStoppable(
     // We need to build a more efficient data structure that would allow us
     // to keep track of the number of times we've seen a value in the other
     // array.
-    const remaining = new Map<T | S, number>();
+    const remaining = new Map<T | Other, number>();
     for (const value of other) {
       remaining.set(value, (remaining.get(value) ?? 0) + 1);
     }
@@ -140,8 +146,8 @@ const lazyImplementation = makeStoppable(
         remaining.set(value, copies - 1);
       }
 
-      // @ts-expect-error [ts2333] -- TypeScript can't infer through the implementation that `value` is `T & S`.
-      const result: T & S = value;
+      // @ts-expect-error [ts2333] -- TypeScript can't infer through the implementation that `value` is `T & Other`.
+      const result: T & Other = value;
       return remaining.size === 0
         ? // We can stop the iteration if the remaining map is empty.
           lastLazyValue(result, slot)

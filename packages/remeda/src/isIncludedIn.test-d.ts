@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { isIncludedIn } from "./isIncludedIn";
+import { $typed } from "../test/$typed";
 
 test("throws on bad value types", () => {
   // @ts-expect-error [ts2322] - strings are not numbers
@@ -124,8 +125,8 @@ describe("narrowing", () => {
 
 test("array literal container is inferred as a tuple in data-last", () => {
   expectTypeOf(
-    // Inside a generic call such as Remeda's `filter`, TypeScript infers the
-    // container as a tuple only since 5.9.
-    ([] as ("a" | "b" | "c")[]).filter(isIncludedIn(["a", "b"])),
+    // We use the native `filter` because TypeScript versions before 5.9 don't
+    // infer the container as a tuple inside Remeda's `filter`.
+    $typed<("a" | "b" | "c")[]>().filter(isIncludedIn(["a", "b"])),
   ).toEqualTypeOf<("a" | "b")[]>();
 });

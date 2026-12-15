@@ -11,9 +11,9 @@ import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArray
  * defined as a const.
  *
  * @example
- *   type T1 = IsConstantTuple<["cat", "dog", 3, true]>; // => true;
- *   type T2 = IsConstantTuple<["cat" | "dog"]>; // false;
- *   type T2 = IsConstantTuple<["cat", ..."cat"[]]>; // false;
+ *   IsConstantTuple<["cat", "dog", 3, true]>; //=> true;
+ *   IsConstantTuple<["cat" | "dog"]>; //=> false;
+ *   IsConstantTuple<["cat", ..."cat"[]]>; //=> false;
  */
 type IsConstantTuple<T extends readonly unknown[]> = T extends readonly []
   ? true
@@ -33,8 +33,8 @@ type IsConstantTuple<T extends readonly unknown[]> = T extends readonly []
  * tests), but it reduces the surface of this problem significantly, while still
  * keeping the utility of `isIncludedIn` for the common cases.
  *
- * TL;DR - The types are narrowable when: T is literal and S is a pure tuple, or
- * when T isn't a literal, but S is.
+ * TL;DR - The types are narrowable when: `T` is literal and `Values` is a pure
+ * tuple, or when `T` isn't a literal, but `Values` is.
  *
  * @example
  *   const data = 1 as 1 | 2 | 3;
@@ -53,20 +53,20 @@ type IsConstantTuple<T extends readonly unknown[]> = T extends readonly []
  *   }
  * }
  */
-type IsNarrowable<T, S extends readonly unknown[]> =
+type IsNarrowable<T, Values extends readonly unknown[]> =
   IsLiteral<T> extends true
-    ? // When T is literal (i.g. it isn't a primitive type like `string` or
+    ? // When `T` is literal (i.g. it isn't a primitive type like `string` or
       // `number`) then the criteria for narrowing is that the container is a
-      // "pure" tuple because we *assume* that S represents a constant set of
-      // values, and that it's typing also represents it's runtime content 1-
-      // for-1. If S isn't a pure tuple it means we can't tell from the typing
-      // which of it's values are actually present in runtime so can't use them
-      // to narrow correctly.
-      IsConstantTuple<S>
-    : // When T isn't a literal type but the items in S are we can narrow the
-      // type because it won't affect the negated side (`Exclude<number, 3>`
-      // is still `number`).
-      IsLiteral<ItemOf<S>>;
+      // "pure" tuple because we *assume* that `Values` represents a constant
+      // set of values, and that it's typing also represents it's runtime
+      // content 1-for-1. If `Values` isn't a pure tuple it means we can't tell
+      // from the typing which of it's values are actually present in runtime so
+      // can't use them to narrow correctly.
+      IsConstantTuple<Values>
+    : // When `T` isn't a literal type but the items in `Values` are we can
+      // narrow the type because it won't affect the negated side
+      // (`Exclude<number, 3>` is still `number`).
+      IsLiteral<ItemOf<Values>>;
 
 /**
  * Checks if the item is included in the container. This is a wrapper around
@@ -79,28 +79,34 @@ type IsNarrowable<T, S extends readonly unknown[]> =
  * data and **an array** as it's parameter.
  *
  * @param data - The item that is checked.
- * @param container - The items that are checked against.
+ * @param values - The items that are checked against.
  * @returns `true` if the item is in the container, or `false` otherwise. In
  * cases the type of `data` is also narrowed down.
  * @signature
  *   isIncludedIn(data, container);
  * @example
- *   isIncludedIn(2, [1, 2, 3]); // => true
- *   isIncludedIn(4, [1, 2, 3]); // => false
+ *   isIncludedIn(2, [1, 2, 3]); //=> true
+ *   isIncludedIn(4, [1, 2, 3]); //=> false
  *
  *   const data = "cat" as "cat" | "dog" | "mouse";
- *   isIncludedIn(data, ["cat", "dog"] as const); // true (typed "cat" | "dog");
+ *   isIncludedIn(
+ *     data,
+ *     ["cat", "dog"] as const,
+ *   ); //=> true (`data` narrowed to `"cat" | "dog"`);
  * @dataFirst
  * @category Guard
  */
-export function isIncludedIn<T, S extends TupleInferringArrayOf<T, S>>(
+export function isIncludedIn<
+  T,
+  Values extends TupleInferringArrayOf<T, Values>,
+>(
   data: T,
-  container: IsNarrowable<T, S> extends true ? S : never,
-): data is Extract<ItemOf<S>, T>;
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- S keeps the data the only inference site for T, so its constraint rejects container items outside T (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inlinable.
-export function isIncludedIn<T, S extends T>(
+  values: IsNarrowable<T, Values> extends true ? Values : never,
+): data is Extract<ItemOf<Values>, T>;
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- `Values` keeps the data the only inference site for `T`, so its constraint rejects container items outside `T` (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inlinable.
+export function isIncludedIn<T, Values extends T>(
   data: T,
-  container: readonly S[],
+  values: readonly Values[],
 ): boolean;
 
 /**
@@ -113,7 +119,7 @@ export function isIncludedIn<T, S extends T>(
  * Notice that unlike most functions, this function takes a generic item as it's
  * data and **an array** as it's parameter.
  *
- * @param container - The items that are checked against.
+ * @param values - The items that are checked against.
  * @returns `true` if the item is in the container, or `false` otherwise. In
  * cases the type of `data` is also narrowed down.
  * @signature
@@ -130,27 +136,30 @@ export function isIncludedIn<T, S extends T>(
  * @dataLast
  * @category Guard
  */
-export function isIncludedIn<T, S extends TupleInferringArrayOf<T, S>>(
-  container: IsNarrowable<T, S> extends true ? S : never,
-): (data: T) => data is Extract<ItemOf<S>, T>;
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- S keeps the data the only inference site for T, so its constraint rejects container items outside T (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inlinable.
-export function isIncludedIn<T, S extends T>(
-  container: readonly S[],
+export function isIncludedIn<
+  T,
+  Values extends TupleInferringArrayOf<T, Values>,
+>(
+  values: IsNarrowable<T, Values> extends true ? Values : never,
+): (data: T) => data is Extract<ItemOf<Values>, T>;
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- `Values` keeps the data the only inference site for `T`, so its constraint rejects container items outside `T` (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inline-able.
+export function isIncludedIn<T, Values extends T>(
+  values: readonly Values[],
 ): (data: T) => boolean;
 
 export function isIncludedIn(
-  dataOrContainer: unknown,
-  container?: readonly unknown[],
+  dataOrValues: unknown,
+  values?: readonly unknown[],
 ): unknown {
-  if (container === undefined) {
+  if (values === undefined) {
     // === dataLast ===
     // We don't use `purry2` here because we can optimize the dataLast case by
     // memoizing a set and accessing it in O(1) time instead of scanning the
     // array **each time** (O(n)) each time.
-    const asSet = new Set(dataOrContainer as readonly unknown[]);
+    const asSet = new Set(dataOrValues as readonly unknown[]);
     return (data: unknown) => asSet.has(data);
   }
 
   // === dataFirst ===
-  return container.includes(dataOrContainer);
+  return values.includes(dataOrValues);
 }
