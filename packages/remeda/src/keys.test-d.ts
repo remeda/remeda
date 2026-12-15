@@ -216,9 +216,8 @@ test("tagged tuple", () => {
 // The wrappers only compile when TypeScript treats the result as an array
 // before `T` is known.
 describe("inside a generic wrapper", () => {
-  /* eslint-disable @typescript-eslint/no-unnecessary-type-parameters, unicorn/consistent-function-scoping -- Intentional! `keys` only receives a generic type from inside a generic function. */
-
   test("data first", () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters, unicorn/consistent-function-scoping -- Intentional! this is what we're testing for.
     const wrapper = <T extends object>(data: T): readonly string[] =>
       keys(data);
 
@@ -226,6 +225,7 @@ describe("inside a generic wrapper", () => {
   });
 
   test("data last", () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters, unicorn/consistent-function-scoping -- Intentional! this is what we're testing for.
     const wrapper = <T extends object>(data: T): readonly string[] =>
       pipe(data, keys());
 
@@ -233,10 +233,9 @@ describe("inside a generic wrapper", () => {
   });
 
   test("array properties", () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters, unicorn/consistent-function-scoping -- Intentional! this is what we're testing for.
     const wrapper = <T extends object>(data: T): number => keys(data).length;
 
     expectTypeOf(wrapper({ a: 1 })).toEqualTypeOf<number>();
   });
-
-  /* eslint-enable @typescript-eslint/no-unnecessary-type-parameters, unicorn/consistent-function-scoping */
 });
