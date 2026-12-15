@@ -38,13 +38,13 @@ type IsConstantTuple<T extends readonly unknown[]> = T extends readonly []
  *
  * @example
  *   const data = 1 as 1 | 2 | 3;
- *   const container = [] as (1 | 2)[];
- *   if (isIncludedIn(data, container)) {
+ *   const values = [] as (1 | 2)[];
+ *   if (isIncludedIn(data, values)) {
  *     ... it makes sense to narrow data to `1 | 2` as the value `3` is not part
- *     ... of the typing of container, so will never result in being true.
+ *     ... of the typing of values, so will never result in being true.
  *   } else {
  *     ... but it doesn't make sense to narrow the value to 3 here, because 1
- *     ... and 2 are still valid values for data, when container doesn't include
+ *     ... and 2 are still valid values for data, when values doesn't include
  *     ... them **at runtime**.
  *     ... Typescript narrows the _rejected_ branch based on how it narrowed the
  *     ... _accepted_ clause, and we can't control that; because our input type
@@ -56,7 +56,7 @@ type IsConstantTuple<T extends readonly unknown[]> = T extends readonly []
 type IsNarrowable<T, Values extends readonly unknown[]> =
   IsLiteral<T> extends true
     ? // When `T` is literal (i.g. it isn't a primitive type like `string` or
-      // `number`) then the criteria for narrowing is that the container is a
+      // `number`) then the criteria for narrowing is that values is a
       // "pure" tuple because we *assume* that `Values` represents a constant
       // set of values, and that it's typing also represents it's runtime
       // content 1-for-1. If `Values` isn't a pure tuple it means we can't tell
@@ -69,21 +69,21 @@ type IsNarrowable<T, Values extends readonly unknown[]> =
       IsLiteral<ItemOf<Values>>;
 
 /**
- * Checks if the item is included in the container. This is a wrapper around
+ * Checks if the item is included in `values`. This is a wrapper around
  * `Array.prototype.includes` and `Set.prototype.has` and thus relies on the
  * same equality checks that those functions do (which is reference equality,
- * e.g. `===`). In some cases the input's type is also narrowed to the
- * container's item types.
+ * e.g. `===`). In some cases the input's type is also narrowed to `value`'s
+ * item types.
  *
  * Notice that unlike most functions, this function takes a generic item as it's
  * data and **an array** as it's parameter.
  *
  * @param data - The item that is checked.
  * @param values - The items that are checked against.
- * @returns `true` if the item is in the container, or `false` otherwise. In
+ * @returns `true` if the item is in values, or `false` otherwise. In
  * cases the type of `data` is also narrowed down.
  * @signature
- *   isIncludedIn(data, container);
+ *   isIncludedIn(data, values);
  * @example
  *   isIncludedIn(2, [1, 2, 3]); //=> true
  *   isIncludedIn(4, [1, 2, 3]); //=> false
@@ -103,27 +103,27 @@ export function isIncludedIn<
   data: T,
   values: IsNarrowable<T, Values> extends true ? Values : never,
 ): data is Extract<ItemOf<Values>, T>;
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- `Values` keeps the data the only inference site for `T`, so its constraint rejects container items outside `T` (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inlinable.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- `Values` keeps the data the only inference site for `T`, so its constraint rejects `values` outside `T` (typos); the suggested `readonly T[]` makes values a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inlinable.
 export function isIncludedIn<T, Values extends T>(
   data: T,
   values: readonly Values[],
 ): boolean;
 
 /**
- * Checks if the item is included in the container. This is a wrapper around
+ * Checks if the item is included in values. This is a wrapper around
  * `Array.prototype.includes` and `Set.prototype.has` and thus relies on the
  * same equality checks that those functions do (which is reference equality,
  * e.g. `===`). In some cases the input's type is also narrowed to the
- * container's item types.
+ * `values`'s types.
  *
  * Notice that unlike most functions, this function takes a generic item as it's
  * data and **an array** as it's parameter.
  *
  * @param values - The items that are checked against.
- * @returns `true` if the item is in the container, or `false` otherwise. In
+ * @returns `true` if the item is in values, or `false` otherwise. In
  * cases the type of `data` is also narrowed down.
  * @signature
- *   isIncludedIn(container)(data);
+ *   isIncludedIn(values)(data);
  * @example
  *   pipe(2, isIncludedIn([1, 2, 3])); // => true
  *   pipe(4, isIncludedIn([1, 2, 3])); // => false
@@ -142,7 +142,7 @@ export function isIncludedIn<
 >(
   values: IsNarrowable<T, Values> extends true ? Values : never,
 ): (data: T) => data is Extract<ItemOf<Values>, T>;
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- `Values` keeps the data the only inference site for `T`, so its constraint rejects container items outside `T` (typos); the suggested `readonly T[]` makes the container a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inline-able.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- `Values` keeps the data the only inference site for `T`, so its constraint rejects `values` outside `T` (typos); the suggested `readonly T[]` makes values a second inference site. Suspected false positive: the rule treats a constraint on another type parameter as inline-able.
 export function isIncludedIn<T, Values extends T>(
   values: readonly Values[],
 ): (data: T) => boolean;
