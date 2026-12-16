@@ -87,14 +87,18 @@ type MergedPairs<
  */
 export function mergeAll<T extends TupleInferringArrayOf<object, T>>(
   objects: T,
-): MergeAll<T>;
-
-export function mergeAll(objects: readonly object[]): object {
+): MergeAll<T> {
   let out = {};
 
   for (const item of objects) {
-    out = { ...out, ...item };
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Spreading objects always creates an object.
+    out = {
+      ...out,
+      // @ts-expect-error [ts2698] -- The constraint on `T` ensures that `item` is an object, but TypeScript can't tell that while `T` is generic.
+      ...item,
+    };
   }
 
+  // @ts-expect-error [ts2322, ts2589] -- TypeScript can't follow the loop and ensure that the result satisfies the type.
   return out;
 }
