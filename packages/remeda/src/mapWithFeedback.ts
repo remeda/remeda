@@ -7,11 +7,7 @@ import type { Mapped } from "./internal/types/Mapped";
 import type { NonEmptyPrefix } from "./internal/types/NonEmptyPrefix";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
-type FeedbackCallback<
-  T extends readonly unknown[] = readonly unknown[],
-  U = unknown,
-  Data = T,
-> = (
+type FeedbackCallback<T extends readonly unknown[], U, Data = T> = (
   previousValue: U,
   currentValue: ItemOf<T>,
   currentIndex: number,

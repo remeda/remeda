@@ -1,6 +1,7 @@
 import type { EmptyObject } from "type-fest";
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../test/$typed";
+import type { NTuple } from "./internal/types/NTuple";
 import { mergeAll } from "./mergeAll";
 
 describe("arrays", () => {
@@ -134,6 +135,12 @@ describe("nonempty arrays", () => {
 
     expectTypeOf(result).toEqualTypeOf<{ a: string | number; b: string }>();
   });
+
+  test("required item after the rest items", () => {
+    expectTypeOf(
+      mergeAll($typed<[...{ a: number }[], { a: string }]>()),
+    ).toEqualTypeOf<{ a: string | number }>();
+  });
 });
 
 describe("tuples", () => {
@@ -177,7 +184,21 @@ describe("tuples", () => {
 });
 
 test("array literals are inferred as tuples", () => {
+  expectTypeOf(mergeAll([{ a: 1 }, { a: "x", b: true }])).toEqualTypeOf<{
+    a: string;
+    b: boolean;
+  }>();
+});
+
+test("empty array literal", () => {
   expectTypeOf(mergeAll([])).toEqualTypeOf<EmptyObject>();
+});
+
+test("long tuple", () => {
+  expectTypeOf(
+    // TypeScript 5.8 and earlier hit their depth limit at about 70 items.
+    mergeAll($typed<[...NTuple<{ a: 1 }, 30>, ...NTuple<{ b: 2 }, 30>]>()),
+  ).toEqualTypeOf<{ a: 1; b: 2 }>();
 });
 
 test("tuple with optional items", () => {

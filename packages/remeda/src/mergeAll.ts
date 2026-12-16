@@ -6,7 +6,6 @@ import type {
 } from "type-fest";
 import type { DisjointUnionFields } from "./internal/types/DisjointUnionFields";
 import type { ExpandedOptionals } from "./internal/types/ExpandedOptionals";
-import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 import type { TupleParts } from "./internal/types/TupleParts";
@@ -15,11 +14,22 @@ import type { TupleParts } from "./internal/types/TupleParts";
  * Merge a tuple of object types, where props from later objects override earlier props.
  */
 type MergeTuple<
+  // The objects that are left to pair up.
   T extends readonly unknown[],
-  Result = object, // no-op for the first iteration in the successive merges, also infers object as type by default if an empty tuple is used
-> = T extends readonly [infer Head, ...infer Rest]
-  ? MergeTuple<Rest, Merge<Result, Head>>
-  : Result;
+  // The merged pairs, in order.
+  Pairs extends readonly unknown[] = [],
+> = T extends readonly [infer First, infer Second, ...infer Rest]
+  ? // TypeScript limits how deep merges can nest. Merging neighbors in pairs,
+    // and then the merged pairs themselves, keeps the nesting logarithmic.
+    MergeTuple<Rest, [...Pairs, Merge<First, Second>]>
+  : Pairs extends readonly []
+    ? T extends readonly [infer Only]
+      ? // `object` has no props of its own, merging into it only turns a lone
+        // interface or class into a plain object type.
+        Merge<object, Only>
+      : object
+    : // An object left without a pair is the last one, so it stays last.
+      MergeTuple<[...Pairs, ...T]>;
 
 // In the context of a heterogeneous array, the array may not have objects from every type of the union.
 // This means some fields may be missing in the final object, so we make them optional.
@@ -42,7 +52,12 @@ type MergeAll<T extends readonly unknown[]> =
         ? EmptyObject
         : MergeTuple<Shape>
       : never
-    : MergeUnion<Extract<ItemOf<T>, object>> | EmptyObject;
+    : | MergeUnion<Extract<ItemOf<T>, object>>
+      | (T extends
+          readonly [unknown, ...unknown[]] | readonly [...unknown[], unknown]
+          ? // A required item, at either end, means the array is never empty.
+            never
+          : EmptyObject);
 
 /**
  * Merges a list of objects into a single object.
@@ -57,9 +72,6 @@ type MergeAll<T extends readonly unknown[]> =
  * @dataFirst
  * @category Array
  */
-export function mergeAll<T extends object>(
-  objects: Readonly<NonEmptyArray<T>>,
-): MergeUnion<T>;
 export function mergeAll<T extends TupleInferringArrayOf<object, T>>(
   objects: T,
 ): MergeAll<T>;

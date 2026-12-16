@@ -3,19 +3,25 @@ import type { First } from "./internal/types/First";
 import type { ItemOf } from "./internal/types/ItemOf";
 import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
-type Only<T extends readonly unknown[]> = T extends
-  | readonly [...unknown[], unknown, unknown]
-  | readonly []
-  | readonly [unknown, ...unknown[], unknown]
-  | readonly [unknown, unknown, ...unknown[]]
-  ? undefined
-  : T extends readonly [unknown]
-    ? ItemOf<T>
-    : T extends Required<T>
-      ? ItemOf<T> | undefined
-      : // An optional item is only present when all the items before it are,
-        // so the only item is always the first one.
-        First<T> | undefined;
+type Only<T extends readonly unknown[]> =
+  | (T extends
+      | readonly []
+      | readonly [unknown, unknown, ...unknown[]]
+      | readonly [unknown, ...unknown[], unknown]
+      | readonly [...unknown[], unknown, unknown]
+      ? // Empty tuples and arrays with at least 2 required items always fail
+        // the "only" check.
+        never
+      : T extends readonly [infer Head, ...unknown[]]
+        ? Head
+        : T extends Required<T>
+          ? // The input doesn't have a prefix (required or optional) so the
+            // only item will come from the rest item or the suffix.
+            ItemOf<T>
+          : // If the input has an optional item, that would be the only item.
+            First<T>)
+  // Only tuples with exactly 1 item always succeed the "only" check.
+  | (T extends readonly [unknown] ? never : undefined);
 
 /**
  * Returns the first and only element of `data`, or undefined otherwise.
