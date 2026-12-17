@@ -208,7 +208,6 @@ describe("typescript's internal `missing` type", () => {
 
 describe("required and rest param case", () => {
   test("array typed partial arg keeps the required param", () => {
-    // An empty array leaves `x` unbound.
     expectTypeOf(
       partialBind(requiredAndRestParams, ...$typed<string[]>()),
     ).toEqualTypeOf<(x: string, ...parts: readonly string[]) => string>();
@@ -313,9 +312,11 @@ describe("union of parameter lists", () => {
   });
 });
 
-// A function type assertion can't tell the members of a union apart, so these
-// tests assert on the parameters.
 describe("array typed partial arg in a union of parameter lists", () => {
+  // When a list isn't dropped, the bound function takes a union of parameter
+  // lists, and a function type assertion only compares their first parameter,
+  // so these tests assert on the parameters.
+
   test("drops a list whose required param can't take its items", () => {
     expectTypeOf(
       partialBind(unionOfNumberHeadAndArrayParams, ...$typed<string[]>()),
