@@ -1,6 +1,8 @@
+import type { PartialArray } from "./internal/types/PartialArray";
 import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
 import type { StrictFunction } from "./internal/types/StrictFunction";
 import type { Suffixes } from "./internal/types/Suffixes";
+import type { TupleParts } from "./internal/types/TupleParts";
 
 type PartialLastBindError<
   Message extends string,
@@ -27,33 +29,89 @@ type RemoveSuffix<
         [SuffixLast] extends [TLast]
         ? RemoveSuffix<TRest, SuffixRest>
         : never
-      : // Suffix (as a whole) extends readonly TLast[].
-        // Suffix could possibly be empty, so this has to be TLast?.
-        [...RemoveSuffix<TRest, Suffix>, TLast?]
-    : // T has an optional or rest parameter last. If T is a parameter list,
-      // this can only happen if we have optional arguments or a rest param;
-      // both cases are similar.
-      T extends readonly [...infer TRest, (infer TLast)?]
-      ? Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
-        ? // A rest item is read through its index: inferring it strips
-          // TypeScript's internal `missing` type (see `TupleParts`).
-          [SuffixLast] extends [number extends T["length"] ? T[number] : TLast]
-          ? RemoveSuffix<TRest, SuffixRest>
-          : never
-        : TRest
-      : // We got passed a parameter list that isn't what we expected; this
-        // is an internal error.
-        PartialLastBindError<"Function parameter list has unexpected shape", T>;
+      : Suffix extends readonly TLast[]
+        ? // Any of Suffix's items can land on TLast, but Suffix can also be
+          // empty, which leaves TLast to the bound function.
+          [...RemoveSuffix<TRest, Suffix>, TLast]
+        : never
+    : number extends T["length"]
+      ? // T has a rest param last. Inferring its parts keeps this type cheap
+        // for TypeScript to relate to an array while T is generic, as it is in
+        // this function's body.
+        TupleParts<T> extends {
+          required: infer Required extends readonly unknown[];
+          optional: infer Optional extends readonly unknown[];
+          item: infer RestItem;
+        }
+        ? Suffix extends readonly RestItem[]
+          ? // The rest param takes all the bound arguments.
+            PassedParams<T>
+          : Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
+            ? [SuffixLast] extends [RestItem]
+              ? RemoveSuffix<PassedParams<T>, SuffixRest>
+              : // The rest param can't take the bound argument, so it's left
+                // empty.
+                RemoveSuffix<[...Required, ...PartialArray<Optional>], Suffix>
+            : // Suffix's own rest items line up with T's.
+              [TupleParts<Suffix>["item"]] extends [RestItem]
+              ? // Its other items bind to the params before T's rest param.
+                RemoveSuffix<
+                  [...Required, ...PartialArray<Optional>],
+                  [
+                    ...TupleParts<Suffix>["required"],
+                    ...TupleParts<Suffix>["optional"],
+                  ]
+                >
+              : never
+        : // `TupleParts` always has these parts.
+          never
+      : T extends readonly []
+        ? // There are bound arguments left but no params to take them: in a
+          // union, this parameter list isn't the one that is called.
+          never
+        : // T has an optional parameter last.
+          T extends readonly [...infer TRest, (infer TLast)?]
+          ? Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
+            ? [SuffixLast] extends [TLast]
+              ? RemoveSuffix<PassedParams<TRest>, SuffixRest>
+              : // The bound argument can't take TLast's place, so the call
+                // ends before it.
+                RemoveSuffix<TRest, Suffix>
+            : // Suffix ends with rest items, which a parameter list without a
+              // rest param can't take all of.
+              never
+          : // We got passed a parameter list that isn't what we expected; this
+            // is an internal error.
+            PartialLastBindError<
+              "Function parameter list has unexpected shape",
+              T
+            >;
+
+// The params before a bound argument are always passed, so the optional ones
+// become required, still accepting the `undefined` that reading them adds.
+type PassedParams<
+  T extends readonly unknown[],
+  // Removing the optional modifier (`-?`) also strips `undefined` from an item,
+  // so each item is wrapped in a tuple that the modifier leaves alone.
+  Wrapped = { [Index in keyof T]-?: [T[Index]] },
+> = {
+  [Index in keyof Wrapped]: Wrapped[Index] extends readonly [infer Item]
+    ? Item
+    : never;
+};
 
 /**
  * Creates a function that calls `func` with `partial` put after the arguments
- * it receives. Note that this doesn't support functions with both optional
- * and rest parameters.
+ * it receives.
  *
  * Can be thought of as "freezing" some portion of a function's arguments,
  * resulting in a new function with a simplified signature.
  *
  * Useful for converting a data-first function to a data-last one.
+ *
+ * Optional parameters before the bound ones become required (still accepting
+ * `undefined`): the bound arguments only reach their parameters when every
+ * parameter before them is passed.
  *
  * @param func - The function to wrap.
  * @param partial - The arguments to put after.
@@ -65,7 +123,7 @@ type RemoveSuffix<
  *    const partialFn = partialLastBind(fn, 2, 3);
  *    partialFn(1); //=> 123
  *
- *    const parseBinary = partialLastBind(parseInt, "2");
+ *    const parseBinary = partialLastBind(parseInt, 2);
  *    parseBinary("101"); //=> 5
  *
  *    pipe(
