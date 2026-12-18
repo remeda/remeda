@@ -311,6 +311,99 @@ describe("optional-prefix arrays (shape 7)", () => {
       suffix: [];
     }>();
   });
+
+  describe("rest item that accepts the optional items", () => {
+    test("same type", () => {
+      expectTypeOf(tupleParts($typed<[string?, ...string[]]>())).toEqualTypeOf<{
+        required: [];
+        optional: [string];
+        item: string;
+        suffix: [];
+      }>();
+    });
+
+    test("same type, with undefined", () => {
+      expectTypeOf(
+        tupleParts(
+          $typed<[(string | undefined)?, ...(string | undefined)[]]>(),
+        ),
+      ).toEqualTypeOf<{
+        required: [];
+        optional: [string | undefined];
+        item: string | undefined;
+        suffix: [];
+      }>();
+    });
+
+    test("wider type", () => {
+      expectTypeOf(
+        tupleParts($typed<[string?, ...(string | number)[]]>()),
+      ).toEqualTypeOf<{
+        required: [];
+        optional: [string];
+        item: string | number;
+        suffix: [];
+      }>();
+    });
+
+    test("with undefined", () => {
+      expectTypeOf(
+        tupleParts($typed<[string?, ...(string | undefined)[]]>()),
+      ).toEqualTypeOf<{
+        required: [];
+        optional: [string];
+        item: string | undefined;
+        suffix: [];
+      }>();
+    });
+
+    test("unknown", () => {
+      expectTypeOf(
+        tupleParts($typed<[string?, ...unknown[]]>()),
+      ).toEqualTypeOf<{
+        required: [];
+        optional: [string];
+        item: unknown;
+        suffix: [];
+      }>();
+    });
+
+    test("any", () => {
+      /* eslint-disable @typescript-eslint/no-explicit-any -- Intentional! */
+      expectTypeOf(tupleParts($typed<[string?, ...any[]]>())).toEqualTypeOf<{
+        required: [];
+        optional: [string];
+        item: any;
+        suffix: [];
+      }>();
+      /* eslint-enable @typescript-eslint/no-explicit-any */
+    });
+
+    test("typescript's internal `missing` type", () => {
+      expectTypeOf(
+        tupleParts(
+          $typed<[string?, ...ReturnType<typeof $missingPropertyType>]>(),
+        ),
+      ).toEqualTypeOf<{
+        required: [];
+        optional: [string];
+        // `missing` is indistinguishable from `undefined` in the expected type.
+        item: string | undefined;
+        suffix: [];
+      }>();
+    });
+
+    test("only the last optional item", () => {
+      expectTypeOf(
+        tupleParts($typed<["a"?, string?, ...unknown[]]>()),
+      ).toEqualTypeOf<{
+        required: [];
+        optional: ["a", string];
+        item: unknown;
+        suffix: [];
+      }>();
+    });
+  });
 });
 
 describe("mixed-prefix arrays (shape 8)", () => {
@@ -351,6 +444,17 @@ describe("mixed-prefix arrays (shape 8)", () => {
       required: [number | undefined];
       optional: [string | undefined];
       item: boolean | undefined;
+      suffix: [];
+    }>();
+  });
+
+  test("rest item that accepts the optional item", () => {
+    expectTypeOf(
+      tupleParts($typed<[number, string?, ...unknown[]]>()),
+    ).toEqualTypeOf<{
+      required: [number];
+      optional: [string];
+      item: unknown;
       suffix: [];
     }>();
   });

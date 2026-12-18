@@ -318,15 +318,56 @@ describe("array typed partial arg in a union of parameter lists", () => {
 });
 
 describe("inside a generic function", () => {
-  test("generic rest params", () => {
-    const withGreeting = <Args extends unknown[], Return>(
-      fn: (...args: [...args: Args, b: string]) => Return,
-      // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- The test checks the return type that partialLastBind infers, an annotation would replace it.
-    ) => partialLastBind(fn, "hello");
+  describe("generic rest params", () => {
+    test("infers the bound function", () => {
+      const withGreeting = <Args extends unknown[], Return>(
+        fn: (...args: [...args: Args, b: string]) => Return,
+        // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- The test checks the return type that partialLastBind infers, an annotation would replace it.
+      ) => partialLastBind(fn, "hello");
 
-    expectTypeOf(
-      withGreeting($typed<(a: number, b: string) => string>()),
-    ).toEqualTypeOf<(a: number) => string>();
+      expectTypeOf(
+        withGreeting($typed<(a: number, b: string) => string>()),
+      ).toEqualTypeOf<(a: number) => string>();
+    });
+
+    test("rejects a wrong arg type", () => {
+      const withGreeting = <Args extends unknown[], Return>(
+        fn: (...args: [...args: Args, b: string]) => Return,
+        // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- The generic function is the case under test; annotating its return type would leave `Args` used only once.
+      ) =>
+        // @ts-expect-error [ts2345] -- `b` takes a string.
+        partialLastBind(fn, 1);
+
+      withGreeting($typed<(a: number, b: string) => string>());
+    });
+  });
+
+  describe("generic rest item", () => {
+    test("infers the bound function", () => {
+      const withGreeting = <T, Return>(
+        fn: (...args: [...items: T[], b: string]) => Return,
+        // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- The test checks the return type that partialLastBind infers, an annotation would replace it.
+      ) => partialLastBind(fn, "hello");
+
+      expectTypeOf(
+        withGreeting(
+          $typed<(...args: [...items: number[], b: string]) => string>(),
+        ),
+      ).toEqualTypeOf<(...items: number[]) => string>();
+    });
+
+    test("rejects a wrong arg type", () => {
+      const withGreeting = <T, Return>(
+        fn: (...args: [...items: T[], b: string]) => Return,
+        // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- The generic function is the case under test; annotating its return type would leave `T` used only once.
+      ) =>
+        // @ts-expect-error [ts2345] -- `b` takes a string.
+        partialLastBind(fn, 1);
+
+      withGreeting(
+        $typed<(...args: [...items: number[], b: string]) => string>(),
+      );
+    });
   });
 });
 

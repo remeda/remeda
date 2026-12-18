@@ -92,7 +92,7 @@ export type TupleParts<T> =
 // Build the tuple parts for array shapes (5-10). We assume that `T` is already
 // narrowed and checked to a single (non-union) tuple with a rest item.
 type ArrayParts<
-  T,
+  T extends readonly unknown[],
   Required extends readonly unknown[] = [],
 > = T extends readonly [infer Head, ...infer Remaining]
   ? // Strip out the required items from the prefix.
@@ -102,7 +102,7 @@ type ArrayParts<
 // Build the tuple parts for array shapes (5, 7, and 9). We assume that `T` is
 // already narrowed and checked to a single (non-union) tuple with a rest item.
 type ArraySuffixParts<
-  T,
+  T extends readonly unknown[],
   Required,
   Suffix extends readonly unknown[] = [],
 > = T extends readonly [...infer Remaining, infer Tail]
@@ -113,36 +113,34 @@ type ArraySuffixParts<
 // Build the tuple parts for array shapes (5 and 7). We assume that `T` is
 // already narrowed and checked to a single (non-union) tuple with a rest item.
 type ArrayOptionalParts<
-  T,
+  T extends readonly unknown[],
   Required,
   Suffix,
   Optional extends readonly unknown[] = [],
-  // Don't infer the head yet: for arrays of TypeScript's internal `missing`
-  // type, TypeScript strips `missing` from an inferred optional element but
-  // not from the array's items, so the array would fail to match. Inferring
-  // is safe once we know the head is an optional tuple element.
-  // @see `$missingPropertyType`
-> = T extends readonly [unknown?, ...infer Remaining]
-  ? T[number][] extends Remaining
-    ? // Only simple arrays (shape 5) can have their first optional item removed
-      // and still extend the remaining shape. At this point our input has been
-      // fully processed and we can return all accumulated parts.
+> =
+  // Without the optional modifier a tuple that starts with an optional item
+  // starts with a required one, while a simple array (shape 5) stays an
+  // array.
+  { [Index in keyof T]-?: unknown } extends readonly [unknown, ...unknown[]]
+    ? // Infer the head only once we know that it's an optional tuple element:
+      // for arrays of TypeScript's internal `missing` type, TypeScript strips
+      // `missing` from an inferred optional element but not from the array's
+      // items, so the array would fail to match.
+      // @see `$missingPropertyType`
+      T extends readonly [(infer Head)?, ...infer Remaining]
+      ? // Strip out the optional items.
+        ArrayOptionalParts<Remaining, Required, Suffix, [...Optional, Head]>
+      : // We already know that `T` starts with an optional item, we just wanted
+        // to infer its type, so this branch should be unreachable.
+        never
+    : // Only a simple array is left. At this point our input has been fully
+      // processed and we can return all accumulated parts.
       {
         required: Required;
         optional: Optional;
         item: T[number];
         suffix: Suffix;
-      }
-    : T extends readonly [(infer Head)?, ...unknown[]]
-      ? // Strip out the optional items.
-        ArrayOptionalParts<Remaining, Required, Suffix, [...Optional, Head]>
-      : // We already know `T` extends this shape, we just wanted to infer the
-        // type of the optional part, so this branch should be unreachable.
-        never
-  : // We assume that `T` is a simple array with an optional part (that might
-    // be empty); it should always extend the optional shape above, making this
-    // branch unreachable.
-    never;
+      };
 
 // TypeScript infers `unknown[]` for an intersection with a tuple (e.g., a
 // tagged tuple), but its length and the item at each index still resolve, so

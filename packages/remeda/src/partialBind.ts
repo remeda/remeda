@@ -1,20 +1,15 @@
 import type { Prefixes } from "./internal/types/Prefixes";
-import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
 import type { StrictFunction } from "./internal/types/StrictFunction";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type PartialBindError<
-  Message extends string,
-  Metadata = never,
-> = RemedaTypeError<"partialBind", Message, { metadata: Metadata }>;
-
-// Inside a generic function, `Prefixes` stays deferred on generic rest params
-// (`...args: Args`), and TypeScript can't check an argument against a deferred
-// conditional type. Through an indexed access it checks the argument against
-// the type's constraint instead, where `Args` is `unknown[]`.
 type BindablePrefixes<T extends readonly unknown[]> = (T extends unknown
   ? {
-      prefixes:
+      // Inside a generic function, `Prefixes` stays deferred on generic rest
+      // params (`...args: Args`), and TypeScript can't check an argument
+      // against a deferred conditional type. Through an indexed access it
+      // checks the argument against the type's constraint instead, where
+      // `Args` is `unknown[]`.
+      readonly prefixes:
         | Prefixes<T>
         // A generic rest item (`...items: Item[]`) also keeps parts of
         // `Prefixes` deferred, so the prefixes of the required params are
@@ -23,71 +18,92 @@ type BindablePrefixes<T extends readonly unknown[]> = (T extends unknown
     }
   : never)["prefixes"];
 
-type RemovePrefix<
-  T extends readonly unknown[],
-  Prefix extends readonly unknown[],
-> = Prefix extends readonly []
-  ? T
-  : T extends readonly [infer THead, ...infer TRest]
-    ? Prefix extends readonly [infer PrefixHead, ...infer PrefixRest]
-      ? // A parameter list in a union that the bound argument doesn't fit
-        // isn't the one that is called.
-        [PrefixHead] extends [THead]
-        ? RemovePrefix<TRest, PrefixRest>
-        : never
-      : Prefix extends readonly THead[]
-        ? // Any of Prefix's items can land on THead, but Prefix can also be
-          // empty, which leaves THead to the bound function.
-          [THead, ...RemovePrefix<TRest, Prefix>]
-        : never
-    : T extends readonly [...unknown[], unknown]
-      ? // T has a rest param first, followed by required params. Inferring
-        // its parts keeps this type cheap for TypeScript to relate to an array
-        // while T is generic, as it is in this function's body.
-        TupleParts<T> extends {
-          item: infer RestItem;
-          suffix: infer AfterRest extends readonly unknown[];
-        }
-        ? Prefix extends readonly RestItem[]
-          ? // The rest param takes all the bound arguments.
+type RemovePrefix<T, Prefix> = Prefix extends readonly []
+  ? // Nothing left to remove.
+    T
+  : T extends readonly []
+    ? // `T` is empty while `Prefix` isn't, meaning that it isn't a valid
+      // prefix of it.
+      never
+    : T extends readonly [infer THead, ...infer TRemaining]
+      ? // T has required parameters.
+        Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
+        ? // Both `T` and `Prefix` have a required item we can compare.
+          [PrefixHead] extends [THead]
+          ? // `Prefix` matches `T` on the first required parameter, we
+            // "consume" it and recurse further.
+            RemovePrefix<TRemaining, PrefixRemaining>
+          : // `Prefix` and `T` don't agree on a required param so it isn't a
+            // valid prefix of it.
+            never
+        : Prefix extends readonly THead[]
+          ? // `Prefix` is a simple array of `T` first required parameter. It
+            // matches, but it could also could be empty so we skip this item
+            // and treat the output as if it didn't match, and we recurse with
+            // `Prefix` to the rest of `T`.
+            [THead, ...RemovePrefix<TRemaining, Prefix>]
+          : never
+      : // `T` doesn't have required parameters, it either has optional
+        // parameters and/or a rest parameter, or a rest parameter followed by
+        // required parameters.
+        TupleParts<T>["suffix"] extends readonly []
+        ? // `T` doesn't have a suffix so it either is an optional tuple, a
+          // simple array, or has both parts.
+          //
+          // NOTE: We access the item directly via `T[0]` instead of using
+          // `infer THead` to allow the internal-only "missing" type to match
+          // directly instead of being widened to `undefined`.
+          T extends readonly [unknown?, ...infer TRemaining]
+          ? // `T` has optional parameters and/or a rest parameter.
+            Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
+            ? // Prefix has required items which could be checked concretely
+              // against the next optional item.
+              [PrefixHead] extends [T[0]]
+              ? // On a match we "consume" the item and continue recursively on
+                // the rest of `T` and the `Prefix`.
+                RemovePrefix<TRemaining, PrefixRemaining>
+              : // On a mismatch the `Prefix` isn't valid for `T`.
+                never
+            : Prefix extends readonly T[0][]
+              ? // `Prefix` is a simple array that matches `T`s next item.
+                TupleParts<T>["optional"] extends readonly []
+                ? // At this point we know `T` doesn't have a required part, an
+                  // optional part, or a suffix part, and that `T` isn't empty,
+                  // so `T` is a simple array that matches `Prefix`.
+                  T
+                : // We've matched the current optional item in `T` and can
+                  // continue to the next item recursively.
+                  RemovePrefix<TRemaining, Prefix>
+              : // `Prefix` doesn't match the current optional or rest item of
+                // `T`.
+                never
+          : // Unreachable!
+            never
+        : // `T` has a rest parameter and a required suffix.
+          Prefix extends readonly TupleParts<T>["item"][]
+          ? // `Prefix` matches `T`'s rest param, but because it could match it
+            // at any length, what we have remaining after it is exactly `T`.
             T
-          : Prefix extends readonly [infer PrefixHead, ...infer PrefixRest]
-            ? [PrefixHead] extends [RestItem]
-              ? RemovePrefix<T, PrefixRest>
-              : // The rest param can't take the bound argument, so it's left
-                // empty.
-                RemovePrefix<AfterRest, Prefix>
-            : // Prefix's own rest items line up with T's.
-              [TupleParts<Prefix>["item"]] extends [RestItem]
-              ? // Its other items bind to the params after T's rest param.
-                RemovePrefix<AfterRest, TupleParts<Prefix>["suffix"]>
-              : never
-        : // `TupleParts` always has these parts.
-          never
-      : T extends readonly []
-        ? // There are bound arguments left but no params to take them: in a
-          // union, this parameter list isn't the one that is called.
-          never
-        : // T has an optional parameter first, or only a rest param; both
-          // cases are similar.
-          // The first item is read through its index: inferring it fails on
-          // arrays of TypeScript's internal `missing` type (see `TupleParts`).
-          T extends readonly [unknown?, ...infer TRest]
-          ? Prefix extends readonly [infer PrefixHead, ...infer PrefixRest]
-            ? [PrefixHead] extends [T[0]]
-              ? RemovePrefix<TRest, PrefixRest>
-              : never
-            : // Prefix starts with rest items, so every param they can reach,
-              // up to T's rest param, has to take them.
-              Prefix extends readonly T[0][]
-              ? T extends TRest
-                ? // T is only its rest param.
-                  TRest
-                : RemovePrefix<TRest, Prefix>
-              : never
-          : // We got passed a parameter list that isn't what we expected; this
-            // is an internal error.
-            PartialBindError<"Function parameter list has unexpected shape", T>;
+          : Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
+            ? [PrefixHead] extends [TupleParts<T>["item"]]
+              ? // `Prefix` has a required element that matches `T`'s rest param
+                // so we "consume" it and continue recursively.
+                RemovePrefix<T, PrefixRemaining>
+              : // On a mismatch on the rest param we try to see if the suffix
+                // matches `Prefix`, effectively matching the rest item with 0
+                // items.
+                RemovePrefix<TupleParts<T>["suffix"], Prefix>
+            : [TupleParts<Prefix>["item"]] extends [TupleParts<T>["item"]]
+              ? // `Prefix` is a suffix array which matches `T` on the rest
+                // element, so we recurse into the suffix which still needs to
+                // match.
+                RemovePrefix<
+                  TupleParts<T>["suffix"],
+                  TupleParts<Prefix>["suffix"]
+                >
+              : // `Prefix`s rest item doesn't match `T`s rest item, so it isn't
+                // a valid prefix of it.
+                never;
 
 /**
  * Creates a function that calls `func` with `partial` put before the arguments
@@ -112,18 +128,20 @@ type RemovePrefix<
  * @category Function
  * @see partialLastBind
  */
-export function partialBind<
-  F extends StrictFunction,
-  PrefixArgs extends BindablePrefixes<Parameters<F>>,
-  RemovedPrefix extends RemovePrefix<Parameters<F>, PrefixArgs>,
->(
-  func: F,
-  ...partial: PrefixArgs
-): (
-  ...rest: RemovedPrefix extends readonly unknown[] ? RemovedPrefix : never
-) => ReturnType<F> {
-  // @ts-expect-error [ts2345, ts2322] -- TypeScript infers the generic sub-
-  // types too eagerly, making itself blind to the fact that the types match
-  // here.
-  return (...rest) => func(...partial, ...rest);
-}
+export const partialBind =
+  <F extends StrictFunction, Prefix extends BindablePrefixes<Parameters<F>>>(
+    func: F,
+    ...partial: Prefix
+  ): ((
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- These are the rest of `func`'s params, which TypeScript types as a mutable tuple.
+    ...rest: RemovePrefix<Parameters<F>, Prefix>
+  ) => ReturnType<F>) =>
+  (...rest) =>
+    // @ts-expect-error [ts2322] -- TypeScript infers the generic subtypes too
+    // eagerly, making itself blind to the fact that the types match here.
+    func(
+      // @ts-expect-error [ts2345] -- TypeScript infers the generic subtypes
+      // too eagerly, making itself blind to the fact that the types match here.
+      ...partial,
+      ...rest,
+    );

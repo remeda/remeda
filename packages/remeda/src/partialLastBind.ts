@@ -1,25 +1,22 @@
 import type { PartialArray } from "./internal/types/PartialArray";
-import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
 import type { StrictFunction } from "./internal/types/StrictFunction";
 import type { Suffixes } from "./internal/types/Suffixes";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-type PartialLastBindError<
-  Message extends string,
-  Metadata = never,
-> = RemedaTypeError<"partialLastBind", Message, { metadata: Metadata }>;
-
-// Inside a generic function, `Suffixes` stays deferred on generic rest params
-// (`...args: [...Args, Last]`), and TypeScript can't check an argument against
-// a deferred conditional type. Through an indexed access it checks the
-// argument against the type's constraint instead, where `Args` is `unknown[]`.
 type BindableSuffixes<T extends readonly unknown[]> = (T extends unknown
-  ? { suffixes: Suffixes<T> }
+  ? {
+      // Inside a generic function, `Suffixes` stays deferred on generic rest
+      // params (`...args: [...Args, Last]`), and TypeScript can't check an
+      // argument against a deferred conditional type. Through an indexed
+      // access it checks the argument against the type's constraint instead,
+      // where `Args` is `unknown[]`.
+      readonly suffixes: Suffixes<T>;
+    }
   : never)["suffixes"];
 
 type RemoveSuffix<
   T extends readonly unknown[],
-  Suffix extends readonly unknown[],
+  Suffix,
 > = Suffix extends readonly []
   ? T
   : T extends readonly [...infer TRest, infer TLast]
@@ -30,7 +27,7 @@ type RemoveSuffix<
         ? RemoveSuffix<TRest, SuffixRest>
         : never
       : Suffix extends readonly TLast[]
-        ? // Any of Suffix's items can land on TLast, but Suffix can also be
+        ? // Any of `Suffix`' items can land on TLast, but `Suffix` can also be
           // empty, which leaves TLast to the bound function.
           [...RemoveSuffix<TRest, Suffix>, TLast]
         : never
@@ -52,7 +49,7 @@ type RemoveSuffix<
               : // The rest param can't take the bound argument, so it's left
                 // empty.
                 RemoveSuffix<[...Required, ...PartialArray<Optional>], Suffix>
-            : // Suffix's own rest items line up with T's.
+            : // `Suffix`' own rest items line up with T's.
               [TupleParts<Suffix>["item"]] extends [RestItem]
               ? // Its other items bind to the params before T's rest param.
                 RemoveSuffix<
@@ -77,15 +74,11 @@ type RemoveSuffix<
               : // The bound argument can't take TLast's place, so the call
                 // ends before it.
                 RemoveSuffix<TRest, Suffix>
-            : // Suffix ends with rest items, which a parameter list without a
-              // rest param can't take all of.
+            : // `Suffix` ends with rest items, which a parameter list without
+              // a rest param can't take all of.
               never
-          : // We got passed a parameter list that isn't what we expected; this
-            // is an internal error.
-            PartialLastBindError<
-              "Function parameter list has unexpected shape",
-              T
-            >;
+          : // Every parameter list has one of the shapes above.
+            never;
 
 // The params before a bound argument are always passed, so the optional ones
 // become required, still accepting the `undefined` that reading them adds.
@@ -135,18 +128,20 @@ type PassedParams<
  * @category Function
  * @see partialBind
  */
-export function partialLastBind<
-  F extends StrictFunction,
-  SuffixArgs extends BindableSuffixes<Parameters<F>>,
-  RemovedSuffix extends RemoveSuffix<Parameters<F>, SuffixArgs>,
->(
-  func: F,
-  ...partial: SuffixArgs
-): (
-  ...rest: RemovedSuffix extends readonly unknown[] ? RemovedSuffix : never
-) => ReturnType<F> {
-  // @ts-expect-error [ts2345, ts2322] -- TypeScript infers the generic sub-
-  // types too eagerly, making itself blind to the fact that the types match
-  // here.
-  return (...rest) => func(...rest, ...partial);
-}
+export const partialLastBind =
+  <F extends StrictFunction, Suffix extends BindableSuffixes<Parameters<F>>>(
+    func: F,
+    ...partial: Suffix
+  ): ((
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- These are the rest of `func`'s params, which TypeScript types as a mutable tuple.
+    ...rest: RemoveSuffix<Parameters<F>, Suffix>
+  ) => ReturnType<F>) =>
+  (...rest) =>
+    // @ts-expect-error [ts2322] -- TypeScript infers the generic subtypes too
+    // eagerly, making itself blind to the fact that the types match here.
+    func(
+      // @ts-expect-error [ts2345] -- TypeScript infers the generic subtypes
+      // too eagerly, making itself blind to the fact that the types match here.
+      ...rest,
+      ...partial,
+    );
