@@ -26,7 +26,7 @@ type RemovePrefix<T, Prefix> = Prefix extends readonly []
       // prefix of it.
       never
     : T extends readonly [infer THead, ...infer TRemaining]
-      ? // T has required parameters.
+      ? // `T` has required parameters.
         Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
         ? // Both `T` and `Prefix` have a required item we can compare.
           [PrefixHead] extends [THead]
@@ -37,8 +37,8 @@ type RemovePrefix<T, Prefix> = Prefix extends readonly []
             // valid prefix of it.
             never
         : Prefix extends readonly THead[]
-          ? // `Prefix` is a simple array of `T` first required parameter. It
-            // matches, but it could also could be empty so we skip this item
+          ? // `Prefix` is an array of `T`'s first required parameter. It
+            // matches, but its length isn't known so we skip this item
             // and treat the output as if it didn't match, and we recurse with
             // `Prefix` to the rest of `T`.
             [THead, ...RemovePrefix<TRemaining, Prefix>]
@@ -46,43 +46,11 @@ type RemovePrefix<T, Prefix> = Prefix extends readonly []
       : // `T` doesn't have required parameters, it either has optional
         // parameters and/or a rest parameter, or a rest parameter followed by
         // required parameters.
-        TupleParts<T>["suffix"] extends readonly []
-        ? // `T` doesn't have a suffix so it either is an optional tuple, a
-          // simple array, or has both parts.
-          //
-          // NOTE: We access the item directly via `T[0]` instead of using
-          // `infer THead` to allow the internal-only "missing" type to match
-          // directly instead of being widened to `undefined`.
-          T extends readonly [unknown?, ...infer TRemaining]
-          ? // `T` has optional parameters and/or a rest parameter.
-            Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
-            ? // Prefix has required items which could be checked concretely
-              // against the next optional item.
-              [PrefixHead] extends [T[0]]
-              ? // On a match we "consume" the item and continue recursively on
-                // the rest of `T` and the `Prefix`.
-                RemovePrefix<TRemaining, PrefixRemaining>
-              : // On a mismatch the `Prefix` isn't valid for `T`.
-                never
-            : Prefix extends readonly T[0][]
-              ? // `Prefix` is a simple array that matches `T`s next item.
-                TupleParts<T>["optional"] extends readonly []
-                ? // At this point we know `T` doesn't have a required part, an
-                  // optional part, or a suffix part, and that `T` isn't empty,
-                  // so `T` is a simple array that matches `Prefix`.
-                  T
-                : // We've matched the current optional item in `T` and can
-                  // continue to the next item recursively.
-                  RemovePrefix<TRemaining, Prefix>
-              : // `Prefix` doesn't match the current optional or rest item of
-                // `T`.
-                never
-          : // Unreachable!
-            never
-        : // `T` has a rest parameter and a required suffix.
+        T extends readonly [...unknown[], unknown]
+        ? // `T` has a rest parameter and a non-empty required suffix.
           Prefix extends readonly TupleParts<T>["item"][]
-          ? // `Prefix` matches `T`'s rest param, but because it could match it
-            // at any length, what we have remaining after it is exactly `T`.
+          ? // `Prefix` matches `T`'s rest param, but because it can always take
+            // more items, what we have remaining after it is exactly `T`.
             T
           : Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
             ? [PrefixHead] extends [TupleParts<T>["item"]]
@@ -101,9 +69,41 @@ type RemovePrefix<T, Prefix> = Prefix extends readonly []
                   TupleParts<T>["suffix"],
                   TupleParts<Prefix>["suffix"]
                 >
-              : // `Prefix`s rest item doesn't match `T`s rest item, so it isn't
-                // a valid prefix of it.
-                never;
+              : // `Prefix`'s rest item doesn't match `T`'s rest item, so it
+                // isn't a valid prefix of it.
+                never
+        : // `T` doesn't have a suffix so it either is an optional tuple, a
+          // simple array, or has both parts.
+          //
+          // NOTE: We access the item directly via `T[0]` instead of using
+          // `infer THead` to allow the internal-only "missing" type to match
+          // directly instead of being stripped by `infer`.
+          T extends readonly [unknown?, ...infer TRemaining]
+          ? // `T` has optional parameters and/or a rest parameter.
+            Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
+            ? // `Prefix` has required items which could be checked concretely
+              // against the next optional item.
+              [PrefixHead] extends [T[0]]
+              ? // On a match we "consume" the item and continue recursively on
+                // the rest of `T` and the `Prefix`.
+                RemovePrefix<TRemaining, PrefixRemaining>
+              : // On a mismatch the `Prefix` isn't valid for `T`.
+                never
+            : Prefix extends readonly T[0][]
+              ? // `Prefix` is an array that matches `T`'s next item.
+                TupleParts<T>["optional"] extends readonly []
+                ? // At this point we know `T` doesn't have a required part, an
+                  // optional part, or a suffix part, and that `T` isn't empty,
+                  // so `T` is a simple array that matches `Prefix`.
+                  T
+                : // We've matched the current optional item in `T`, which can
+                  // be left out, and can continue to the next item recursively.
+                  RemovePrefix<TRemaining, Prefix>
+              : // `Prefix` doesn't match the current optional or rest item of
+                // `T`.
+                never
+          : // Unreachable! Every parameter list has one of the shapes above.
+            never;
 
 /**
  * Creates a function that calls `func` with `partial` put before the arguments
@@ -137,11 +137,11 @@ export const partialBind =
     ...rest: RemovePrefix<Parameters<F>, Prefix>
   ) => ReturnType<F>) =>
   (...rest) =>
-    // @ts-expect-error [ts2322] -- TypeScript infers the generic subtypes too
+    // @ts-expect-error [ts2322] -- TypeScript infers the return type too
     // eagerly, making itself blind to the fact that the types match here.
     func(
-      // @ts-expect-error [ts2345] -- TypeScript infers the generic subtypes
-      // too eagerly, making itself blind to the fact that the types match here.
+      // @ts-expect-error [ts2345] -- TypeScript infers the parameters too
+      // eagerly, making itself blind to the fact that the types match here.
       ...partial,
       ...rest,
     );

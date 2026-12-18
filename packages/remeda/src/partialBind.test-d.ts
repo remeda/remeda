@@ -36,6 +36,10 @@ declare function restAndRequiredParams(
   ...args: [...parts: string[], x: number]
 ): string;
 
+declare function restAndMultipleRequiredParams(
+  ...args: [...parts: string[], x: string, y: number]
+): string;
+
 declare function unionOfRequiredParams(
   ...args: [x: number] | [y: string, isZ: boolean]
 ): number;
@@ -464,6 +468,25 @@ describe("known issues!", () => {
     expectTypeOf(bound).toEqualTypeOf<
       (...parts: readonly string[]) => string
     >();
+  });
+
+  test("does not support an array typed partial arg for an optional param", () => {
+    // Calling the function directly with the array works, and so does wrapping
+    // it: `(...rest: unknown[]) => fn(...data, ...rest)`.
+    // @ts-expect-error [ts2345] -- Both `x` and `parts` accept strings.
+    partialBind(optionalAndUnknownRestParams, ...$typed<string[]>());
+  });
+
+  test("can't bind all the required params after a rest param that accepts them", () => {
+    // "hello" and 123 are exactly `x` and `y`, so the bound function shouldn't
+    // need any arguments, but it can't be called at all. Wrapping the function
+    // works: `() => fn("hello", 123)`.
+    const bound = partialBind(restAndMultipleRequiredParams, "hello", 123);
+
+    expectTypeOf(bound).not.toEqualTypeOf<() => string>();
+
+    // Actual
+    expectTypeOf(bound).toEqualTypeOf<(...args: never) => string>();
   });
 
   test("an array typed partial arg in a union keeps a param type its items push aside", () => {
