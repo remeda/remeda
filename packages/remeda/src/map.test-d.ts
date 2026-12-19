@@ -1,6 +1,8 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { add } from "./add";
 import { constant } from "./constant";
+import { first } from "./first";
 import { identity } from "./identity";
 import { map } from "./map";
 import { pipe } from "./pipe";
@@ -202,7 +204,7 @@ describe("limited type inference through `NoInfer` (#1364)", () => {
     ).toEqualTypeOf<number[]>();
   });
 
-  test("result flows into a downstream IterableContainer constraint", () => {
+  test("result flows into a downstream TupleInferringArray constraint", () => {
     const mapped = map([] as NoInfer<number[]>, identity());
 
     expectTypeOf(sortBy(mapped, identity())).toEqualTypeOf<number[]>();
@@ -233,5 +235,24 @@ describe("callback data param", () => {
         return 0;
       }),
     );
+  });
+});
+
+test("compiles inside a generic wrapper", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the item is still a type parameter the callback's `data` has to resolve to a non-empty array of it. The callback inside the wrapper is what's under test, we pass `data` on because an unresolved type can still be assignable to the wrapper's return type.
+  const firstItems = <T>(data: readonly T[]): T[] =>
+    pipe(
+      data,
+      map((_value, _index, prefix) => first(prefix)),
+    );
+
+  expectTypeOf(firstItems([1, 2, 3])).toEqualTypeOf<number[]>();
+});
+
+test("callback items of a tuple with optional items", () => {
+  map($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
   });
 });

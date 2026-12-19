@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $typed } from "../../../test/$typed";
 import type { FilteredArray } from "./FilteredArray";
-import type { IterableContainer } from "./IterableContainer";
+import type { NTuple } from "./NTuple";
 
 interface ItemInterface {
   readonly type: "cat" | "dog";
@@ -24,13 +24,15 @@ class ConditionClass {
 }
 
 declare function filteredArray<
-  T extends IterableContainer,
+  T extends readonly unknown[],
   C,
   IsNegated extends boolean = false,
 >(data: T, condition: C, isNegated?: IsNegated): FilteredArray<T, C, IsNegated>;
 
 test("empty array", () => {
-  expectTypeOf(filteredArray([], $typed<string>())).toEqualTypeOf<[]>();
+  expectTypeOf(filteredArray($typed<[]>(), $typed<string>())).toEqualTypeOf<
+    []
+  >();
 });
 
 test("empty readonly array", () => {
@@ -1039,6 +1041,15 @@ describe("union tuple slots are checked per member", () => {
       ),
     ).toEqualTypeOf<[] | [{ readonly a: string }]>();
   });
+});
+
+test("long tuple", () => {
+  expectTypeOf(
+    filteredArray(
+      $typed<[...NTuple<1, 75>, ...NTuple<"a", 75>]>(),
+      $typed<number>(),
+    ),
+  ).toEqualTypeOf<NTuple<1, 75>>();
 });
 
 describe("negated", () => {

@@ -48,7 +48,7 @@ type EmptyishObjectLike<T extends object> = T extends readonly unknown[]
           ReadonlySet<never>
       : EmptyishObject<T>;
 
-type EmptyishArray<T extends readonly unknown[]> = T extends readonly []
+type EmptyishArray<T> = T extends readonly []
   ? // By returning T we effectively narrow the "else" branch to `never`.
     T
   : TupleParts<T>["required"] extends readonly []

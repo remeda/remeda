@@ -25,7 +25,7 @@ type LazyEvaluatorMetadata = {
   readonly requiresData?: true;
 };
 
-export type BaseEvaluator<T, Result, ResultKinds extends string> = (((
+export type BaseEvaluator<T, Result, ResultKinds> = (((
   item: T,
   index: number,
   data: readonly T[],

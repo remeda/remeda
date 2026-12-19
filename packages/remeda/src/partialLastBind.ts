@@ -1,47 +1,133 @@
-import type { IterableContainer } from "./internal/types/IterableContainer";
-import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
+import type { PartialArray } from "./internal/types/PartialArray";
 import type { StrictFunction } from "./internal/types/StrictFunction";
-import type { TupleSplits } from "./internal/types/TupleSplits";
+import type { Suffixes } from "./internal/types/Suffixes";
+import type { TupleParts } from "./internal/types/TupleParts";
 
-type PartialLastBindError<
-  Message extends string,
-  Metadata = never,
-> = RemedaTypeError<"partialLastBind", Message, { metadata: Metadata }>;
-
-type TupleSuffix<T extends IterableContainer> = TupleSplits<T>["right"];
+type BindableSuffixes<T extends readonly unknown[]> = (T extends unknown
+  ? {
+      // Inside a generic function, `Suffixes` stays deferred on generic rest
+      // params (`...args: [...Args, Tail]`), and TypeScript can't check an
+      // argument against a deferred conditional type. Through an indexed
+      // access it checks the argument against the type's constraint instead,
+      // where `Args` is `unknown[]`.
+      readonly suffixes: Suffixes<T>;
+    }
+  : never)["suffixes"];
 
 type RemoveSuffix<
-  T extends IterableContainer,
-  Suffix extends TupleSuffix<T>,
+  T extends readonly unknown[],
+  Suffix,
 > = Suffix extends readonly []
-  ? T
-  : T extends readonly [...infer TRest, infer TLast]
-    ? Suffix extends readonly [...infer SuffixRest, infer _SuffixLast]
-      ? // SuffixLast extends TLast.
-        RemoveSuffix<TRest, SuffixRest>
-      : // Suffix (as a whole) extends readonly TLast[].
-        // Suffix could possibly be empty, so this has to be TLast?.
-        [...RemoveSuffix<TRest, Suffix>, TLast?]
-    : // T has an optional or rest parameter last. If T is a parameter list,
-      // this can only happen if we have optional arguments or a rest param;
-      // both cases are similar.
-      T extends readonly [...infer TRest, unknown?]
-      ? Suffix extends readonly [...infer SuffixRest, infer _SuffixLast]
-        ? RemoveSuffix<TRest, SuffixRest>
-        : TRest
-      : // We got passed a parameter list that isn't what we expected; this
-        // is an internal error.
-        PartialLastBindError<"Function parameter list has unexpected shape", T>;
+  ? // Nothing left to remove.
+    T
+  : T extends readonly [...infer TRemaining, infer TTail]
+    ? // `T` has a required parameter last.
+      Suffix extends readonly [...infer SuffixRemaining, infer SuffixTail]
+      ? // Both `T` and `Suffix` have a required item we can compare.
+        [SuffixTail] extends [TTail]
+        ? // `Suffix` matches `T` on the last required parameter, we "consume"
+          // it and recurse further.
+          RemoveSuffix<TRemaining, SuffixRemaining>
+        : // `Suffix` and `T` don't agree on a required param so it isn't a
+          // valid suffix of it.
+          never
+      : Suffix extends readonly TTail[]
+        ? // `Suffix` is an array of `T`'s last required parameter. It matches,
+          // but its length isn't known so we skip this item and treat the
+          // output as if it didn't match, and we recurse with `Suffix` to the
+          // rest of `T`.
+          [...RemoveSuffix<TRemaining, Suffix>, TTail]
+        : never
+    : // `T` doesn't have a required parameter last, it either has a rest
+      // parameter last, an optional parameter last, or no parameters at all.
+      number extends T["length"]
+      ? // `T` has a rest parameter last, which could come after required and/or
+        // optional parameters.
+        Suffix extends readonly TupleParts<T>["item"][]
+        ? // `Suffix` matches `T`'s rest param, but because it can always take
+          // more items, what we have remaining before it is all of `T`, now
+          // with its optional params always passed.
+          PassedParams<T>
+        : Suffix extends readonly [...infer SuffixRemaining, infer SuffixTail]
+          ? [SuffixTail] extends [TupleParts<T>["item"]]
+            ? // `Suffix` has a required element that matches `T`'s rest param
+              // so we "consume" it and continue recursively.
+              RemoveSuffix<PassedParams<T>, SuffixRemaining>
+            : // On a mismatch on the rest param we try to see if the params
+              // before it match `Suffix`, effectively matching the rest item
+              // with 0 items.
+              RemoveSuffix<
+                [
+                  ...TupleParts<T>["required"],
+                  ...PartialArray<TupleParts<T>["optional"]>,
+                ],
+                Suffix
+              >
+          : [TupleParts<Suffix>["item"]] extends [TupleParts<T>["item"]]
+            ? // `Suffix` is a prefix array which matches `T` on the rest
+              // element, so we recurse into the params before it which still
+              // need to match.
+              RemoveSuffix<
+                [
+                  ...TupleParts<T>["required"],
+                  ...PartialArray<TupleParts<T>["optional"]>,
+                ],
+                [
+                  ...TupleParts<Suffix>["required"],
+                  ...TupleParts<Suffix>["optional"],
+                ]
+              >
+            : // `Suffix`'s rest item doesn't match `T`'s rest item, so it
+              // isn't a valid suffix of it.
+              never
+      : T extends readonly []
+        ? // `T` is empty while `Suffix` isn't, meaning that it isn't a valid
+          // suffix of it.
+          never
+        : T extends readonly [...infer TRemaining, (infer TTail)?]
+          ? // `T` has an optional parameter last.
+            Suffix extends readonly [...infer SuffixRemaining, infer SuffixTail]
+            ? // `Suffix` has required items which could be checked concretely
+              // against the last optional item.
+              [SuffixTail] extends [TTail]
+              ? // On a match we "consume" the item and continue recursively on
+                // the rest of `Suffix` and of `T`, which now always has its
+                // optional params passed.
+                RemoveSuffix<PassedParams<TRemaining>, SuffixRemaining>
+              : // On a mismatch the optional item is left out, and we try to
+                // match `Suffix` with the params before it.
+                RemoveSuffix<TRemaining, Suffix>
+            : // `Suffix` ends with rest items, which a parameter list without
+              // a rest param can't take all of.
+              never
+          : // Unreachable! Every parameter list has one of the shapes above.
+            never;
+
+// The params before a bound argument are always passed, so the optional ones
+// become required, still accepting the `undefined` that reading them adds.
+type PassedParams<
+  T extends readonly unknown[],
+  // Removing the optional modifier (`-?`) also strips `undefined` from an item,
+  // so each item is wrapped in a tuple that the modifier leaves alone.
+  Wrapped = { [Index in keyof T]-?: [T[Index]] },
+> = {
+  [Index in keyof Wrapped]: Wrapped[Index] extends readonly [infer Item]
+    ? Item
+    : never;
+};
 
 /**
  * Creates a function that calls `func` with `partial` put after the arguments
- * it receives. Note that this doesn't support functions with both optional
- * and rest parameters.
+ * it receives.
  *
  * Can be thought of as "freezing" some portion of a function's arguments,
  * resulting in a new function with a simplified signature.
  *
  * Useful for converting a data-first function to a data-last one.
+ *
+ * Optional parameters before the bound ones become required (still accepting
+ * `undefined`): the bound arguments only reach their parameters when every
+ * parameter before them is passed.
  *
  * @param func - The function to wrap.
  * @param partial - The arguments to put after.
@@ -53,7 +139,7 @@ type RemoveSuffix<
  *    const partialFn = partialLastBind(fn, 2, 3);
  *    partialFn(1); //=> 123
  *
- *    const parseBinary = partialLastBind(parseInt, "2");
+ *    const parseBinary = partialLastBind(parseInt, 2);
  *    parseBinary("101"); //=> 5
  *
  *    pipe(
@@ -65,18 +151,20 @@ type RemoveSuffix<
  * @category Function
  * @see partialBind
  */
-export function partialLastBind<
-  F extends StrictFunction,
-  SuffixArgs extends TupleSuffix<Parameters<F>>,
-  RemovedSuffix extends RemoveSuffix<Parameters<F>, SuffixArgs>,
->(
-  func: F,
-  ...partial: SuffixArgs
-): (
-  ...rest: RemovedSuffix extends IterableContainer ? RemovedSuffix : never
-) => ReturnType<F> {
-  // @ts-expect-error [ts2345, ts2322] -- TypeScript infers the generic sub-
-  // types too eagerly, making itself blind to the fact that the types match
-  // here.
-  return (...rest) => func(...rest, ...partial);
-}
+export const partialLastBind =
+  <F extends StrictFunction, Suffix extends BindableSuffixes<Parameters<F>>>(
+    func: F,
+    ...partial: Suffix
+  ): ((
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- These are the rest of `func`'s params, which TypeScript types as a mutable tuple.
+    ...rest: RemoveSuffix<Parameters<F>, Suffix>
+  ) => ReturnType<F>) =>
+  (...rest) =>
+    // @ts-expect-error [ts2322] -- TypeScript infers the return type too
+    // eagerly, making itself blind to the fact that the types match here.
+    func(
+      // @ts-expect-error [ts2345] -- TypeScript infers the parameters too
+      // eagerly, making itself blind to the fact that the types match here.
+      ...rest,
+      ...partial,
+    );

@@ -23,7 +23,7 @@ describe("dataFirst", () => {
   });
 
   test("rejects an item unrelated to the items", () => {
-    // @ts-expect-error [ts2345] -- The items aren't numbers like the item.
+    // @ts-expect-error [ts2769] -- The items aren't numbers like the item.
     sortedLastIndexBy(["a"], 2, identity());
   });
 });
@@ -52,7 +52,7 @@ describe("dataLast", () => {
       [{ a: 5 }, { a: 1 }],
       sortedLastIndexBy({ a: 2 }, (item, _index, data) => {
         expectTypeOf(item).toEqualTypeOf<{ a: number }>();
-        expectTypeOf(data).toEqualTypeOf<readonly { a: number }[]>();
+        expectTypeOf(data).toEqualTypeOf<{ a: number }[]>();
 
         return item.a;
       }),
@@ -135,6 +135,57 @@ describe("dataLast", () => {
   test("rejects a value function reading a prop the item lacks", () => {
     // @ts-expect-error [ts2769] -- The item has no `a` for the value function to read.
     pipe([{ a: 5, b: 1 }], sortedLastIndexBy({ b: 2 }, prop("a")));
+  });
+});
+
+describe("union of arrays", () => {
+  test("data-first", () => {
+    sortedLastIndexBy([] as number[] | string[], 2, (item, _index, data) => {
+      expectTypeOf(item).toEqualTypeOf<number | string>();
+      expectTypeOf(data).toEqualTypeOf<number[] | string[]>();
+
+      return item;
+    });
+  });
+
+  test("data-last", () => {
+    pipe(
+      [] as number[] | string[],
+      sortedLastIndexBy(2, (item, _index, data) => {
+        expectTypeOf(item).toEqualTypeOf<number | string>();
+        expectTypeOf(data).toEqualTypeOf<number[] | string[]>();
+
+        return item;
+      }),
+    );
+  });
+
+  describe("rejects an item unrelated to the items", () => {
+    test("data-first", () => {
+      // @ts-expect-error [ts2769] -- The items aren't booleans like the item.
+      sortedLastIndexBy([] as number[] | string[], true, identity());
+    });
+
+    test("data-last", () => {
+      // @ts-expect-error [ts2345] -- The items aren't booleans like the item.
+      pipe([] as number[] | string[], sortedLastIndexBy(true, identity()));
+    });
+  });
+});
+
+test("inline array of differently-shaped objects", () => {
+  sortedLastIndexBy([{ a: 1 }, { a: 2, b: "x" }], { a: 1 }, ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+    return a;
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  sortedLastIndexBy($typed<[1?, 2?]>(), 1, (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
   });
 });
 

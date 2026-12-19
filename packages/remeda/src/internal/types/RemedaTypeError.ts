@@ -4,11 +4,6 @@ import type { Tagged } from "type-fest";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- This symbol should only be used for RemedaTypeError
 const RemedaErrorSymbol = Symbol("RemedaError");
 
-type RemedaTypeErrorOptions = {
-  type?: unknown;
-  metadata?: unknown;
-};
-
 /**
  * Used for reporting type errors in a more useful way than `never`.
  */
@@ -18,7 +13,7 @@ export type RemedaTypeError<
   Name extends string,
   Message extends string,
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-  Options extends RemedaTypeErrorOptions = {},
+  Options = {},
 > = Tagged<
   Options extends { type: infer T } ? T : typeof RemedaErrorSymbol,
   `RemedaTypeError(${Name}): ${Message}.`,

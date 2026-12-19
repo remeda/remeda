@@ -1,6 +1,8 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { constant } from "./constant";
 import { identity } from "./identity";
+import { map } from "./map";
 import { pipe } from "./pipe";
 import { prop } from "./prop";
 import { sortBy } from "./sortBy";
@@ -64,9 +66,7 @@ describe("dataLast", () => {
 });
 
 test("on empty tuple", () => {
-  const result = sortBy([] as [], identity);
-
-  expectTypeOf(result).toEqualTypeOf<[]>();
+  expectTypeOf(sortBy($typed<[]>(), identity())).toEqualTypeOf<[]>();
 });
 
 test("on empty readonly tuple", () => {
@@ -166,4 +166,37 @@ test("on mixed types tuple", () => {
       boolean | number | string,
     ]
   >();
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(sortBy([3, 1, 2], identity())).toEqualTypeOf<
+    [number, number, number]
+  >();
+});
+
+test("callback items of a tuple with optional items", () => {
+  sortBy($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return item;
+  });
+});
+
+describe("known issues!", () => {
+  test("callback items are unknown when the data is a data-first `map` call", () => {
+    // `map`'s data-last overload infers `T` from the call it's in, so it can't
+    // use `DeferredFunction`, and TypeScript defers `map(...)` while it types
+    // the callback against `sortBy`'s data-last overload.
+    sortBy(
+      map([] as { a: number }[], (x) => x.a),
+      (item) => {
+        expectTypeOf(item).not.toEqualTypeOf<number>();
+
+        // Actual
+        expectTypeOf(item).toEqualTypeOf<unknown>();
+
+        return 0;
+      },
+    );
+  });
 });

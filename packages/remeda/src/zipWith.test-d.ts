@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
 import { zipWith } from "./zipWith";
 
@@ -56,5 +57,22 @@ describe("callback data param", () => {
         return 0;
       }),
     );
+  });
+});
+
+test("inline array of differently-shaped objects", () => {
+  zipWith([{ a: 1 }, { a: 2, b: "x" }], [1, 2], ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+    return a;
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  zipWith($typed<[1?, 2?]>(), $typed<["a"?, "b"?]>(), (item, other) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+    expectTypeOf(other).toEqualTypeOf<"a" | "b">();
+
+    return 0;
   });
 });

@@ -1,5 +1,7 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
+import { sortBy } from "./sortBy";
 import { zip } from "./zip";
 
 describe("dataFirst", () => {
@@ -103,6 +105,14 @@ describe("dataFirst", () => {
       [[number, string], ...[string, number][]]
     >();
   });
+
+  test("as the data of a function with a callback", () => {
+    sortBy(zip([] as { a: number }[], [] as { b: string }[]), (item) => {
+      expectTypeOf(item).toEqualTypeOf<[{ a: number }, { b: string }]>();
+
+      return item[0].a;
+    });
+  });
 });
 
 describe("dataLast", () => {
@@ -110,7 +120,7 @@ describe("dataLast", () => {
     const actual = pipe([1, 2, 3], zip(["a", "b", "c"]));
 
     expectTypeOf(actual).toEqualTypeOf<
-      [[number, string], [number, string], [number, string]]
+      [[number, string]?, [number, string]?, [number, string]?]
     >();
   });
 
@@ -206,4 +216,36 @@ describe("dataLast", () => {
       [[number, string], ...[string, number][]]
     >();
   });
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(zip($typed<[1?, 2?]>(), $typed<["a"?, "b"?]>())).toEqualTypeOf<
+    [[1, "a"]?, [2, "b"]?]
+  >();
+});
+
+test("tuple with required and optional items", () => {
+  expectTypeOf(zip($typed<[1, 2?]>(), $typed<["a", "b"]>())).toEqualTypeOf<
+    [[1, "a"], [2, "b"]?]
+  >();
+});
+
+test("tuple and array", () => {
+  expectTypeOf(zip($typed<[1, 2]>(), $typed<string[]>())).toEqualTypeOf<
+    [[1, string]?, [2, string]?]
+  >();
+});
+
+test("data-last with a type parameter as `other`", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! the call inside the wrapper is what's under test: while `other` is still a type parameter the step has to stay a function of the data.
+  function withOther<T extends readonly unknown[]>(
+    data: readonly number[],
+    other: T,
+  ): readonly (readonly [number, T[number]])[] {
+    return pipe(data, zip(other));
+  }
+
+  expectTypeOf(withOther([1], ["a"])).toEqualTypeOf<
+    readonly (readonly [number, string])[]
+  >();
 });

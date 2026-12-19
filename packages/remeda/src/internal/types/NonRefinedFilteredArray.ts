@@ -1,4 +1,4 @@
-import type { IterableContainer } from "./IterableContainer";
+import type { ArrayOfItems } from "./ArrayOfItems";
 import type { WritableTuple } from "./WritableTuple";
 
 /**
@@ -8,14 +8,14 @@ import type { WritableTuple } from "./WritableTuple";
  * "short-circuit" mechanics in their project.
  */
 export type NonRefinedFilteredArray<
-  T extends IterableContainer,
-  IsItemIncluded extends boolean,
+  T extends readonly unknown[],
+  IsItemIncluded,
 > = boolean extends IsItemIncluded
   ? // We don't know which items of the array the predicate would allow in the
     // output so we can only safely say that the result is an array with items
     // from the input array.
     // NOTE: Theoretically we could build an output shape that would take into account the **order** of elements in the input array by reconstructing it with every single element in it either included or not, but this type can grow to a union of as much as 2^n options which might not be usable in practice.
-    T[number][]
+    ArrayOfItems<T>
   : IsItemIncluded extends true
     ? // If the predicate is always true we return a shallow copy of the array.
       // If it was originally readonly we need to strip that away.

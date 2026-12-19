@@ -1,4 +1,5 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { doNothing } from "./doNothing";
 import { values } from "./values";
 
@@ -68,4 +69,8 @@ test("should return a useful type when all keys are symbols", () => {
   const result = values({ [SYMBOL_A]: true, [SYMBOL_B]: "c" });
 
   expectTypeOf(result).toEqualTypeOf<never[]>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(values($typed<[1?, 2?]>())).toEqualTypeOf<(1 | 2)[]>();
 });

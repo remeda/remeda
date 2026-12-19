@@ -6,10 +6,8 @@ import { length } from "./length";
 import { map } from "./map";
 import { omit } from "./omit";
 import { pipe } from "./pipe";
-import { reduce } from "./reduce";
 import { set } from "./set";
-
-const sum = reduce((a, b: number) => add(a, b), 0);
+import { sum } from "./sum";
 
 describe("data first", () => {
   test("creates a new object by evolving the `data` according to the `transformation` functions", () => {
@@ -22,7 +20,7 @@ describe("data first", () => {
         },
         {
           id: add(1),
-          quartile: sum,
+          quartile: (quartile) => sum(quartile),
           time: { elapsed: add(1), remaining: add(-1) },
         },
       ),
@@ -126,7 +124,7 @@ describe("data last", () => {
         },
         evolve({
           id: add(1),
-          quartile: sum,
+          quartile: (quartile) => sum(quartile),
           time: { elapsed: add(1), remaining: add(-1) },
         }),
       ),

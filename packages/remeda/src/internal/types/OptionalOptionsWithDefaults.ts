@@ -4,11 +4,7 @@ import type { IsNever, Merge } from "type-fest";
  * A simplified version of type-fest's `ApplyDefaultOptions` which isn't
  * exported. It allows us to provide a default fallback for an optional option.
  */
-export type OptionalOptionsWithDefaults<
-  T,
-  Provided extends T,
-  Defaults extends T,
-> = Merge<
+export type OptionalOptionsWithDefaults<T, Provided, Defaults> = Merge<
   Defaults,
   {
     // Defaults are only relevant for optional properties and need to be merged

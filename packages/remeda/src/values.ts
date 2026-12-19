@@ -1,9 +1,9 @@
 import { purry1 } from "./internal/purryByArity";
 import type { EnumerableStringKeyedValueOf } from "./internal/types/EnumerableStringKeyedValueOf";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
 
-type Values<T extends object> = T extends IterableContainer
-  ? T[number][]
+type Values<T extends object> = T extends readonly unknown[]
+  ? ItemOf<T>[]
   : EnumerableStringKeyedValueOf<T>[];
 
 /**

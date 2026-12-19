@@ -1,80 +1,179 @@
 import type { IsNever, Simplify } from "type-fest";
 import { purry1 } from "./internal/purryByArity";
-import type { IterableContainer } from "./internal/types/IterableContainer";
-import type { RemedaTypeError } from "./internal/types/RemedaTypeError";
+import type { IsBounded } from "./internal/types/IsBounded";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
+import type { TupleParts } from "./internal/types/TupleParts";
 import type { WidePropertyKey } from "./internal/types/WidePropertyKey";
-
-type FromEntriesError<Message extends string> = RemedaTypeError<
-  "fromEntries",
-  Message
->;
 
 type Entry<Key extends PropertyKey = PropertyKey, Value = unknown> = readonly [
   key: Key,
   value: Value,
 ];
 
-// The 2 kinds of arrays we accept result in different kinds of outputs:
-// 1. If the input is a *tuple*, we know exactly what entries it would hold,
-// and thus can type the result so that the keys are required. We will then run
-// recursively on the rest of the tuple.
-// 2. If the input is an *array* then any keys defined in the array might not
-// actually show up in runtime, and thus need to be optional. (e.g. if the input
-// is an empty array).
-type FromEntries<Entries> = Entries extends readonly [
-  infer First,
-  ...infer Tail,
+type FromEntries<T extends readonly unknown[]> =
+  // Distributing over `T` lets TypeScript resolve the result through `T`'s
+  // constraint inside generic functions, where `T` is still a type parameter.
+  T extends unknown
+    ? IsNever<WideKeyOfAllEntries<T[number]>> extends true
+      ? FromEntriesFromParts<
+          TupleParts<T>["required"],
+          TupleParts<T>["optional"][number] | TupleParts<T>["item"],
+          TupleParts<T>["suffix"]
+        >
+      : IsNever<NonWideKeyEntries<T[number]>> extends true
+        ? // When every key is *wide* (`string`, `number`, or `symbol`), any
+          // entry might set any key, so the result is a simple record of all
+          // the values, whether the input is a tuple or an array.
+          Record<WideKeyOfAllEntries<T[number]>, Extract<T[number], Entry>[1]>
+        : FromEntriesFromParts<
+            TupleParts<T>["required"],
+            TupleParts<T>["optional"][number] | TupleParts<T>["item"],
+            TupleParts<T>["suffix"]
+          >
+    : never;
+
+// Each key gets its value from the *last* entry that sets it, so the entries
+// are read from the last to the first.
+type FromEntriesFromParts<
+  Required extends readonly unknown[],
+  OptionalItems,
+  Suffix extends readonly unknown[],
+  // The literal keys that a later entry is certain to set.
+  CertainKeys = never,
+  // The later entries that might set a key: those with a pattern key, and the
+  // rest and optional items.
+  UncertainEntries = never,
+  // A required prop for each certain key.
+  CertainProps = unknown,
+> = Suffix extends readonly [
+  ...infer Remaining extends readonly unknown[],
+  infer Tail,
 ]
-  ? FromEntriesTuple<First, Tail>
-  : Entries extends readonly [...infer Head, infer Last]
-    ? FromEntriesTuple<Last, Head>
-    : Entries extends IterableContainer<Entry>
-      ? FromEntriesArray<Entries>
-      : FromEntriesError<"Entries array-like could not be inferred">;
+  ? // We start from the end of the input and go backwards because the latest
+    // entries overwrite the earlier ones.
+    Tail extends readonly [infer Key extends PropertyKey, infer Value]
+    ? Key extends CertainKeys
+      ? // A later entry overrides this one so we simply skip it.
+        FromEntriesFromParts<
+          Required,
+          OptionalItems,
+          Remaining,
+          CertainKeys,
+          UncertainEntries,
+          CertainProps
+        >
+      : IsBounded<Key> extends true
+        ? // Bounded keys which aren't already certain become certain the first
+          // time we see them.
+          FromEntriesFromParts<
+            Required,
+            OptionalItems,
+            Remaining,
+            CertainKeys | Key,
+            UncertainEntries,
+            CertainProps &
+              // The value of a certain key is its own entry's, or that of a
+              // later entry that might set it.
+              Record<Key, Value | ValuesForKey<UncertainEntries, Key>>
+          >
+        : // Unbounded keys that aren't  already certain are tracked for
+          // handling at the end after we finished building the certain parts.
+          FromEntriesFromParts<
+            Required,
+            OptionalItems,
+            Remaining,
+            CertainKeys,
+            UncertainEntries | readonly [Key, Value],
+            CertainProps
+          >
+    : never
+  : Required extends readonly []
+    ? // We're done with the certain parts and need to add the type that
+      // represents all uncertain props.
+      CertainProps &
+        UncertainProps<UncertainEntries | OptionalItems, CertainKeys>
+    : // Handle the required items via the same loop we did for the suffix, but
+      // include all optional items as uncertain.
+      FromEntriesFromParts<
+        [] /* Required */,
+        never /* OptionalItems */,
+        Required /* Suffix */,
+        CertainKeys,
+        UncertainEntries | OptionalItems,
+        CertainProps
+      >;
 
-// For strict tuples we build the result by intersecting each entry as a record
-// between its key and value, recursively. The recursion goes through our main
-// type so that we support tuples which also contain rest parts.
-type FromEntriesTuple<E, Rest> = E extends Entry
-  ? FromEntries<Rest> & Record<E[0], E[1]>
-  : FromEntriesError<"Array-like contains a non-entry element">;
-
-// For the array case we also need to handle what kind of keys it defines:
-// 1. If the keys are *literals* then we need to make the record partial
-// (because those props are explicit), and we need to match each key its
-// specific possible value, as defined by the entries.
-// 2. If it defines a *wide* key (`string`, `number`, or `symbol`) then the
-// result is a simple record.
-//
-// Note that this distinction between keys is the result of how typescript
-// considers Record<string, unknown> to be **implicitly** partial, whereas
-// Record<"a", unknown> is not.
-type FromEntriesArray<Entries extends IterableContainer<Entry>> =
-  IsNever<WidePropertyKey<AllKeys<Entries>>> extends true
-    ? {
-        // All properties of the output are optional because we can't ensure
-        // that an entry will exist for every possible prop/key of the input.
-        [P in AllKeys<Entries>]?: ValueForKey<Entries, P>;
+// Keys that only uncertain entries set might not be set at all.
+type UncertainProps<T, CertainKeys> =
+  IsBounded<Extract<T, Entry>[0]> extends true
+    ? // If all uncertain keys are bounded we remove any of the certain keys
+      // that are overwritten by later entries and add all of them to a single
+      // partial object.
+      {
+        [Key in Exclude<Extract<T, Entry>[0], CertainKeys>]?: ValuesForKey<
+          T,
+          Key
+        >;
       }
-    : Record<WidePropertyKey<AllKeys<Entries>>, Entries[number][1]>;
+    : // The uncertain entries have unbounded keys too. We split our keys to
+      // bounded and unbounded ones.
+      {
+        // We remove the certain keys from the bounded ones and build a single
+        // partial object.
+        [Key in Exclude<BoundedKeys<T>, CertainKeys>]?: ValuesForKey<T, Key>;
+      } &
+        // And then we add an index signature for all remaining unbounded
+        // entries.
+        IndexSignatures<UnboundedEntries<T>>;
 
-type AllKeys<Entries extends IterableContainer<Entry>> = Extract<
-  Entries[number],
-  Entry
->[0];
+// Find all entries which match the key and provide their value.
+type ValuesForKey<T, Key> = T extends Entry
+  ? Key extends T[0]
+    ? T[1]
+    : never
+  : never;
 
-// I tried and failed to simplify the type here! What the ternary does here is
-// to support the cases where the entries are defined by a single type that
-// defines all entries, but it defines the keys as a union of literals
-// (`['a' | 'b', number]`); which is different from the output of the `entries`
-// function which would define a separate tuple literal for each key
-// (`['a', number] | ['b', number]`). We need to support both cases!
-type ValueForKey<
-  Entries extends IterableContainer<Entry>,
-  K extends PropertyKey,
-> = (IsNever<Extract<Entries[number], Entry<K>>> extends true
-  ? Entries[number]
-  : Extract<Entries[number], Entry<K>>)[1];
+// An entry with a union of keys splits into an entry for each of them.
+type UnboundedEntries<T> = T extends readonly [
+  infer Key extends PropertyKey,
+  infer Value,
+]
+  ? Key extends unknown
+    ? IsBounded<Key> extends true
+      ? never
+      : readonly [Key, Value]
+    : never
+  : never;
+
+type IndexSignatures<T> =
+  IsNever<WideKeyOfAllEntries<T>> extends true
+    ? // Template literal keys don't absorb each other, so each one gets the
+      // values of the entries whose keys it matches.
+      { [Key in Extract<T, Entry>[0]]: Extract<T, Entry<Key>>[1] }
+    : // There is at least one entry typed as a wide unbounded key (e.g.,
+      // `string`, `number`, or `symbol`), these result in a single wide record.
+      Record<WideKeyOfAllEntries<T>, Extract<T, Entry>[1]>;
+
+// Extract the bounded keys from the entry.
+type BoundedKeys<T> = T extends readonly [
+  infer Key extends PropertyKey,
+  unknown,
+]
+  ? Key extends unknown
+    ? // distribute unions of keys.
+      IsBounded<Key> extends true
+      ? Key
+      : never
+    : never
+  : never;
+
+type NonWideKeyEntries<T> = T extends Entry
+  ? IsNever<WidePropertyKey<T[0]>> extends true
+    ? T
+    : never
+  : never;
+
+type WideKeyOfAllEntries<T> = WidePropertyKey<Extract<T, Entry>[0]>;
 
 /**
  * Creates a new object from an array of tuples by pairing up first and second
@@ -100,9 +199,9 @@ type ValueForKey<
  * @dataFirst
  * @category Object
  */
-export function fromEntries<Entries extends IterableContainer<Entry>>(
-  data: Entries,
-): Simplify<FromEntries<Entries>>;
+export function fromEntries<
+  Entries extends TupleInferringArrayOf<Entry, Entries>,
+>(data: Entries): Simplify<FromEntries<Entries>>;
 
 /**
  * Creates a new object from an array of tuples by pairing up first and second
@@ -130,16 +229,18 @@ export function fromEntries<Entries extends IterableContainer<Entry>>(
  * @dataLast
  * @category Object
  */
-export function fromEntries(): <Entries extends IterableContainer<Entry>>(
+export function fromEntries(): <
+  Entries extends TupleInferringArrayOf<Entry, Entries>,
+>(
   data: Entries,
 ) => Simplify<FromEntries<Entries>>;
 
-export function fromEntries(data?: IterableContainer<Entry>): unknown {
+export function fromEntries(data?: readonly Entry[]): unknown {
   return purry1(fromEntriesImplementation, arguments.length, data);
 }
 
 function fromEntriesImplementation(
-  entries: IterableContainer<Entry>,
+  entries: readonly Entry[],
 ): Record<PropertyKey, unknown> {
   const result: Record<PropertyKey, unknown> = {};
 

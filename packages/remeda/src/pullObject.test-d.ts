@@ -1,4 +1,5 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { constant } from "./constant";
 import { identity } from "./identity";
 import { pipe } from "./pipe";
@@ -100,4 +101,28 @@ test("template string keys", () => {
       pullObject((item) => `prefix_${item}`, constant("value")),
     ),
   ).toEqualTypeOf<Record<`prefix_${number}`, "value">>();
+});
+
+test("inline array of differently-shaped objects", () => {
+  pullObject(
+    [{ a: 1 }, { a: 2, b: "x" }],
+    ({ a, b }) => {
+      expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+      return a;
+    },
+    identity(),
+  );
+});
+
+test("callback items of a tuple with optional items", () => {
+  pullObject(
+    $typed<[1?, 2?]>(),
+    (item) => {
+      expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+      return "a";
+    },
+    (item) => item,
+  );
 });

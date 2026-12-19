@@ -5,7 +5,8 @@ import { requireData } from "./internal/requireData";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
 import type { Deduped } from "./internal/types/Deduped";
 import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Returns a new array containing only one copy of each element in the original
@@ -24,9 +25,9 @@ import type { IterableContainer } from "./internal/types/IterableContainer";
  * @lazy
  * @category Array
  */
-export function uniqueWith<T extends IterableContainer>(
+export function uniqueWith<T extends TupleInferringArray>(
   data: T,
-  isEquals: IsEqualFunction<T[number]>,
+  isEquals: IsEqualFunction<ItemOf<T>>,
 ): Deduped<T>;
 
 /**
@@ -48,12 +49,12 @@ export function uniqueWith<T extends IterableContainer>(
  * @lazy
  * @category Array
  */
-export function uniqueWith<T extends IterableContainer>(
-  isEquals: IsEqualFunction<T[number]>,
+export function uniqueWith<T extends TupleInferringArray>(
+  isEquals: IsEqualFunction<ItemOf<T>>,
 ): (data: T) => Deduped<T>;
 
 export function uniqueWith(
-  dataOrIsEquals: IterableContainer | IsEqualFunction,
+  dataOrIsEquals: readonly unknown[] | IsEqualFunction,
   isEquals?: IsEqualFunction,
 ): unknown {
   return typeof dataOrIsEquals === "function"

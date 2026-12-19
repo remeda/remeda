@@ -1,20 +1,21 @@
 import { purry1 } from "./internal/purryByArity";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 
-type Mean<T extends IterableContainer<number>> =
+type Mean<T> =
   | (T extends readonly [] ? never : number)
   | (T extends readonly [unknown, ...unknown[]] ? never : undefined);
 
 /**
  * Returns the mean of the elements of an array.
  *
- * Only `number` arrays are supported, as `bigint` is unable to represent fractional values.
+ * Only `number` arrays are supported, as `bigint` is unable to represent
+ * fractional values.
  *
  * IMPORTANT: The result for empty arrays would be `undefined`, regardless of
  * the type of the array. This approach improves type-checking and ensures that
  * cases where `NaN` might occur are handled properly. To avoid adding this to
- * the return type for cases where the array is known to be non-empty you can use
- * `hasAtLeast` or `isEmpty` to guard against this case.
+ * the return type for cases where the array is known to be non-empty you can
+ * use `hasAtLeast` or `isEmpty` to guard against this case.
  *
  * @param data - The array of numbers.
  * @signature
@@ -25,18 +26,21 @@ type Mean<T extends IterableContainer<number>> =
  * @dataFirst
  * @category Number
  */
-export function mean<T extends IterableContainer<number>>(data: T): Mean<T>;
+export function mean<T extends TupleInferringArrayOf<number, T>>(
+  data: T,
+): Mean<T>;
 
 /**
  * Returns the mean of the elements of an array.
  *
- * Only `number` arrays are supported, as `bigint` is unable to represent fractional values.
+ * Only `number` arrays are supported, as `bigint` is unable to represent
+ * fractional values.
  *
  * IMPORTANT: The result for empty arrays would be `undefined`, regardless of
  * the type of the array. This approach improves type-checking and ensures that
  * cases where `NaN` might occur are handled properly. To avoid adding this to
- * the return type for cases where the array is known to be non-empty you can use
- * `hasAtLeast` or `isEmpty` to guard against this case.
+ * the return type for cases where the array is known to be non-empty you can
+ * use `hasAtLeast` or `isEmpty` to guard against this case.
  *
  * @signature
  *   mean()(data);
@@ -46,15 +50,15 @@ export function mean<T extends IterableContainer<number>>(data: T): Mean<T>;
  * @dataLast
  * @category Number
  */
-export function mean(): <T extends IterableContainer<number>>(
+export function mean(): <T extends TupleInferringArrayOf<number, T>>(
   data: T,
 ) => Mean<T>;
 
-export function mean(data?: IterableContainer<number>): unknown {
+export function mean(data?: readonly number[]): unknown {
   return purry1(meanImplementation, arguments.length, data);
 }
 
-const meanImplementation = <T extends IterableContainer<number>>(
+const meanImplementation = <T extends readonly number[]>(
   data: T,
 ): T[number] | undefined => {
   if (data.length === 0) {
