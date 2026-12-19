@@ -6,7 +6,7 @@ import type { TupleParts } from "./internal/types/TupleParts";
 type BindableSuffixes<T extends readonly unknown[]> = (T extends unknown
   ? {
       // Inside a generic function, `Suffixes` stays deferred on generic rest
-      // params (`...args: [...Args, Last]`), and TypeScript can't check an
+      // params (`...args: [...Args, Tail]`), and TypeScript can't check an
       // argument against a deferred conditional type. Through an indexed
       // access it checks the argument against the type's constraint instead,
       // where `Args` is `unknown[]`.
@@ -18,66 +18,89 @@ type RemoveSuffix<
   T extends readonly unknown[],
   Suffix,
 > = Suffix extends readonly []
-  ? T
-  : T extends readonly [...infer TRest, infer TLast]
-    ? Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
-      ? // A parameter list in a union that the bound argument doesn't fit
-        // isn't the one that is called.
-        [SuffixLast] extends [TLast]
-        ? RemoveSuffix<TRest, SuffixRest>
-        : never
-      : Suffix extends readonly TLast[]
-        ? // Any of `Suffix`' items can land on TLast, but `Suffix` can also be
-          // empty, which leaves TLast to the bound function.
-          [...RemoveSuffix<TRest, Suffix>, TLast]
-        : never
-    : number extends T["length"]
-      ? // T has a rest param last. Inferring its parts keeps this type cheap
-        // for TypeScript to relate to an array while T is generic, as it is in
-        // this function's body.
-        TupleParts<T> extends {
-          required: infer Required extends readonly unknown[];
-          optional: infer Optional extends readonly unknown[];
-          item: infer RestItem;
-        }
-        ? Suffix extends readonly RestItem[]
-          ? // The rest param takes all the bound arguments.
-            PassedParams<T>
-          : Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
-            ? [SuffixLast] extends [RestItem]
-              ? RemoveSuffix<PassedParams<T>, SuffixRest>
-              : // The rest param can't take the bound argument, so it's left
-                // empty.
-                RemoveSuffix<[...Required, ...PartialArray<Optional>], Suffix>
-            : // `Suffix`' own rest items line up with T's.
-              [TupleParts<Suffix>["item"]] extends [RestItem]
-              ? // Its other items bind to the params before T's rest param.
-                RemoveSuffix<
-                  [...Required, ...PartialArray<Optional>],
-                  [
-                    ...TupleParts<Suffix>["required"],
-                    ...TupleParts<Suffix>["optional"],
-                  ]
-                >
-              : never
-        : // `TupleParts` always has these parts.
+  ? // Nothing left to remove.
+    T
+  : T extends readonly [...infer TRemaining, infer TTail]
+    ? // `T` has a required parameter last.
+      Suffix extends readonly [...infer SuffixRemaining, infer SuffixTail]
+      ? // Both `T` and `Suffix` have a required item we can compare.
+        [SuffixTail] extends [TTail]
+        ? // `Suffix` matches `T` on the last required parameter, we "consume"
+          // it and recurse further.
+          RemoveSuffix<TRemaining, SuffixRemaining>
+        : // `Suffix` and `T` don't agree on a required param so it isn't a
+          // valid suffix of it.
           never
+      : Suffix extends readonly TTail[]
+        ? // `Suffix` is an array of `T`'s last required parameter. It matches,
+          // but its length isn't known so we skip this item and treat the
+          // output as if it didn't match, and we recurse with `Suffix` to the
+          // rest of `T`.
+          [...RemoveSuffix<TRemaining, Suffix>, TTail]
+        : never
+    : // `T` doesn't have a required parameter last, it either has a rest
+      // parameter last, an optional parameter last, or no parameters at all.
+      number extends T["length"]
+      ? // `T` has a rest parameter last, which could come after required and/or
+        // optional parameters.
+        Suffix extends readonly TupleParts<T>["item"][]
+        ? // `Suffix` matches `T`'s rest param, but because it can always take
+          // more items, what we have remaining before it is all of `T`, now
+          // with its optional params always passed.
+          PassedParams<T>
+        : Suffix extends readonly [...infer SuffixRemaining, infer SuffixTail]
+          ? [SuffixTail] extends [TupleParts<T>["item"]]
+            ? // `Suffix` has a required element that matches `T`'s rest param
+              // so we "consume" it and continue recursively.
+              RemoveSuffix<PassedParams<T>, SuffixRemaining>
+            : // On a mismatch on the rest param we try to see if the params
+              // before it match `Suffix`, effectively matching the rest item
+              // with 0 items.
+              RemoveSuffix<
+                [
+                  ...TupleParts<T>["required"],
+                  ...PartialArray<TupleParts<T>["optional"]>,
+                ],
+                Suffix
+              >
+          : [TupleParts<Suffix>["item"]] extends [TupleParts<T>["item"]]
+            ? // `Suffix` is a prefix array which matches `T` on the rest
+              // element, so we recurse into the params before it which still
+              // need to match.
+              RemoveSuffix<
+                [
+                  ...TupleParts<T>["required"],
+                  ...PartialArray<TupleParts<T>["optional"]>,
+                ],
+                [
+                  ...TupleParts<Suffix>["required"],
+                  ...TupleParts<Suffix>["optional"],
+                ]
+              >
+            : // `Suffix`'s rest item doesn't match `T`'s rest item, so it
+              // isn't a valid suffix of it.
+              never
       : T extends readonly []
-        ? // There are bound arguments left but no params to take them: in a
-          // union, this parameter list isn't the one that is called.
+        ? // `T` is empty while `Suffix` isn't, meaning that it isn't a valid
+          // suffix of it.
           never
-        : // T has an optional parameter last.
-          T extends readonly [...infer TRest, (infer TLast)?]
-          ? Suffix extends readonly [...infer SuffixRest, infer SuffixLast]
-            ? [SuffixLast] extends [TLast]
-              ? RemoveSuffix<PassedParams<TRest>, SuffixRest>
-              : // The bound argument can't take TLast's place, so the call
-                // ends before it.
-                RemoveSuffix<TRest, Suffix>
+        : T extends readonly [...infer TRemaining, (infer TTail)?]
+          ? // `T` has an optional parameter last.
+            Suffix extends readonly [...infer SuffixRemaining, infer SuffixTail]
+            ? // `Suffix` has required items which could be checked concretely
+              // against the last optional item.
+              [SuffixTail] extends [TTail]
+              ? // On a match we "consume" the item and continue recursively on
+                // the rest of `Suffix` and of `T`, which now always has its
+                // optional params passed.
+                RemoveSuffix<PassedParams<TRemaining>, SuffixRemaining>
+              : // On a mismatch the optional item is left out, and we try to
+                // match `Suffix` with the params before it.
+                RemoveSuffix<TRemaining, Suffix>
             : // `Suffix` ends with rest items, which a parameter list without
               // a rest param can't take all of.
               never
-          : // Every parameter list has one of the shapes above.
+          : // Unreachable! Every parameter list has one of the shapes above.
             never;
 
 // The params before a bound argument are always passed, so the optional ones
@@ -137,11 +160,11 @@ export const partialLastBind =
     ...rest: RemoveSuffix<Parameters<F>, Suffix>
   ) => ReturnType<F>) =>
   (...rest) =>
-    // @ts-expect-error [ts2322] -- TypeScript infers the generic subtypes too
+    // @ts-expect-error [ts2322] -- TypeScript infers the return type too
     // eagerly, making itself blind to the fact that the types match here.
     func(
-      // @ts-expect-error [ts2345] -- TypeScript infers the generic subtypes
-      // too eagerly, making itself blind to the fact that the types match here.
+      // @ts-expect-error [ts2345] -- TypeScript infers the parameters too
+      // eagerly, making itself blind to the fact that the types match here.
       ...rest,
       ...partial,
     );

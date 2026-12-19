@@ -27,6 +27,17 @@ declare function optionalAndRestParams(
   ...parts: string[]
 ): string;
 
+declare function optionalAndUnknownRestParams(
+  x?: string,
+  ...parts: unknown[]
+): string;
+
+declare function multipleRequiredAndRestParams(
+  x: number,
+  y: string,
+  ...parts: string[]
+): string;
+
 declare function unionOfRequiredParams(
   ...args: [x: number] | [y: string, isZ: boolean]
 ): number;
@@ -255,6 +266,13 @@ describe("optional and rest param case", () => {
       ),
     ).toEqualTypeOf<(x: string) => string>();
   });
+
+  test("rest param that accepts the optional param's type", () => {
+    // "hello" binds to `parts`, not to the optional `x`.
+    expectTypeOf(
+      partialLastBind(optionalAndUnknownRestParams, "hello"),
+    ).toEqualTypeOf<(x: string | undefined, ...parts: unknown[]) => string>();
+  });
 });
 
 describe("union of parameter lists", () => {
@@ -283,9 +301,11 @@ describe("union of parameter lists", () => {
   });
 });
 
-// A function type assertion can't tell the members of a union apart, so these
-// tests assert on the parameters.
 describe("array typed partial arg in a union of parameter lists", () => {
+  // When a list isn't dropped, the bound function takes a union of parameter
+  // lists, and a function type assertion only compares their first parameter,
+  // so these tests assert on the parameters.
+
   test("drops a list whose required param can't take its items", () => {
     expectTypeOf(
       partialLastBind(unionOfNumberLastAndArrayParams, ...$typed<string[]>()),
@@ -293,7 +313,6 @@ describe("array typed partial arg in a union of parameter lists", () => {
   });
 
   test("keeps a required param its items can take", () => {
-    // An empty array leaves `x` unbound.
     expectTypeOf(
       partialLastBind(
         unionOfStringLastAndNumberHeadParams,
@@ -409,6 +428,18 @@ describe("known issues!", () => {
         ...$typed<[string, number?, ...string[]]>(),
       ),
     ).toEqualTypeOf<() => string>();
+  });
+
+  test("can't bind all the required params before a rest param that accepts them", () => {
+    // 123 and "hello" are exactly `x` and `y`, so the bound function shouldn't
+    // need any arguments, but it can't be called at all. Wrapping the function
+    // works: `() => fn(123, "hello")`.
+    const bound = partialLastBind(multipleRequiredAndRestParams, 123, "hello");
+
+    expectTypeOf(bound).not.toEqualTypeOf<() => string>();
+
+    // Actual
+    expectTypeOf(bound).toEqualTypeOf<(...args: never) => string>();
   });
 
   test("an array typed partial arg in a union keeps a param type its items push aside", () => {
