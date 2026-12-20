@@ -18,7 +18,14 @@ type BindablePrefixes<T extends readonly unknown[]> = (T extends unknown
     }
   : never)["prefixes"];
 
-type RemovePrefix<T, Prefix> = Prefix extends readonly []
+type RemovePrefix<
+  T,
+  Prefix,
+  // What remains of `T` when its rest param takes fewer of the items of
+  // `Prefix`. It's only set while the rest param takes items, as an accumulator
+  // so that the recursion stays in tail position.
+  Output = never,
+> = Prefix extends readonly []
   ? // Nothing left to remove.
     T
   : T extends readonly []
@@ -56,22 +63,30 @@ type RemovePrefix<T, Prefix> = Prefix extends readonly []
             ? [PrefixHead] extends [TupleParts<T>["item"]]
               ? // `Prefix` has a required element that matches `T`'s rest param
                 // so we "consume" it and continue recursively.
-                RemovePrefix<T, PrefixRemaining>
+                RemovePrefix<
+                  T,
+                  PrefixRemaining,
+                  // The element could also belong to one of the params after
+                  // the rest param, effectively matching the rest item with 0
+                  // items.
+                  Output | RemovePrefix<TupleParts<T>["suffix"], Prefix>
+                >
               : // On a mismatch on the rest param we try to see if the suffix
                 // matches `Prefix`, effectively matching the rest item with 0
                 // items.
-                RemovePrefix<TupleParts<T>["suffix"], Prefix>
+                Output | RemovePrefix<TupleParts<T>["suffix"], Prefix>
             : [TupleParts<Prefix>["item"]] extends [TupleParts<T>["item"]]
               ? // `Prefix` is a suffix array which matches `T` on the rest
                 // element, so we recurse into the suffix which still needs to
                 // match.
-                RemovePrefix<
-                  TupleParts<T>["suffix"],
-                  TupleParts<Prefix>["suffix"]
-                >
-              : // `Prefix`'s rest item doesn't match `T`'s rest item, so it
-                // isn't a valid prefix of it.
-                never
+                | Output
+                | RemovePrefix<
+                    TupleParts<T>["suffix"],
+                    TupleParts<Prefix>["suffix"]
+                  >
+              : // `Prefix`'s rest item doesn't match `T`'s rest item, so there's
+                // nothing to add to the output.
+                Output
         : // `T` doesn't have a suffix so it either is an optional tuple, a
           // simple array, or has both parts.
           //

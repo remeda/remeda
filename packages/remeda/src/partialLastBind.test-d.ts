@@ -7,6 +7,7 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $missingPropertyType } from "../test/$missingPropertyType";
 import { $typed } from "../test/$typed";
+import type { NTuple } from "./internal/types/NTuple";
 import { partialLastBind } from "./partialLastBind";
 
 declare function requiredParams(
@@ -38,6 +39,27 @@ declare function multipleRequiredAndRestParams(
   ...parts: string[]
 ): string;
 
+declare function requiredOptionalAndRestParams(
+  x: number,
+  y?: string,
+  ...parts: string[]
+): string;
+
+declare function multipleOptionalAndRestParams(
+  x?: number,
+  y?: string,
+  z?: number,
+  isW?: boolean,
+  ...parts: string[]
+): string;
+
+declare function ambiguousOptionalAndRestParams(
+  x: number,
+  y: string,
+  z?: number,
+  ...parts: string[]
+): string;
+
 declare function unionOfRequiredParams(
   ...args: [x: number] | [y: string, isZ: boolean]
 ): number;
@@ -48,6 +70,12 @@ declare function unionOfOptionalParams(
 
 declare function unionOfShorterAndLongerParams(
   ...args: [y: string] | [x: number, y: string]
+): number;
+
+declare function unionOfOptionalAndRestAndRequiredParams(
+  ...args:
+    | [x: string, y: number, isZ?: boolean, ...parts: string[]]
+    | [x: number, y: string]
 ): number;
 
 declare function unionOfNumberLastAndArrayParams(
@@ -234,6 +262,22 @@ describe("required and rest param case", () => {
       partialLastBind(requiredAndRestParams, ...$typed<string[]>()),
     ).toEqualTypeOf<(x: string, ...parts: readonly string[]) => string>();
   });
+
+  test("partial args that fit all the required params", () => {
+    expectTypeOf(
+      partialLastBind(multipleRequiredAndRestParams, 123, "hello"),
+    ).toEqualTypeOf<() => string>();
+  });
+
+  test("very long partial args", () => {
+    expectTypeOf(
+      partialLastBind(
+        multipleRequiredAndRestParams,
+        123,
+        ...$typed<NTuple<string, 600>>(),
+      ),
+    ).toEqualTypeOf<() => string>();
+  });
 });
 
 describe("optional and rest param case", () => {
@@ -273,6 +317,29 @@ describe("optional and rest param case", () => {
       partialLastBind(optionalAndUnknownRestParams, "hello"),
     ).toEqualTypeOf<(x: string | undefined, ...parts: unknown[]) => string>();
   });
+
+  test("partial args that fit the required and optional params", () => {
+    expectTypeOf(
+      partialLastBind(requiredOptionalAndRestParams, 123, "hello"),
+    ).toEqualTypeOf<() => string>();
+  });
+
+  test("partial args that only fit the first optional params", () => {
+    // 1 can't bind to `z`, that would put "hello" in `isW`.
+    expectTypeOf(
+      partialLastBind(multipleOptionalAndRestParams, 1, "hello"),
+    ).toEqualTypeOf<() => string>();
+  });
+
+  test("partial args that fit the params in more than one way", () => {
+    // 123 and "hello" bind to `x` and `y` when the bound function is called
+    // without arguments, and to `z` and `parts` when it's called with `x` and
+    // `y`. A function type assertion only compares the first parameter of a
+    // union of parameter lists, so this asserts on the parameters.
+    expectTypeOf(
+      partialLastBind(ambiguousOptionalAndRestParams, 123, "hello"),
+    ).parameters.toEqualTypeOf<[] | [x: number, y: string]>();
+  });
 });
 
 describe("union of parameter lists", () => {
@@ -298,6 +365,15 @@ describe("union of parameter lists", () => {
     expectTypeOf(
       partialLastBind(unionOfShorterAndLongerParams, 1, "a"),
     ).toEqualTypeOf<() => number>();
+  });
+
+  test("drops a list whose optional param can't take the bound argument", () => {
+    // Binding 123 to `y` would put "hello" in `isZ`. A function type assertion
+    // only compares the first parameter of a union of parameter lists, so this
+    // asserts on the parameters.
+    expectTypeOf(
+      partialLastBind(unionOfOptionalAndRestAndRequiredParams, 123, "hello"),
+    ).parameters.toEqualTypeOf<[]>();
   });
 });
 
@@ -428,18 +504,6 @@ describe("known issues!", () => {
         ...$typed<[string, number?, ...string[]]>(),
       ),
     ).toEqualTypeOf<() => string>();
-  });
-
-  test("can't bind all the required params before a rest param that accepts them", () => {
-    // 123 and "hello" are exactly `x` and `y`, so the bound function shouldn't
-    // need any arguments, but it can't be called at all. Wrapping the function
-    // works: `() => fn(123, "hello")`.
-    const bound = partialLastBind(multipleRequiredAndRestParams, 123, "hello");
-
-    expectTypeOf(bound).not.toEqualTypeOf<() => string>();
-
-    // Actual
-    expectTypeOf(bound).toEqualTypeOf<(...args: never) => string>();
   });
 
   test("an array typed partial arg in a union keeps a param type its items push aside", () => {

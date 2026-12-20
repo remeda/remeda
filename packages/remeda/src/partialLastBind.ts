@@ -17,6 +17,10 @@ type BindableSuffixes<T extends readonly unknown[]> = (T extends unknown
 type RemoveSuffix<
   T extends readonly unknown[],
   Suffix,
+  // What remains of `T` when its rest param takes fewer of the items of
+  // `Suffix`. It's only set while the rest param takes items, as an accumulator
+  // so that the recursion stays in tail position.
+  Output = never,
 > = Suffix extends readonly []
   ? // Nothing left to remove.
     T
@@ -38,48 +42,63 @@ type RemoveSuffix<
           // rest of `T`.
           [...RemoveSuffix<TRemaining, Suffix>, TTail]
         : never
-    : // `T` doesn't have a required parameter last, it either has a rest
-      // parameter last, an optional parameter last, or no parameters at all.
+    : // `T` doesn't have a required suffix, it either ends with rest item or an
+      // optional item.
       number extends T["length"]
-      ? // `T` has a rest parameter last, which could come after required and/or
-        // optional parameters.
+      ? // `T` has a rest parameter.
         Suffix extends readonly TupleParts<T>["item"][]
-        ? // `Suffix` matches `T`'s rest param, but because it can always take
-          // more items, what we have remaining before it is all of `T`, now
-          // with its optional params always passed.
-          PassedParams<T>
+        ? // `Suffix` matches `T`'s rest parameter, but because it can always
+          // take more items, what we have remaining before it is all of `T`,
+          // now with its optional params always passed.
+          RequiredWithUndefined<T>
         : Suffix extends readonly [...infer SuffixRemaining, infer SuffixTail]
           ? [SuffixTail] extends [TupleParts<T>["item"]]
             ? // `Suffix` has a required element that matches `T`'s rest param
-              // so we "consume" it and continue recursively.
-              RemoveSuffix<PassedParams<T>, SuffixRemaining>
+              // so we "consume" it and continue recursively. The rest param
+              // only takes it when all optional params are passed.
+              RemoveSuffix<
+                RequiredWithUndefined<T>,
+                SuffixRemaining,
+                // The element could also belong to one of the params before the
+                // rest param, effectively matching the rest item with 0 items.
+                | Output
+                | RemoveSuffix<
+                    [
+                      ...TupleParts<T>["required"],
+                      ...PartialArray<TupleParts<T>["optional"]>,
+                    ],
+                    Suffix
+                  >
+              >
             : // On a mismatch on the rest param we try to see if the params
               // before it match `Suffix`, effectively matching the rest item
               // with 0 items.
-              RemoveSuffix<
-                [
-                  ...TupleParts<T>["required"],
-                  ...PartialArray<TupleParts<T>["optional"]>,
-                ],
-                Suffix
-              >
+              | Output
+              | RemoveSuffix<
+                  [
+                    ...TupleParts<T>["required"],
+                    ...PartialArray<TupleParts<T>["optional"]>,
+                  ],
+                  Suffix
+                >
           : [TupleParts<Suffix>["item"]] extends [TupleParts<T>["item"]]
             ? // `Suffix` is a prefix array which matches `T` on the rest
               // element, so we recurse into the params before it which still
               // need to match.
-              RemoveSuffix<
-                [
-                  ...TupleParts<T>["required"],
-                  ...PartialArray<TupleParts<T>["optional"]>,
-                ],
-                [
-                  ...TupleParts<Suffix>["required"],
-                  ...TupleParts<Suffix>["optional"],
-                ]
-              >
-            : // `Suffix`'s rest item doesn't match `T`'s rest item, so it
-              // isn't a valid suffix of it.
-              never
+              | Output
+              | RemoveSuffix<
+                  [
+                    ...TupleParts<T>["required"],
+                    ...PartialArray<TupleParts<T>["optional"]>,
+                  ],
+                  [
+                    ...TupleParts<Suffix>["required"],
+                    ...TupleParts<Suffix>["optional"],
+                  ]
+                >
+            : // `Suffix`'s rest item doesn't match `T`'s rest item, so there's
+              // nothing to add to the output.
+              Output
       : T extends readonly []
         ? // `T` is empty while `Suffix` isn't, meaning that it isn't a valid
           // suffix of it.
@@ -93,7 +112,7 @@ type RemoveSuffix<
               ? // On a match we "consume" the item and continue recursively on
                 // the rest of `Suffix` and of `T`, which now always has its
                 // optional params passed.
-                RemoveSuffix<PassedParams<TRemaining>, SuffixRemaining>
+                RemoveSuffix<RequiredWithUndefined<TRemaining>, SuffixRemaining>
               : // On a mismatch the optional item is left out, and we try to
                 // match `Suffix` with the params before it.
                 RemoveSuffix<TRemaining, Suffix>
@@ -105,14 +124,15 @@ type RemoveSuffix<
 
 // The params before a bound argument are always passed, so the optional ones
 // become required, still accepting the `undefined` that reading them adds.
-type PassedParams<
-  T extends readonly unknown[],
+type RequiredWithUndefined<
+  T,
   // Removing the optional modifier (`-?`) also strips `undefined` from an item,
   // so each item is wrapped in a tuple that the modifier leaves alone.
   Wrapped = { [Index in keyof T]-?: [T[Index]] },
 > = {
   [Index in keyof Wrapped]: Wrapped[Index] extends readonly [infer Item]
-    ? Item
+    ? // Unwrapped.
+      Item
     : never;
 };
 
