@@ -28,72 +28,72 @@ type RemovePrefix<
 > = Prefix extends readonly []
   ? // Nothing left to remove.
     T
-  : T extends readonly []
-    ? // `T` is empty while `Prefix` isn't, meaning that it isn't a valid
-      // prefix of it.
-      never
-    : T extends readonly [infer THead, ...infer TRemaining]
-      ? // `T` has required parameters.
-        Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
-        ? // Both `T` and `Prefix` have a required item we can compare.
-          [PrefixHead] extends [THead]
-          ? // `Prefix` matches `T` on the first required parameter, we
-            // "consume" it and recurse further.
-            RemovePrefix<TRemaining, PrefixRemaining>
-          : // `Prefix` and `T` don't agree on a required param so it isn't a
-            // valid prefix of it.
-            never
-        : Prefix extends readonly THead[]
-          ? // `Prefix` is an array of `T`'s first required parameter. It
-            // matches, but its length isn't known so we skip this item
-            // and treat the output as if it didn't match, and we recurse with
-            // `Prefix` to the rest of `T`.
-            [THead, ...RemovePrefix<TRemaining, Prefix>]
-          : never
-      : // `T` doesn't have required parameters, it either has optional
-        // parameters and/or a rest parameter, or a rest parameter followed by
-        // required parameters.
-        T extends readonly [...unknown[], unknown]
-        ? // `T` has a rest parameter and a non-empty required suffix.
-          Prefix extends readonly TupleParts<T>["item"][]
-          ? // `Prefix` matches `T`'s rest param, but because it can always take
-            // more items, what we have remaining after it is exactly `T`.
-            T
-          : Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
-            ? [PrefixHead] extends [TupleParts<T>["item"]]
-              ? // `Prefix` has a required element that matches `T`'s rest param
-                // so we "consume" it and continue recursively.
-                RemovePrefix<
-                  T,
-                  PrefixRemaining,
-                  // The element could also belong to one of the params after
-                  // the rest param, effectively matching the rest item with 0
-                  // items.
-                  Output | RemovePrefix<TupleParts<T>["suffix"], Prefix>
-                >
-              : // On a mismatch on the rest param we try to see if the suffix
-                // matches `Prefix`, effectively matching the rest item with 0
+  : T extends readonly [infer Head, ...infer Remaining]
+    ? // `T` has required parameters.
+      Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
+      ? // Both `T` and `Prefix` have a required item we can compare.
+        [PrefixHead] extends [Head]
+        ? // `Prefix` matches `T` on the first required parameter, we
+          // "consume" it and recurse further.
+          RemovePrefix<Remaining, PrefixRemaining>
+        : // `Prefix` and `T` don't agree on a required param so it isn't a
+          // valid prefix of it.
+          never
+      : Prefix extends readonly Head[]
+        ? // `Prefix` is an array of `T`'s first required parameter. It
+          // matches, but its length isn't known so we skip this item
+          // and treat the output as if it didn't match, and we recurse with
+          // `Prefix` to the rest of `T`.
+          [Head, ...RemovePrefix<Remaining, Prefix>]
+        : never
+    : // `T` doesn't have required parameters, it either has optional
+      // parameters and/or a rest parameter, or a rest parameter followed by
+      // required parameters.
+      T extends readonly [...unknown[], unknown]
+      ? // `T` has a rest parameter and a non-empty required suffix.
+        Prefix extends readonly TupleParts<T>["item"][]
+        ? // `Prefix` matches `T`'s rest param, but because it can always take
+          // more items, what we have remaining after it is exactly `T`.
+          T
+        : Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
+          ? [PrefixHead] extends [TupleParts<T>["item"]]
+            ? // `Prefix` has a required element that matches `T`'s rest param
+              // so we "consume" it and continue recursively.
+              RemovePrefix<
+                T,
+                PrefixRemaining,
+                // The element could also belong to one of the params after
+                // the rest param, effectively matching the rest item with 0
                 // items.
                 Output | RemovePrefix<TupleParts<T>["suffix"], Prefix>
-            : [TupleParts<Prefix>["item"]] extends [TupleParts<T>["item"]]
-              ? // `Prefix` is a suffix array which matches `T` on the rest
-                // element, so we recurse into the suffix which still needs to
-                // match.
-                | Output
-                | RemovePrefix<
-                    TupleParts<T>["suffix"],
-                    TupleParts<Prefix>["suffix"]
-                  >
-              : // `Prefix`'s rest item doesn't match `T`'s rest item, so there's
-                // nothing to add to the output.
-                Output
+              >
+            : // On a mismatch on the rest param we try to see if the suffix
+              // matches `Prefix`, effectively matching the rest item with 0
+              // items.
+              Output | RemovePrefix<TupleParts<T>["suffix"], Prefix>
+          : [TupleParts<Prefix>["item"]] extends [TupleParts<T>["item"]]
+            ? // `Prefix` is a suffix array which matches `T` on the rest
+              // element, so we recurse into the suffix which still needs to
+              // match.
+              | Output
+              | RemovePrefix<
+                  TupleParts<T>["suffix"],
+                  TupleParts<Prefix>["suffix"]
+                >
+            : // `Prefix`'s rest item doesn't match `T`'s rest item, so there's
+              // nothing to add to the output.
+              Output
+      : T extends readonly []
+        ? // `T` is empty while `Prefix` isn't, meaning that it isn't a valid
+          // prefix of it.
+          never
         : // `T` doesn't have a suffix so it either is an optional tuple, a
           // simple array, or has both parts.
           //
           // NOTE: We access the item directly via `T[0]` instead of using
           // `infer THead` to allow the internal-only "missing" type to match
           // directly instead of being stripped by `infer`.
-          T extends readonly [unknown?, ...infer TRemaining]
+          T extends readonly [unknown?, ...infer Remaining]
           ? // `T` has optional parameters and/or a rest parameter.
             Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
             ? // `Prefix` has required items which could be checked concretely
@@ -101,7 +101,7 @@ type RemovePrefix<
               [PrefixHead] extends [T[0]]
               ? // On a match we "consume" the item and continue recursively on
                 // the rest of `T` and the `Prefix`.
-                RemovePrefix<TRemaining, PrefixRemaining>
+                RemovePrefix<Remaining, PrefixRemaining>
               : // On a mismatch the `Prefix` isn't valid for `T`.
                 never
             : Prefix extends readonly T[0][]
@@ -113,7 +113,7 @@ type RemovePrefix<
                   T
                 : // We've matched the current optional item in `T`, which can
                   // be left out, and can continue to the next item recursively.
-                  RemovePrefix<TRemaining, Prefix>
+                  RemovePrefix<Remaining, Prefix>
               : // `Prefix` doesn't match the current optional or rest item of
                 // `T`.
                 never
