@@ -152,7 +152,6 @@ describe("optional params", () => {
   });
 
   test("should correctly type 1 partial arg", () => {
-    // `false` binds to `isZ` only when `y` is passed.
     expectTypeOf(partialLastBind(optionalParams, false)).toEqualTypeOf<
       (x: string, y: number | undefined) => string
     >();
@@ -282,7 +281,6 @@ describe("required and rest param case", () => {
 
 describe("optional and rest param case", () => {
   test("should correctly type 1 partial arg", () => {
-    // "hello" binds to `parts` only when `y` is passed.
     expectTypeOf(partialLastBind(optionalAndRestParams, "hello")).toEqualTypeOf<
       (x: string, y: number | undefined, ...parts: readonly string[]) => string
     >();
@@ -312,7 +310,6 @@ describe("optional and rest param case", () => {
   });
 
   test("rest param that accepts the optional param's type", () => {
-    // "hello" binds to `parts`, not to the optional `x`.
     expectTypeOf(
       partialLastBind(optionalAndUnknownRestParams, "hello"),
     ).toEqualTypeOf<(x: string | undefined, ...parts: unknown[]) => string>();
@@ -325,19 +322,16 @@ describe("optional and rest param case", () => {
   });
 
   test("partial args that only fit the first optional params", () => {
-    // 1 can't bind to `z`, that would put "hello" in `isW`.
     expectTypeOf(
       partialLastBind(multipleOptionalAndRestParams, 1, "hello"),
     ).toEqualTypeOf<() => string>();
   });
 
   test("partial args that fit the params in more than one way", () => {
-    // 123 and "hello" bind to `x` and `y` when the bound function is called
-    // without arguments, and to `z` and `parts` when it's called with `x` and
-    // `y`. A function type assertion only compares the first parameter of a
-    // union of parameter lists, so this asserts on the parameters.
     expectTypeOf(
       partialLastBind(ambiguousOptionalAndRestParams, 123, "hello"),
+      // A function type assertion only compares the first parameter of a union
+      // of parameter lists, so this asserts on the parameters.
     ).parameters.toEqualTypeOf<[] | [x: number, y: string]>();
   });
 });
@@ -368,11 +362,10 @@ describe("union of parameter lists", () => {
   });
 
   test("drops a list whose optional param can't take the bound argument", () => {
-    // Binding 123 to `y` would put "hello" in `isZ`. A function type assertion
-    // only compares the first parameter of a union of parameter lists, so this
-    // asserts on the parameters.
     expectTypeOf(
       partialLastBind(unionOfOptionalAndRestAndRequiredParams, 123, "hello"),
+      // A function type assertion only compares the first parameter of a union
+      // of parameter lists, so this asserts on the parameters.
     ).parameters.toEqualTypeOf<[]>();
   });
 });

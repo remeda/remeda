@@ -334,12 +334,10 @@ describe("rest and required param case", () => {
   });
 
   test("partial args that fit the params in more than one way", () => {
-    // "hello" and 123 bind to `x` and `y` when the bound function is called
-    // without arguments, and to `parts` and `x` when it's called with `y`. A
-    // function type assertion only compares the first parameter of a union of
-    // parameter lists, so this asserts on the parameters.
     expectTypeOf(
       partialBind(ambiguousRestAndRequiredParams, "hello", 123),
+      // A function type assertion only compares the first parameter of a union
+      // of parameter lists, so this asserts on the parameters.
     ).parameters.toEqualTypeOf<[] | [y: number]>();
   });
 });
@@ -370,10 +368,10 @@ describe("union of parameter lists", () => {
   });
 
   test("bound arguments fit all the required params after a rest param", () => {
-    // A function type assertion only compares the first parameter of a union of
-    // parameter lists, so this asserts on the parameters.
     expectTypeOf(
       partialBind(unionOfRestAndRequiredAndRequiredParams, "a", 1),
+      // A function type assertion only compares the first parameter of a union
+      // of parameter lists, so this asserts on the parameters.
     ).parameters.toEqualTypeOf<[] | [isZ: boolean]>();
   });
 });
