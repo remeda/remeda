@@ -36,7 +36,7 @@ type Truncate<
 
 type TruncateWithOptions<
   S extends string,
-  N extends number,
+  N,
   Omission extends string,
   Separator extends string | RegExp | undefined,
 > =
@@ -71,7 +71,7 @@ type TruncateWithOptions<
  */
 type TruncateLiterals<
   S extends string,
-  N extends number,
+  N,
   Omission extends string,
   Iteration extends readonly unknown[] = [],
 > = S extends `${infer Character}${infer Rest}`

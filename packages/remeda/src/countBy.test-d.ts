@@ -1,5 +1,7 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { countBy } from "./countBy";
+import { identity } from "./identity";
 import { pipe } from "./pipe";
 
 describe("dataFirst", () => {
@@ -37,4 +39,34 @@ test("literal unions", () => {
   const result = countBy(data, (x) => x);
 
   expectTypeOf(result).toEqualTypeOf<Partial<Record<"cat" | "dog", number>>>();
+});
+
+describe("union of arrays", () => {
+  test("data-first", () => {
+    expectTypeOf(countBy([] as number[] | string[], identity())).toEqualTypeOf<
+      Record<number | string, number>
+    >();
+  });
+
+  test("data-last", () => {
+    expectTypeOf(
+      pipe([] as number[] | string[], countBy(identity())),
+    ).toEqualTypeOf<Record<number | string, number>>();
+  });
+});
+
+test("inline array of differently-shaped objects", () => {
+  countBy([{ a: 1 }, { a: 2, b: "x" }], ({ a, b }) => {
+    expectTypeOf(b).toEqualTypeOf<string | undefined>();
+
+    return a;
+  });
+});
+
+test("callback items of a tuple with optional items", () => {
+  countBy($typed<[1?, 2?]>(), (item) => {
+    expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+    return "a";
+  });
 });

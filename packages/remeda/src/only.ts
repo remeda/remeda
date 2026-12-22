@@ -1,15 +1,27 @@
 import { purry1 } from "./internal/purryByArity";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { First } from "./internal/types/First";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
-type Only<T extends IterableContainer> = T extends
-  | readonly [...unknown[], unknown, unknown]
-  | readonly []
-  | readonly [unknown, ...unknown[], unknown]
-  | readonly [unknown, unknown, ...unknown[]]
-  ? undefined
-  : T extends readonly [unknown]
-    ? T[number]
-    : T[number] | undefined;
+type Only<T extends readonly unknown[]> =
+  | (T extends
+      | readonly []
+      | readonly [unknown, unknown, ...unknown[]]
+      | readonly [unknown, ...unknown[], unknown]
+      | readonly [...unknown[], unknown, unknown]
+      ? // Empty tuples and arrays with at least 2 required items always fail
+        // the "only" check.
+        never
+      : T extends readonly [infer Head, ...unknown[]]
+        ? Head
+        : T extends Required<T>
+          ? // The input doesn't have a prefix (required or optional) so the
+            // only item will come from the rest item or the suffix.
+            ItemOf<T>
+          : // If the input has an optional item, that would be the only item.
+            First<T>)
+  // Only tuples with exactly 1 item always succeed the "only" check.
+  | (T extends readonly [unknown] ? never : undefined);
 
 /**
  * Returns the first and only element of `data`, or undefined otherwise.
@@ -24,7 +36,7 @@ type Only<T extends IterableContainer> = T extends
  * @dataFirst
  * @category Array
  */
-export function only<T extends IterableContainer>(data: T): Only<T>;
+export function only<T extends TupleInferringArray>(data: T): Only<T>;
 
 /**
  * Returns the first and only element of `data`, or undefined otherwise.
@@ -38,9 +50,9 @@ export function only<T extends IterableContainer>(data: T): Only<T>;
  * @dataLast
  * @category Array
  */
-export function only<T extends IterableContainer>(): (data: T) => Only<T>;
+export function only<T extends TupleInferringArray>(): (data: T) => Only<T>;
 
-export function only(data?: IterableContainer): unknown {
+export function only(data?: readonly unknown[]): unknown {
   return purry1(onlyImplementation, arguments.length, data);
 }
 

@@ -6,10 +6,7 @@ import type { IsStringLiteral } from "type-fest";
  * Although TypeScript provides literal length for tuples via the `length`
  * property, it doesn't do so for strings.
  */
-export type StringLength<
-  S extends string,
-  Characters extends readonly string[] = [],
-> =
+export type StringLength<S, Characters extends readonly string[] = []> =
   IsStringLiteral<S> extends true
     ? S extends `${infer Character}${infer Rest}`
       ? StringLength<Rest, [...Characters, Character]>

@@ -34,7 +34,7 @@ test("works with number keys", () => {
 test("works with symbols", () => {
   const symbol = Symbol("a");
 
-  expect(fromKeys([symbol], () => 1)).toStrictEqual({ [symbol]: 1 });
+  expect(fromKeys([symbol], constant(1))).toStrictEqual({ [symbol]: 1 });
 });
 
 test("works with a mix of key types", () => {
@@ -162,12 +162,9 @@ describe("dataLast", () => {
   test("works with symbols", () => {
     const symbol = Symbol("a");
 
-    expect(
-      pipe(
-        [symbol],
-        fromKeys(() => 1),
-      ),
-    ).toStrictEqual({ [symbol]: 1 });
+    expect(pipe([symbol], fromKeys(constant(1)))).toStrictEqual({
+      [symbol]: 1,
+    });
   });
 
   test("works with a mix of key types", () => {

@@ -1,42 +1,76 @@
 import type {
   EmptyObject,
+  IsNever,
+  KeysOfUnion,
   Merge,
-  SharedUnionFields,
   Simplify,
 } from "type-fest";
-import type { DisjointUnionFields } from "./internal/types/DisjointUnionFields";
-import type { IterableContainer } from "./internal/types/IterableContainer";
-import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
+import type { FixedTuplePrefixes } from "./internal/types/FixedTuplePrefixes";
+import type { ItemOf } from "./internal/types/ItemOf";
+import type { TupleInferringArrayOf } from "./internal/types/TupleInferringArrayOf";
 import type { TupleParts } from "./internal/types/TupleParts";
 
-/**
- * Merge a tuple of object types, where props from later objects override earlier props.
- */
-type MergeTuple<
-  T extends IterableContainer,
-  Result = object, // no-op for the first iteration in the successive merges, also infers object as type by default if an empty tuple is used
-> = T extends readonly [infer Head, ...infer Rest]
-  ? MergeTuple<Rest, Merge<Result, Head>>
-  : Result;
+type MergeAll<T extends readonly unknown[]> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? IsNever<TupleParts<T>["item"]> extends true
+      ? MergeTuple<
+          [
+            ...TupleParts<T>["required"],
+            // Any number of the optional objects might be missing from the
+            // end, so each number of present objects is merged on its own.
+            ...FixedTuplePrefixes<TupleParts<T>["optional"]>,
+            ...TupleParts<T>["suffix"],
+          ]
+        >
+      : // With a rest item we can't tell how many objects are in the array, or
+        // which of them is the last to set a field.
+        | MergeUnion<ItemOf<T>>
+        | (TupleParts<T>["required"] extends readonly []
+            ? TupleParts<T>["suffix"] extends readonly []
+              ? // With a rest item and no required prefix or suffix the array
+                // _could_ be empty, otherwise it can't.
+                EmptyObject
+              : never
+            : never)
+    : never;
 
-// In the context of a heterogeneous array, the array may not have objects from every type of the union.
-// This means some fields may be missing in the final object, so we make them optional.
-// If there is a non-optional field shared among all members of the union, then we know that if the array is not empty, the field must be present and avoid becoming optional.
-// If the field is already optional, this doesn't really matter.
-// If the array is empty, we know that the loop won't run so we'll just get the empty object.
-// Since we don't know the order of the items in the array, when we merge common fields, we don't know what the final type for the field will be, but we do know that it is one of the many possible types that are available across the members of the union for that field.
-// We represent these possibilities by combining the field's different types across the union members into a union.
-type MergeUnion<T extends object> = Simplify<
-  SharedUnionFields<T> & Partial<DisjointUnionFields<T>>
+// Merge a tuple of object types, where props from later objects override
+// earlier props.
+type MergeTuple<T extends readonly unknown[]> = T extends readonly []
+  ? EmptyObject
+  : T extends readonly [infer Only]
+    ? // We prefer to merge pairs, but when we only have one object we need to
+      // convert it to a simple plain object to match the output of the paired
+      // merge.
+      Simplify<Only>
+    : MergeTuple<MergedPairs<T>>;
+
+// Merge a union of object types, where any of them could be the last to set a
+// prop. The result is a mapped type, so TypeScript knows it's an object even
+// while `T` is still generic.
+type MergeUnion<T> = Simplify<
+  // On a union, `keyof` only has the props that all of the objects share.
+  Pick<T, keyof T> & {
+    // The rest of the props are missing from at least one of the objects.
+    [Key in Exclude<KeysOfUnion<T>, keyof T>]?: T extends unknown
+      ? Key extends keyof T
+        ? T[Key]
+        : never
+      : never;
+  }
 >;
 
-type MergeAll<T extends IterableContainer<object>> =
-  // determine if it's a tuple or array
-  TupleParts<T> extends { item: never }
-    ? T extends readonly []
-      ? EmptyObject
-      : MergeTuple<T>
-    : MergeUnion<T[number]> | EmptyObject;
+// Merging the objects one by one nests every merge inside the next one, and a
+// long tuple would then exceed TypeScript's instantiation depth limit. Merging
+// neighbors halves the tuple on each pass, so the nesting is only logarithmic.
+type MergedPairs<
+  T extends readonly unknown[],
+  Output extends readonly unknown[] = [],
+> = T extends readonly [infer First, infer Second, ...infer Remaining]
+  ? MergedPairs<Remaining, [...Output, Merge<First, Second>]>
+  : // An object left without a pair is the last one, so it stays last.
+    [...Output, ...T];
 
 /**
  * Merges a list of objects into a single object.
@@ -51,18 +85,20 @@ type MergeAll<T extends IterableContainer<object>> =
  * @dataFirst
  * @category Array
  */
-export function mergeAll<T extends object>(
-  objects: Readonly<NonEmptyArray<T>>,
-): MergeUnion<T>;
-export function mergeAll<T extends IterableContainer<object>>(
+export function mergeAll<T extends TupleInferringArrayOf<object, T>>(
   objects: T,
-): MergeAll<T>;
-export function mergeAll(objects: readonly object[]): object {
+): MergeAll<T> {
   let out = {};
 
   for (const item of objects) {
-    out = { ...out, ...item };
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Spreading objects always creates an object.
+    out = {
+      ...out,
+      // @ts-expect-error [ts2698] -- The constraint on `T` ensures that `item` is an object, but TypeScript can't tell that while `T` is generic.
+      ...item,
+    };
   }
 
+  // @ts-expect-error [ts2322, ts2589] -- TypeScript can't follow the loop and ensure that the result satisfies the type.
   return out;
 }

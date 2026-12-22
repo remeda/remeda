@@ -4,16 +4,27 @@ import {
 } from "./internal/purryOrderRules";
 import { swapInPlace } from "./internal/swapInPlace";
 import type { CompareFunction } from "./internal/types/CompareFunction";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
- * Retrieves the element that would be at the given index if the array were sorted according to specified rules. This function uses the *QuickSelect* algorithm running at an average complexity of *O(n)*. Semantically it is equivalent to `sortBy(data, ...rules).at(index)` which would run at *O(nlogn)*.
+ * Retrieves the element that would be at the given index if the array were
+ * sorted according to specified rules. This function uses the *QuickSelect*
+ * algorithm running at an average complexity of *O(n)*. Semantically it is
+ * equivalent to `sortBy(data, ...rules).at(index)` which would run at
+ * *O(nlogn)*.
  *
- * See also `firstBy` which provides an even more efficient algorithm and a stricter return type, but only for `index === 0`. See `takeFirstBy` to get all the elements up to and including `index`.
+ * See also `firstBy` which provides an even more efficient algorithm and a
+ * stricter return type, but only for `index === 0`. See `takeFirstBy` to get
+ * all the elements up to and including `index`.
  *
  * @param data - The input array.
- * @param index - The zero-based index for selecting the element in the sorted order. Negative indices count backwards from the end.
- * @param rules - A variadic array of order rules defining the sorting criteria. Each order rule is a projection function that extracts a comparable value from the data. Sorting is based on these extracted values using the native `<` and `>` operators. Earlier rules take precedence over later ones. Use the syntax `[projection, "desc"]` for descending order.
+ * @param index - The zero-based index for selecting the element in the sorted
+ * order. Negative indices count backwards from the end.
+ * @param rules - A variadic array of order rules defining the sorting
+ * criteria. Each order rule is a projection function that extracts a
+ * comparable value from the data. Sorting is based on these extracted values
+ * using the native `<` and `>` operators. Earlier rules take precedence over
+ * later ones. Use the syntax `[projection, "desc"]` for descending order.
  * @returns The element at the specified index in the sorted order, or `undefined` if the index is out of bounds.
  * @signature
  *   nthBy(data, index, ...rules);
@@ -22,20 +33,32 @@ import type { IterableContainer } from "./internal/types/IterableContainer";
  * @dataFirst
  * @category Array
  */
-export function nthBy<T extends IterableContainer>(
+export function nthBy<T extends readonly unknown[]>(
   data: T,
   index: number,
-  ...rules: OrderRules<T[number]>
-): T[number] | undefined;
+  ...rules: OrderRules<ItemOf<T>>
+): ItemOf<T> | undefined;
 
 /**
- * Retrieves the element that would be at the given index if the array were sorted according to specified rules. This function uses the *QuickSelect* algorithm running at an average complexity of *O(n)*. Semantically it is equivalent to `sortBy(data, ...rules)[index]` which would run at *O(nlogn)*.
+ * Retrieves the element that would be at the given index if the array were
+ * sorted according to specified rules. This function uses the *QuickSelect*
+ * algorithm running at an average complexity of *O(n)*. Semantically it is
+ * equivalent to `sortBy(data, ...rules).at(index)` which would run at
+ * *O(nlogn)*.
  *
- * See also `firstBy` which provides an even more efficient algorithm and a stricter return type, but only for `index === 0`. See `takeFirstBy` to get all the elements up to and including `index`.
+ * See also `firstBy` which provides an even more efficient algorithm and a
+ * stricter return type, but only for `index === 0`. See `takeFirstBy` to get
+ * all the elements up to and including `index`.
  *
- * @param index - The zero-based index for selecting the element in the sorted order. Negative indices count backwards from the end.
- * @param rules - A variadic array of order rules defining the sorting criteria. Each order rule is a projection function that extracts a comparable value from the data. Sorting is based on these extracted values using the native `<` and `>` operators. Earlier rules take precedence over later ones. Use the syntax `[projection, "desc"]` for descending order.
- * @returns The element at the specified index in the sorted order, or `undefined` if the index is out of bounds.
+ * @param index - The zero-based index for selecting the element in the sorted
+ * order. Negative indices count backwards from the end.
+ * @param rules - A variadic array of order rules defining the sorting
+ * criteria. Each order rule is a projection function that extracts a
+ * comparable value from the data. Sorting is based on these extracted values
+ * using the native `<` and `>` operators. Earlier rules take precedence over
+ * later ones. Use the syntax `[projection, "desc"]` for descending order.
+ * @returns The element at the specified index in the sorted order, or
+ * `undefined` if the index is out of bounds.
  * @signature
  *   nthBy(index, ...rules)(data);
  * @example
@@ -43,10 +66,10 @@ export function nthBy<T extends IterableContainer>(
  * @dataLast
  * @category Array
  */
-export function nthBy<T extends IterableContainer>(
+export function nthBy<T extends readonly unknown[]>(
   index: number,
-  ...rules: OrderRules<T[number]>
-): (data: T) => T[number] | undefined;
+  ...rules: OrderRules<ItemOf<T>>
+): (data: T) => ItemOf<T> | undefined;
 
 export function nthBy(...args: readonly unknown[]): unknown {
   return purryOrderRulesWithArgument(nthByImplementation, args);
@@ -57,8 +80,15 @@ function nthByImplementation<T>(
   compareFn: CompareFunction<T>,
   index: number,
 ): T | undefined {
+  const integerIndex = Number.isNaN(index)
+    ? // `Array.prototype.at` reads a NaN index as 0.
+      0
+    : // Non-integer indices are truncated before counting back from the end,
+      // like `Array.prototype.at` does.
+      Math.trunc(index);
   // Negative indices count back from the end, like `Array.prototype.at`.
-  const absoluteIndex = index >= 0 ? index : data.length + index;
+  const absoluteIndex =
+    integerIndex >= 0 ? integerIndex : data.length + integerIndex;
   return absoluteIndex < 0 || absoluteIndex >= data.length
     ? // QuickSelect only works on indices within the array.
       undefined

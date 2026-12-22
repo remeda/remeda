@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
 import { splice } from "./splice";
 
@@ -167,4 +168,16 @@ describe("data-last", () => {
   test("replacement is optional", () => {
     expectTypeOf(pipe([] as number[], splice(0, 0))).toEqualTypeOf<number[]>();
   });
+});
+
+test("inline array of differently-shaped objects", () => {
+  expectTypeOf(splice([{ a: 1 }, { a: 2, b: "x" }], 0, 1)).items.toEqualTypeOf<
+    { a: number; b?: never } | { a: number; b: string }
+  >();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(splice($typed<[1?, 2?]>(), 0, 1, [2])).toEqualTypeOf<
+    (1 | 2)[]
+  >();
 });

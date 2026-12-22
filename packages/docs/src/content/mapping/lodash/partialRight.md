@@ -15,7 +15,7 @@ _.partialRight(greet, "hi", "john", _);
 _.partialRight(greet, "hi", _, "doe");
 
 // Remeda
-partialBind(greet, ["hi", "john"]);
+partialBind(greet, "hi", "john");
 // (not supported)
 
 // Native

@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
 import { product } from "./product";
 
@@ -89,6 +90,21 @@ describe("dataLast", () => {
 test("doesn't allow mixed arrays", () => {
   // @ts-expect-error [ts2345] - Can't product bigints and numbers...
   product([1, 2n]);
+});
+
+test("array literals are inferred as tuples", () => {
+  expectTypeOf(product([1n, 2n])).toEqualTypeOf<bigint>();
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(product($typed<[1?, 2?]>())).toEqualTypeOf<number>();
+});
+
+test("inside a generic wrapper", () => {
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type, unicorn/consistent-function-scoping -- only how `T` reaches `product` matters here, not how the wrapper is written.
+  const multiply = <T extends readonly number[]>(data: T) => product(data);
+
+  expectTypeOf(multiply([1, 2])).toEqualTypeOf<number>();
 });
 
 describe("known issues!", () => {

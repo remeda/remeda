@@ -1,56 +1,37 @@
-import type { IsNever } from "type-fest";
 import { purry1 } from "./internal/purryByArity";
 import type { EnumerableStringKeyOf } from "./internal/types/EnumerableStringKeyOf";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { MapsRestItemsAtIndex } from "./internal/types/MapsRestItemsAtIndex";
 import type { ToString } from "./internal/types/ToString";
+import type { TupleParts } from "./internal/types/TupleParts";
 
-type Keys<T> = T extends IterableContainer ? ArrayKeys<T> : ObjectKeys<T>;
+type Keys<T> = T extends readonly unknown[]
+  ? ArrayKeys<T>
+  : T extends Record<PropertyKey, never>
+    ? // Objects that are typed as empty (e.g., `{}` or `Record<string, never>`)
+      // have no keys, even when the type of their keys is `string`.
+      []
+    : EnumerableStringKeyOf<T>[];
 
 // The keys output can mirror the input when it is an array/tuple. We do this by
 // "mapping" each item "key" (which is actually an index) as its own value. This
 // would maintain the shape, even including labels.
-type ArrayKeys<T extends IterableContainer> = {
-  -readonly [Index in keyof T]: Index extends number | string
-    ? // Notice that we coalesce the values as strings, this is because in JS,
-      // Object.keys always returns strings, even for arrays.
-      ToString<IsIndexAfterSpread<T, Index> extends true ? number : Index>
-    : // Index is typed as a symbol, this can't happen, but we need to guard
-      // against it for typescript.
-      never;
+type ArrayKeys<T extends readonly unknown[]> = {
+  // Notice that we coalesce the values as strings, this is because in JS,
+  // Object.keys always returns strings, even for arrays.
+  -readonly [Index in keyof T]: ToString<
+    MapsRestItemsAtIndex extends true
+      ? number extends T["length"]
+        ? Index extends keyof [
+            ...TupleParts<T>["required"],
+            ...TupleParts<T>["optional"],
+          ]
+          ? Index
+          : // Only items at or after the rest item don't have a literal index.
+            number
+        : Index
+      : Index
+  >;
 };
-
-type IsIndexAfterSpread<
-  T extends IterableContainer,
-  Index extends number | string,
-> =
-  IsNever<IndicesAfterSpread<T>> extends true
-    ? false
-    : Index extends `${IndicesAfterSpread<T>}`
-      ? true
-      : false;
-
-// Find the index of the tuple where a spread item is located, and return all
-// indices in the tuple which are located after it. The tuple could be prefixed
-// by any number of literal items. If the input is a simple array it would
-// return 0 (as expected), and if the tuple doesn't contain a spread element it
-// would return never.
-type IndicesAfterSpread<
-  T extends readonly unknown[] | [],
-  // We use this type to count how many items we consumed, it's just a pseudo-
-  // element that is used for its length.
-  Iterations extends readonly unknown[] = [],
-> =
-  IsNever<T[number]> extends true
-    ? never
-    : T extends readonly [unknown, ...infer Tail]
-      ? IndicesAfterSpread<Tail, [unknown, ...Iterations]>
-      : T extends readonly [...infer Head, unknown]
-        ? | IndicesAfterSpread<Head, [unknown, ...Iterations]>
-          | Iterations["length"]
-        : Iterations["length"];
-
-type ObjectKeys<T> =
-  T extends Record<PropertyKey, never> ? [] : EnumerableStringKeyOf<T>[];
 
 /**
  * Returns a new array containing the keys of the array or object.

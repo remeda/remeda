@@ -1,7 +1,8 @@
 /**
  * The wide key (`string`, `number`, or `symbol`) that is assignable to `Key`,
  * or `never` when none is. Unlike `IsBounded`, it checks assignability, not
- * whether `Key` is literal: template literals and branded strings give `never`.
+ * whether `Key` is bounded: unbounded template literals and branded strings
+ * give `never`.
  *
  * @see IsBounded
  */

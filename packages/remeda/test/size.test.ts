@@ -19,7 +19,7 @@ const SIZE_UNIT = 1000;
 // and doc comment moves it, so the tests only fail once it drifts past the
 // threshold, and the changes accumulate across PRs until this baseline is
 // updated.
-const EXPECTED_PACKAGE_SIZE = 1461;
+const EXPECTED_PACKAGE_SIZE = 1515;
 const PACKAGE_SIZE_THRESHOLD = 0.03;
 
 const NUM_FILES_REPORTED = 5;
@@ -146,7 +146,7 @@ test("bundle sizes", async () => {
       "pipe + map + filter + take: 3056 B minified, 1387 B gzip",
       "top 15: 4626 B minified, 1671 B gzip",
       "pipe + top 15: 6850 B minified, 2516 B gzip",
-      "whole library: 35777 B minified, 10998 B gzip",
+      "whole library: 35825 B minified, 11032 B gzip",
     ]
   `);
 });

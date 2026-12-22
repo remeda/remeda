@@ -13,7 +13,7 @@ type BuiltInReturnType = ReturnType<typeof String.prototype.split>;
 type Split<
   S extends string,
   Separator extends string,
-  N extends number | undefined = undefined,
+  N = undefined,
 > = string extends S
   ? BuiltInReturnType
   : string extends Separator

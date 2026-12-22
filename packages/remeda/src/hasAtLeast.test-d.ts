@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { hasAtLeast } from "./hasAtLeast";
+import { take } from "./take";
 
 describe("dataFirst", () => {
   test("narrows on empty checks", () => {
@@ -179,4 +180,14 @@ test("can narrow on a literal union", () => {
   } else {
     expectTypeOf(array).toEqualTypeOf<number[]>();
   }
+});
+
+test("compiles inside a generic wrapper", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the item is still a type parameter the narrowed array has to resolve to a tuple of it. The narrowing inside the wrapper is what's under test, we pass the array on because an unresolved type can still be assignable to the wrapper's return type.
+  const firstTwo = <T>(data: readonly T[]): [T, T] | undefined =>
+    hasAtLeast(data, 2) ? take(data, 2) : undefined;
+
+  expectTypeOf(firstTwo([1, 2, 3])).toEqualTypeOf<
+    [number, number] | undefined
+  >();
 });

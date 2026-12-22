@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { pipe } from "./pipe";
 import { reverse } from "./reverse";
 
@@ -42,4 +43,14 @@ describe("data last", () => {
 
     expectTypeOf(actual).toEqualTypeOf<[...string[], number]>();
   });
+});
+
+test("tuple with optional items", () => {
+  expectTypeOf(reverse($typed<[1?, 2?]>())).toEqualTypeOf<[] | [1] | [2, 1]>();
+});
+
+test("optional items before a rest element", () => {
+  expectTypeOf(reverse($typed<[1, 2?, ...string[]]>())).toEqualTypeOf<
+    [1] | [...string[], 2, 1]
+  >();
 });

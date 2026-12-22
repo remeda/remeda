@@ -1,4 +1,6 @@
 import { describe, expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
+import { first } from "./first";
 import { sample } from "./sample";
 
 // We rely on the tuple shapes defined and described in TupleParts. We extracted
@@ -9,9 +11,6 @@ import { sample } from "./sample";
 // sure we hit all the edge-cases.
 //
 // TODO: Some tuple shapes are not tested yet: optional, mixed, optional prefix, mixed prefix.
-
-const EMPTY = [] as [];
-const EMPTY_RO = EMPTY as readonly [];
 
 const FIXED = ["a", "b", "c", "d", "e"] as ["a", "b", "c", "d", "e"];
 const FIXED_RO = FIXED as readonly ["a", "b", "c", "d", "e"];
@@ -60,11 +59,13 @@ describe("literal sampleSize === 0", () => {
   const SAMPLE_SIZE = 0;
 
   test("empty", () => {
-    expectTypeOf(sample(EMPTY, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<[]>(), SAMPLE_SIZE)).toEqualTypeOf<[]>();
   });
 
   test("empty readonly", () => {
-    expectTypeOf(sample(EMPTY_RO, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<readonly []>(), SAMPLE_SIZE)).toEqualTypeOf<
+      []
+    >();
   });
 
   test("arrays", () => {
@@ -604,11 +605,13 @@ describe("literal sampleSize > n", () => {
   const SAMPLE_SIZE = 10;
 
   test("empty", () => {
-    expectTypeOf(sample(EMPTY, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<[]>(), SAMPLE_SIZE)).toEqualTypeOf<[]>();
   });
 
   test("empty readonly", () => {
-    expectTypeOf(sample(EMPTY_RO, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<readonly []>(), SAMPLE_SIZE)).toEqualTypeOf<
+      []
+    >();
   });
 
   test("fixed tuples", () => {
@@ -972,11 +975,13 @@ describe("primitive sampleSize", () => {
   const SAMPLE_SIZE = 1 as number;
 
   test("empty", () => {
-    expectTypeOf(sample(EMPTY, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<[]>(), SAMPLE_SIZE)).toEqualTypeOf<[]>();
   });
 
   test("empty readonly", () => {
-    expectTypeOf(sample(EMPTY_RO, SAMPLE_SIZE)).toEqualTypeOf<[]>();
+    expectTypeOf(sample($typed<readonly []>(), SAMPLE_SIZE)).toEqualTypeOf<
+      []
+    >();
   });
 
   test("arrays", () => {
@@ -1281,5 +1286,44 @@ describe("primitive sampleSize", () => {
       | [...true[], "z"]
       | true[]
     >();
+  });
+});
+
+test("compiles inside a generic wrapper", () => {
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Intentional! while the item is still a type parameter the result has to resolve to tuples of it. The call inside the wrapper is what's under test, we pass its result on because an unresolved result can still be assignable to the wrapper's return type.
+  const pick = <T>(data: readonly T[]): T | undefined => first(sample(data, 1));
+
+  expectTypeOf(pick([1, 2, 3])).toEqualTypeOf<number | undefined>();
+});
+
+describe("unions of arrays", () => {
+  test("union of arrays", () => {
+    expectTypeOf(sample([] as boolean[] | number[], 1 as number)).toEqualTypeOf<
+      boolean[] | number[]
+    >();
+  });
+
+  test("union of an array and a tuple", () => {
+    expectTypeOf(
+      sample([] as boolean[] | ["a", "b"], 1 as number),
+    ).toEqualTypeOf<boolean[] | [] | ["a"] | ["b"] | ["a", "b"]>();
+  });
+
+  test("union of an array and a tuple with a literal sampleSize", () => {
+    expectTypeOf(sample([] as true[] | ["a", "b", "c"], 2)).toEqualTypeOf<
+      [] | [true] | [true, true] | ["a", "b"] | ["a", "c"] | ["b", "c"]
+    >();
+  });
+});
+
+describe("known issues!", () => {
+  test("a tuple with optional items results in samples of any size", () => {
+    // Optional items fall back to the output for a non-literal sample size.
+    const result = sample($typed<[1?, 2?]>(), 1);
+
+    expectTypeOf(result).not.toEqualTypeOf<[] | [1] | [2]>();
+
+    // Actual
+    expectTypeOf(result).toEqualTypeOf<[] | [1?, 2?] | [2?] | [1?]>();
   });
 });

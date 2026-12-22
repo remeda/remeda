@@ -1,7 +1,5 @@
 import { purry1 } from "./internal/purryByArity";
 
-type Enumerable<T> = ArrayLike<T> | Iterable<T>;
-
 /**
  * Counts values of the collection or iterable.
  *
@@ -13,7 +11,7 @@ type Enumerable<T> = ArrayLike<T> | Iterable<T>;
  * @dataFirst
  * @category Array
  */
-export function length<T>(data: Enumerable<T>): number;
+export function length(data: ArrayLike<unknown> | Iterable<unknown>): number;
 
 /**
  * Counts values of the collection or iterable.
@@ -25,11 +23,14 @@ export function length<T>(data: Enumerable<T>): number;
  * @dataLast
  * @category Array
  */
-export function length<T>(): (data: Enumerable<T>) => number;
+export function length(): (
+  data: ArrayLike<unknown> | Iterable<unknown>,
+) => number;
 
-export function length(data?: Enumerable<unknown>): unknown {
+export function length(data?: ArrayLike<unknown> | Iterable<unknown>): unknown {
   return purry1(lengthImplementation, arguments.length, data);
 }
 
-const lengthImplementation = <T>(data: Enumerable<T>): number =>
-  "length" in data ? data.length : [...data].length;
+const lengthImplementation = (
+  data: ArrayLike<unknown> | Iterable<unknown>,
+): number => ("length" in data ? data.length : [...data].length);

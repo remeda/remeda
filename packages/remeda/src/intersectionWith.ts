@@ -1,7 +1,9 @@
 import { SKIP_ITEM } from "./internal/lazyControl";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
 import { purryWithLazy3 } from "./internal/purryWithLazyByArity";
+import type { ArrayOfItems } from "./internal/types/ArrayOfItems";
 import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
+import type { ItemOf } from "./internal/types/ItemOf";
 
 /**
  * Returns a list of intersecting values based on a custom
@@ -25,11 +27,14 @@ import type { IsEqualFunction } from "./internal/types/IsEqualFunction";
  * @lazy
  * @category Array
  */
-export function intersectionWith<T, S>(
-  data: readonly T[],
-  other: readonly S[],
-  isEqual: IsEqualFunction<T, S>,
-): T[];
+export function intersectionWith<
+  T extends readonly unknown[],
+  Other extends readonly unknown[],
+>(
+  data: T,
+  other: Other,
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<Other>>,
+): ArrayOfItems<T>;
 
 /**
  * Returns a list of intersecting values based on a custom
@@ -51,14 +56,17 @@ export function intersectionWith<T, S>(
  * @lazy
  * @category Array
  */
-export function intersectionWith<T, S>(
-  other: readonly S[],
+export function intersectionWith<
+  T extends readonly unknown[],
+  Other extends readonly unknown[],
+>(
+  other: Other,
   /**
    * Type inference doesn't work properly for the comparator's first parameter
    * in data last variant.
    */
-  isEqual: IsEqualFunction<T, S>,
-): (data: readonly T[]) => T[];
+  isEqual: IsEqualFunction<ItemOf<T>, ItemOf<Other>>,
+): (data: T) => ArrayOfItems<T>;
 
 export function intersectionWith(
   dataOrOther: readonly unknown[],
@@ -75,10 +83,10 @@ export function intersectionWith(
   );
 }
 
-function intersectionWithImplementation<T, S>(
+function intersectionWithImplementation<T, Other>(
   data: readonly T[],
-  other: readonly S[],
-  isEqual: IsEqualFunction<T, S>,
+  other: readonly Other[],
+  isEqual: IsEqualFunction<T, Other>,
 ): T[] {
   const result: T[] = [];
   for (const value of data) {
@@ -91,9 +99,9 @@ function intersectionWithImplementation<T, S>(
 }
 
 const lazyImplementation =
-  <T, S>([other, isEqual]: readonly [
-    other: readonly S[],
-    isEqual: IsEqualFunction<T, S>,
+  <T, Other>([other, isEqual]: readonly [
+    other: readonly Other[],
+    isEqual: IsEqualFunction<T, Other>,
   ]): LazyEvaluator<T> =>
   (value) =>
     other.some((otherValue) => isEqual(value, otherValue)) ? value : SKIP_ITEM;

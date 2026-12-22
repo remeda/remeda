@@ -7,11 +7,7 @@ import type { Assignability } from "./Assignability";
 declare function assignability<Item, Condition>(
   item: Item,
   condition: Condition,
-): Assignability<
-  Item,
-  Condition,
-  { full: "full"; none: "none"; partial: "partial" }
->;
+): Assignability<Item, Condition>;
 
 describe("full", () => {
   test("same type", () => {

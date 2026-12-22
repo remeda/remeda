@@ -1,5 +1,7 @@
 import type { GreaterThan } from "type-fest";
 import { purry2 } from "./internal/purryByArity";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
+import type { IsIntegerLiteral } from "./internal/types/IsIntegerLiteral";
 
 // This number was picked by trial-and-error until typescript stops failing with
 // "Type instantiation is excessively deep and possibly infinite. (ts2589)".
@@ -12,16 +14,14 @@ type TimesArray<
   T,
   N extends number,
   Iteration extends readonly unknown[] = [],
-> = number extends N
-  ? // N is not a literal number, we can't deduce the type
-    T[]
-  : `${N}` extends `-${number}`
-    ? // N is non-positive, the mapper will never run
-      []
-    : `${N}` extends `${infer K extends number}.${number}`
-      ? // N is not an integer, we "floor" the number.
-        TimesArray<T, K, Iteration>
-      : GreaterThan<N, MAX_LITERAL_SIZE> extends true
+> = `${N}` extends `-${string}`
+  ? // N is negative, the mapper will never run
+    []
+  : `${N}` extends `${infer K extends number}.${number}`
+    ? // N is not an integer, we "floor" the number.
+      TimesArray<T, K, Iteration>
+    : IsIntegerLiteral<N> extends true
+      ? GreaterThan<N, MAX_LITERAL_SIZE> extends true
         ? // We can't build a literal tuple beyond this size, after that we
           // can't add more items to the tuple so we add a rest element instead.
           [...TimesArray<T, MAX_LITERAL_SIZE, Iteration>, ...T[]]
@@ -29,7 +29,9 @@ type TimesArray<
           ? // We finished building the output tuple
             []
           : // Add another item to the tuple and recurse.
-            [T, ...TimesArray<T, N, [unknown, ...Iteration]>];
+            [T, ...TimesArray<T, N, [unknown, ...Iteration]>]
+      : // N is not a literal number, we can't deduce the type
+        T[];
 
 /**
  * Calls an input function `n` times, returning an array containing the results
@@ -72,9 +74,9 @@ export function times<T, N extends number>(
  * @dataLast
  * @category Array
  */
-export function times<T>(
+export function times<T, Deferral = unknown>(
   fn: IndexCallback<T>,
-): <N extends number>(count: N) => TimesArray<T, N>;
+): DeferredFunction<<N extends number>(count: N) => TimesArray<T, N>, Deferral>;
 
 export function times(
   countOrFn: number | IndexCallback,

@@ -1,7 +1,14 @@
 import type { BoundedPartial } from "./internal/types/BoundedPartial";
 import type { ArrayCallback } from "./internal/types/Callback";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
+
+type Grouped<T extends readonly unknown[], Key extends PropertyKey> =
+  // We distribute the array type to support unions of arrays/tuples.
+  T extends unknown
+    ? BoundedPartial<Record<Key, NonEmptyArray<ItemOf<T>>>>
+    : never;
 
 /**
  * Groups the elements of a given iterable according to the string values
@@ -30,10 +37,10 @@ import type { NonEmptyArray } from "./internal/types/NonEmptyArray";
  * @dataFirst
  * @category Array
  */
-export function groupBy<T, Key extends PropertyKey = PropertyKey>(
-  data: readonly T[],
-  callbackfn: ArrayCallback<readonly T[], Key | undefined>,
-): BoundedPartial<Record<Key, NonEmptyArray<T>>>;
+export function groupBy<
+  T extends readonly unknown[],
+  Key extends PropertyKey = PropertyKey,
+>(data: T, callbackfn: ArrayCallback<T, Key | undefined>): Grouped<T, Key>;
 
 /**
  * Groups the elements of a given iterable according to the string values
@@ -67,9 +74,10 @@ export function groupBy<T, Key extends PropertyKey = PropertyKey>(
  * @dataLast
  * @category Array
  */
-export function groupBy<T, Key extends PropertyKey = PropertyKey>(
-  callbackfn: ArrayCallback<readonly T[], Key | undefined>,
-): (data: readonly T[]) => BoundedPartial<Record<Key, NonEmptyArray<T>>>;
+export function groupBy<
+  T extends readonly unknown[],
+  Key extends PropertyKey = PropertyKey,
+>(callbackfn: ArrayCallback<T, Key | undefined>): (data: T) => Grouped<T, Key>;
 
 export function groupBy(
   dataOrCallbackfn:

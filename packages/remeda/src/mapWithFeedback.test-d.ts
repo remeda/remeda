@@ -1,4 +1,5 @@
 import { expectTypeOf, test } from "vitest";
+import { $typed } from "../test/$typed";
 import { mapWithFeedback } from "./mapWithFeedback";
 import { pipe } from "./pipe";
 
@@ -75,5 +76,17 @@ test("data param is lazily reconstructed in data-last", () => {
 
       return 0;
     }, 0),
+  );
+});
+
+test("callback items of a tuple with optional items", () => {
+  mapWithFeedback(
+    $typed<[1?, 2?]>(),
+    (accumulator, item) => {
+      expectTypeOf(item).toEqualTypeOf<1 | 2>();
+
+      return accumulator;
+    },
+    0,
   );
 });

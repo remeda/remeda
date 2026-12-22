@@ -6,12 +6,16 @@ import {
 } from "./internal/lazyControl";
 import { withLazyImplementation } from "./internal/lazyDataLastImplementation";
 import type { LazyEvaluator } from "./internal/lazyEvaluator";
+import type { Concatenated } from "./internal/types/Concatenated";
 import type { DataLastBuilder } from "./internal/types/DataLastBuilder";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { DeferredFunction } from "./internal/types/DeferredFunction";
+import type { ExpandedOptionals } from "./internal/types/ExpandedOptionals";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
+import type { TupleParts } from "./internal/types/TupleParts";
 
 type FlatArray<
-  T,
-  Depth extends number,
+  T extends readonly unknown[],
+  Depth,
   Iteration extends readonly unknown[] = [],
 > = Depth extends Iteration["length"]
   ? // Stopping condition for the recursion when the array is a tuple.
@@ -23,18 +27,22 @@ type FlatArray<
       ? // Tuples could be special-cased by "iterating" over each item
         // separately so that we maintain more information from the input type,
         // instead of putting all values in a union.
-        [
-          ...(Item extends IterableContainer
+        Concatenated<
+          Item extends readonly unknown[]
             ? // If the item itself is an array we continue going deeper
               FlatArray<Item, Depth, [...Iteration, unknown]>
             : // But if it isn't we add it to the output tuple
-              [Item]),
+              [Item],
           // And we merge this with the result from the rest of the tuple.
-          ...FlatArray<Rest, Depth, Iteration>,
-        ]
-      : // For simple arrays we compute the item type, and wrap it with an
-        // array.
-        FlatSimpleArrayItems<T, Depth, Iteration>[];
+          FlatArray<Rest, Depth, Iteration>
+        >
+      : TupleParts<T>["optional"] extends readonly []
+        ? // For simple arrays we compute the item type, and wrap it with an
+          // array.
+          FlatSimpleArrayItems<T, Depth, Iteration>[]
+        : // A tuple that starts with an optional item is flattened for each
+          // number of optional items present.
+          FlatArray<ExpandedOptionals<T>, Depth, Iteration>;
 
 // This type is based on the built-in type for `Array.prototype.flat` from the
 // ES2019 Array typescript library, but we improved it to handle any depth
@@ -42,7 +50,7 @@ type FlatArray<
 // @see https://github.com/microsoft/TypeScript/blob/main/src/lib/es2019.array.d.ts#L1-L5
 type FlatSimpleArrayItems<
   T,
-  Depth extends number,
+  Depth,
   Iteration extends readonly unknown[] = [],
   IsDone extends boolean = false,
 > = {
@@ -82,7 +90,7 @@ type FlatSimpleArrayItems<
  * @lazy
  * @category Array
  */
-export function flat<T extends IterableContainer, Depth extends number = 1>(
+export function flat<T extends TupleInferringArray, Depth extends number = 1>(
   data: T,
   depth?: IsInteger<Depth> extends true ? Depth : never,
 ): FlatArray<T, Depth>;
@@ -109,12 +117,15 @@ export function flat<T extends IterableContainer, Depth extends number = 1>(
  * @lazy
  * @category Array
  */
-export function flat<Depth extends number = 1>(
+export function flat<Depth extends number = 1, Deferral = unknown>(
   depth?: IsInteger<Depth> extends true ? Depth : never,
-): <T extends IterableContainer>(data: T) => FlatArray<T, Depth>;
+): DeferredFunction<
+  <T extends TupleInferringArray>(data: T) => FlatArray<T, Depth>,
+  Deferral
+>;
 
 export function flat(
-  dataOrDepth?: IterableContainer | number,
+  dataOrDepth?: readonly unknown[] | number,
   depth?: number,
 ): unknown {
   return typeof dataOrDepth === "object"
@@ -131,9 +142,9 @@ const dataLast: DataLastBuilder<typeof flatImplementation> =
     flatImplementation(data, depth);
 
 const flatImplementation = (
-  data: IterableContainer,
+  data: readonly unknown[],
   depth?: number,
-): IterableContainer => (depth === undefined ? data.flat() : data.flat(depth));
+): readonly unknown[] => (depth === undefined ? data.flat() : data.flat(depth));
 
 const lazyImplementation = (depth?: number): LazyEvaluator =>
   depth === undefined || depth === 1

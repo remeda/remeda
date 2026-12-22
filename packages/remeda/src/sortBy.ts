@@ -1,7 +1,8 @@
 import { purryOrderRules, type OrderRules } from "./internal/purryOrderRules";
 import type { CompareFunction } from "./internal/types/CompareFunction";
-import type { IterableContainer } from "./internal/types/IterableContainer";
+import type { ItemOf } from "./internal/types/ItemOf";
 import type { ReorderedArray } from "./internal/types/ReorderedArray";
+import type { TupleInferringArray } from "./internal/types/TupleInferringArray";
 
 /**
  * Sorts `data` using the provided ordering rules. The `sort` is done via the
@@ -33,8 +34,8 @@ import type { ReorderedArray } from "./internal/types/ReorderedArray";
  * @dataLast
  * @category Array
  */
-export function sortBy<T extends IterableContainer>(
-  ...sortRules: OrderRules<T[number]>
+export function sortBy<T extends TupleInferringArray>(
+  ...sortRules: OrderRules<ItemOf<T>>
 ): (data: T) => ReorderedArray<T>;
 
 /**
@@ -83,9 +84,9 @@ export function sortBy<T extends IterableContainer>(
  * @dataFirst
  * @category Array
  */
-export function sortBy<T extends IterableContainer>(
+export function sortBy<T extends TupleInferringArray>(
   data: T,
-  ...sortRules: OrderRules<T[number]>
+  ...sortRules: OrderRules<ItemOf<T>>
 ): ReorderedArray<T>;
 
 export function sortBy(...args: readonly unknown[]): unknown {

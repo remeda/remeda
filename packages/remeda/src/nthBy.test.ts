@@ -27,6 +27,32 @@ describe("runtime (dataFirst)", () => {
     },
   );
 
+  describe("non-integer indices are truncated", () => {
+    test("positive", () => {
+      expect(nthBy([3, 1, 2], 1.5, identity())).toBe(2);
+    });
+
+    test("negative, before counting from the end", () => {
+      expect(nthBy([3, 1, 2], -2.5, identity())).toBe(2);
+    });
+
+    test("negative above -1, to the first index", () => {
+      expect(nthBy([3, 1, 2], -0.5, identity())).toBe(1);
+    });
+
+    test("to the length, out of bounds", () => {
+      expect(nthBy([3, 1, 2], 3.5, identity())).toBeUndefined();
+    });
+
+    test("on a sorted input", () => {
+      expect(nthBy([1, 2, 3], 1.5, identity())).toBe(2);
+    });
+  });
+
+  test("reads a NaN index as 0", () => {
+    expect(nthBy([3, 1, 2], NaN, identity())).toBe(1);
+  });
+
   test("leaves the input unchanged", () => {
     const data = [3, 1, 2];
     nthBy(data, 0, identity());

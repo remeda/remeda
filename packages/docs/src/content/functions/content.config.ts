@@ -11,7 +11,7 @@ export const functionsCollectionName = "functions";
 
 export const functionsCollection = defineCollection({
   loader: typedocLoader({
-    tsconfig: path.join(LIBRARY_DIR, "tsconfig.json"),
+    tsconfig: path.join(LIBRARY_DIR, "tsconfig.source.json"),
     entryPoints: [path.join(LIBRARY_DIR, "src", "index.ts")],
 
     jsDocCompatibility: {
