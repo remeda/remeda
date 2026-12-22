@@ -7,7 +7,6 @@
 import { describe, expectTypeOf, test } from "vitest";
 import { $missingPropertyType } from "../test/$missingPropertyType";
 import { $typed } from "../test/$typed";
-import type { NTuple } from "./internal/types/NTuple";
 import { partialBind } from "./partialBind";
 
 declare function requiredParams(
@@ -35,14 +34,6 @@ declare function optionalAndUnknownRestParams(
 
 declare function restAndRequiredParams(
   ...args: [...parts: string[], x: number]
-): string;
-
-declare function restAndMultipleRequiredParams(
-  ...args: [...parts: string[], x: string, y: number]
-): string;
-
-declare function ambiguousRestAndRequiredParams(
-  ...args: [...parts: string[], x: number | string, y: number]
 ): string;
 
 declare function unionOfRequiredParams(
@@ -300,45 +291,10 @@ describe("rest and required param case", () => {
     >();
   });
 
-  test("should correctly type a partial arg the rest param can't take", () => {
-    expectTypeOf(partialBind(restAndRequiredParams, 123)).toEqualTypeOf<
-      () => string
-    >();
-  });
-
   test("should accept tuple typed partial arg", () => {
     expectTypeOf(
       partialBind(restAndRequiredParams, ...$typed<string[]>()),
     ).toEqualTypeOf<(...args: [...parts: string[], x: number]) => string>();
-  });
-
-  test("should accept tuple typed partial arg with suffix", () => {
-    expectTypeOf(
-      partialBind(restAndRequiredParams, ...$typed<[...string[], number]>()),
-    ).toEqualTypeOf<() => string>();
-  });
-
-  test("partial args that fit all the required params", () => {
-    expectTypeOf(
-      partialBind(restAndMultipleRequiredParams, "hello", 123),
-    ).toEqualTypeOf<() => string>();
-  });
-
-  test("very long partial args", () => {
-    expectTypeOf(
-      partialBind(
-        restAndMultipleRequiredParams,
-        ...$typed<[...NTuple<string, 600>, number]>(),
-      ),
-    ).toEqualTypeOf<() => string>();
-  });
-
-  test("partial args that fit the params in more than one way", () => {
-    expectTypeOf(
-      partialBind(ambiguousRestAndRequiredParams, "hello", 123),
-      // A function type assertion only compares the first parameter of a union
-      // of parameter lists, so this asserts on the parameters.
-    ).parameters.toEqualTypeOf<[] | [y: number]>();
   });
 });
 
@@ -365,14 +321,6 @@ describe("union of parameter lists", () => {
     expectTypeOf(
       partialBind(unionOfShorterAndLongerParams, "a", undefined),
     ).toEqualTypeOf<() => number>();
-  });
-
-  test("bound arguments fit all the required params after a rest param", () => {
-    expectTypeOf(
-      partialBind(unionOfRestAndRequiredAndRequiredParams, "a", 1),
-      // A function type assertion only compares the first parameter of a union
-      // of parameter lists, so this asserts on the parameters.
-    ).parameters.toEqualTypeOf<[] | [isZ: boolean]>();
   });
 });
 
@@ -536,5 +484,46 @@ describe("known issues!", () => {
     expectTypeOf(bound).parameters.toEqualTypeOf<
       string[] | [string | number, ...string[]]
     >();
+  });
+
+  describe("binding the required params after a rest param", () => {
+    // The bound function works at runtime, but calling it is a type error.
+    // Binding these params with `partialLastBind` works.
+
+    test("bound argument", () => {
+      const bound = partialBind(restAndRequiredParams, 123);
+
+      expectTypeOf(bound).not.toEqualTypeOf<() => string>();
+
+      // Actual
+      expectTypeOf(bound).toEqualTypeOf<(...rest: never) => string>();
+    });
+
+    test("tuple typed partial arg", () => {
+      const bound = partialBind(
+        restAndRequiredParams,
+        ...$typed<[...string[], number]>(),
+      );
+
+      expectTypeOf(bound).not.toEqualTypeOf<() => string>();
+
+      // Actual
+      expectTypeOf(bound).toEqualTypeOf<(...rest: never) => string>();
+    });
+
+    test("in a union of parameter lists", () => {
+      // The bound function can't be called without arguments, although the
+      // bound ones already fit all of the first list.
+      const bound = partialBind(
+        unionOfRestAndRequiredAndRequiredParams,
+        "a",
+        1,
+      );
+
+      expectTypeOf(bound).parameters.not.toEqualTypeOf<[] | [isZ: boolean]>();
+
+      // Actual
+      expectTypeOf(bound).parameters.toEqualTypeOf<[isZ: boolean]>();
+    });
   });
 });

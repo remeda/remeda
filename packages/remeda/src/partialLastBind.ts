@@ -81,24 +81,11 @@ type RemoveSuffix<
                   ],
                   Suffix
                 >
-          : [TupleParts<Suffix>["item"]] extends [TupleParts<T>["item"]]
-            ? // `Suffix` is a prefix array which matches `T` on the rest
-              // element, so we recurse into the params before it which still
-              // need to match.
-              | Output
-              | RemoveSuffix<
-                  [
-                    ...TupleParts<T>["required"],
-                    ...PartialArray<TupleParts<T>["optional"]>,
-                  ],
-                  [
-                    ...TupleParts<Suffix>["required"],
-                    ...TupleParts<Suffix>["optional"],
-                  ]
-                >
-            : // `Suffix`'s rest item doesn't match `T`'s rest item, so there's
-              // nothing to add to the output.
-              Output
+          : // Either `T` can't take `Suffix`, or `Suffix` has rest items and
+            // also takes params from before `T`'s rest param. The latter is
+            // valid, but we deliberately don't compute what remains before it,
+            // for type-checking performance.
+            Output
       : T extends readonly []
         ? // `T` is empty while `Suffix` isn't, meaning that it isn't a valid
           // suffix of it.

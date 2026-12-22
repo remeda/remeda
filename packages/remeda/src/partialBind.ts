@@ -18,14 +18,7 @@ type BindablePrefixes<T extends readonly unknown[]> = (T extends unknown
     }
   : never)["prefixes"];
 
-type RemovePrefix<
-  T,
-  Prefix,
-  // What remains of `T` when its rest param takes fewer of the items of
-  // `Prefix`. It's only set while the rest param takes items, as an accumulator
-  // so that the recursion stays in tail position.
-  Output = never,
-> = Prefix extends readonly []
+type RemovePrefix<T, Prefix> = Prefix extends readonly []
   ? // Nothing left to remove.
     T
   : T extends readonly [infer Head, ...infer Remaining]
@@ -55,34 +48,10 @@ type RemovePrefix<
         ? // `Prefix` matches `T`'s rest param, but because it can always take
           // more items, what we have remaining after it is exactly `T`.
           T
-        : Prefix extends readonly [infer PrefixHead, ...infer PrefixRemaining]
-          ? [PrefixHead] extends [TupleParts<T>["item"]]
-            ? // `Prefix` has a required element that matches `T`'s rest param
-              // so we "consume" it and continue recursively.
-              RemovePrefix<
-                T,
-                PrefixRemaining,
-                // The element could also belong to one of the params after
-                // the rest param, effectively matching the rest item with 0
-                // items.
-                Output | RemovePrefix<TupleParts<T>["suffix"], Prefix>
-              >
-            : // On a mismatch on the rest param we try to see if the suffix
-              // matches `Prefix`, effectively matching the rest item with 0
-              // items.
-              Output | RemovePrefix<TupleParts<T>["suffix"], Prefix>
-          : [TupleParts<Prefix>["item"]] extends [TupleParts<T>["item"]]
-            ? // `Prefix` is a suffix array which matches `T` on the rest
-              // element, so we recurse into the suffix which still needs to
-              // match.
-              | Output
-              | RemovePrefix<
-                  TupleParts<T>["suffix"],
-                  TupleParts<Prefix>["suffix"]
-                >
-            : // `Prefix`'s rest item doesn't match `T`'s rest item, so there's
-              // nothing to add to the output.
-              Output
+        : // Either `T` can't take `Prefix`, or `Prefix` also takes params from
+          // the required suffix. The latter is valid, but we deliberately
+          // don't compute what remains after it, for type-checking performance.
+          never
       : T extends readonly []
         ? // `T` is empty while `Prefix` isn't, meaning that it isn't a valid
           // prefix of it.

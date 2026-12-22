@@ -300,13 +300,16 @@ describe("optional and rest param case", () => {
     >();
   });
 
-  test("should accept tuple typed partial arg with prefix", () => {
+  test("tuple typed partial arg with an optional item the rest param can't take", () => {
+    // When the tuple doesn't have its optional `number`, its first string lands
+    // in `y`, which only accepts a number, so the bound function can't be
+    // called.
     expectTypeOf(
       partialLastBind(
         optionalAndRestParams,
-        ...$typed<[number, ...string[]]>(),
+        ...$typed<[string, number?, ...string[]]>(),
       ),
-    ).toEqualTypeOf<(x: string) => string>();
+    ).toEqualTypeOf<(...rest: never) => string>();
   });
 
   test("rest param that accepts the optional param's type", () => {
@@ -486,17 +489,18 @@ describe("known issues!", () => {
     ).toEqualTypeOf<(a: number) => string>();
   });
 
-  test("a tuple typed partial arg's optional items count as passed", () => {
-    // Expected: the call is rejected. When the tuple doesn't have its optional
-    // `number`, its first string lands in `y`, which only accepts a number.
-    //
-    // Actual: it compiles.
-    expectTypeOf(
-      partialLastBind(
-        optionalAndRestParams,
-        ...$typed<[string, number?, ...string[]]>(),
-      ),
-    ).toEqualTypeOf<() => string>();
+  test("does not support a tuple typed partial arg that takes params before a rest param", () => {
+    // The bound function works at runtime, but calling it is a type error.
+    // Wrapping the function works: `(x: string) => fn(x, ...data)`.
+    const bound = partialLastBind(
+      optionalAndRestParams,
+      ...$typed<[number, ...string[]]>(),
+    );
+
+    expectTypeOf(bound).not.toEqualTypeOf<(x: string) => string>();
+
+    // Actual
+    expectTypeOf(bound).toEqualTypeOf<(...rest: never) => string>();
   });
 
   test("an array typed partial arg in a union keeps a param type its items push aside", () => {
