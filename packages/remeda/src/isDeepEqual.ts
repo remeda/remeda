@@ -7,13 +7,16 @@ import { purry2 } from "./internal/purryByArity";
  * arrays the check would be performed on every item recursively, in order, and
  * for objects all props will be compared recursively.
  *
- * The built-in Date and RegExp are special-cased and will be compared by their
- * values. Objects with a `null` prototype are comparable to plain objects by
- * their enumerable properties.
+ * Built-ins that hold their value outside of their properties (e.g., dates,
+ * regular expressions, URLs, Temporal types, typed arrays, `Headers`) are
+ * compared by that value, and errors by their name and message. Built-ins
+ * that can't be compared this way (e.g., `Blob`, `Promise`) are compared only
+ * by their enumerable properties. Objects with a `null` prototype are
+ * comparable to plain objects by their enumerable properties.
  *
- * !IMPORTANT: TypedArrays and symbol properties of objects are not supported
- * right now and might result in unexpected behavior. Please open an issue in
- * the Remeda github project if you need support for these types.
+ * !IMPORTANT: Symbol properties of objects are not supported right now and
+ * might result in unexpected behavior. Please open an issue in the Remeda
+ * github project if you need support for them.
  *
  * The result would be narrowed to the second value so that the function can be
  * used as a type guard.
@@ -47,13 +50,16 @@ export function isDeepEqual<T>(data: T, other: T): boolean;
  * arrays the check would be performed on every item recursively, in order, and
  * for objects all props will be compared recursively.
  *
- * The built-in Date and RegExp are special-cased and will be compared by their
- * values. Objects with a `null` prototype are comparable to plain objects by
- * their enumerable properties.
+ * Built-ins that hold their value outside of their properties (e.g., dates,
+ * regular expressions, URLs, Temporal types, typed arrays, `Headers`) are
+ * compared by that value, and errors by their name and message. Built-ins
+ * that can't be compared this way (e.g., `Blob`, `Promise`) are compared only
+ * by their enumerable properties. Objects with a `null` prototype are
+ * comparable to plain objects by their enumerable properties.
  *
- * !IMPORTANT: TypedArrays and symbol properties of objects are not supported
- * right now and might result in unexpected behavior. Please open an issue in
- * the Remeda github project if you need support for these types.
+ * !IMPORTANT: Symbol properties of objects are not supported right now and
+ * might result in unexpected behavior. Please open an issue in the Remeda
+ * github project if you need support for them.
  *
  * The result would be narrowed to the second value so that the function can be
  * used as a type guard.

@@ -144,9 +144,9 @@ test("bundle sizes", async () => {
       "filter + map: 477 B minified, 285 B gzip",
       "pipe: 2232 B minified, 1016 B gzip",
       "pipe + map + filter + take: 3056 B minified, 1387 B gzip",
-      "top 15: 4626 B minified, 1671 B gzip",
-      "pipe + top 15: 6850 B minified, 2516 B gzip",
-      "whole library: 35777 B minified, 10998 B gzip",
+      "top 15: 5710 B minified, 2109 B gzip",
+      "pipe + top 15: 7934 B minified, 2943 B gzip",
+      "whole library: 36862 B minified, 11421 B gzip",
     ]
   `);
 });
