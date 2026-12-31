@@ -1,3 +1,6 @@
+/// <reference lib="esnext.temporal" />
+
+import { runInNewContext } from "node:vm";
 import { describe, expect, test } from "vitest";
 import { isDeepEqual } from "./isDeepEqual";
 import { pipe } from "./pipe";
@@ -351,6 +354,276 @@ describe("regular expressions", () => {
   });
 });
 
+describe("built-ins", () => {
+  // TODO [>2]: Remove this skipIf once we drop support for Node 24.
+  describe.skipIf(!("Temporal" in globalThis))("temporal", () => {
+    test.each([
+      ["Instant", "2020-01-01T00:00:00Z", "2020-01-01T00:00:00.000000001Z"],
+      [
+        "ZonedDateTime",
+        "2020-01-01T00:00[UTC]",
+        "2020-01-01T00:00[Europe/London]",
+      ],
+      ["PlainDateTime", "2020-01-01T10:00:00", "2020-01-01T10:00:01"],
+      ["PlainDate", "2020-01-01", "2020-01-01[u-ca=hebrew]"],
+      ["PlainTime", "10:00:00", "10:00:01"],
+      ["PlainYearMonth", "2020-01", "2020-02"],
+      ["PlainMonthDay", "01-01", "01-02"],
+      // These last the same, but they are different durations.
+      ["Duration", "PT1H", "PT60M"],
+    ] as const)("%s", (type, value, different) => {
+      const temporalType = Temporal[type];
+
+      expect(
+        isDeepEqual(temporalType.from(value), temporalType.from(value)),
+      ).toBe(true);
+      expect(
+        isDeepEqual(temporalType.from(value), temporalType.from(different)),
+      ).toBe(false);
+    });
+  });
+
+  test.each<[type: string, create: (value: string) => unknown]>([
+    ["URL", (hash) => new URL(`https://remedajs.com/docs#${hash}`)],
+    ["URLSearchParams", (a) => new URLSearchParams({ a })],
+    ["Headers", (accept) => new Headers({ accept })],
+    [
+      "FormData",
+      (entry) => {
+        const data = new FormData();
+        data.set("key", entry);
+        return data;
+      },
+    ],
+    ["Intl.Locale", (region) => new Intl.Locale("en", { region })],
+    ["error message", (message) => new Error(message)],
+    [
+      "error name",
+      (name) =>
+        Object.defineProperty(new Error("hello"), "name", { value: name }),
+    ],
+    ["error properties", (code) => Object.assign(new Error("hello"), { code })],
+    ["DOMException", (name) => new DOMException("hello", name)],
+    ["Uint8Array", (text) => new TextEncoder().encode(text)],
+    ["boxed number", (text) => new Object(text.codePointAt(0))],
+    ["boxed boolean", (text) => new Object(text === "US")],
+    ["boxed bigint", (text) => new Object(BigInt(text.codePointAt(0)!))],
+  ])("%s", (_type, create) => {
+    expect(isDeepEqual(create("US"), create("US"))).toBe(true);
+    expect(isDeepEqual(create("US"), create("GB"))).toBe(false);
+  });
+
+  // Node doesn't have a DOM. Like the built-ins, nothing is a key.
+  describe("class instances that only differ in their `toJSON`", () => {
+    test.each([
+      "DOMMatrix",
+      "DOMPoint",
+      "DOMQuad",
+      "DOMRect",
+      "DOMRectReadOnly",
+    ])("are not equal when tagged %s", (tag) => {
+      const [data, other] = createTaggedPair(tag);
+
+      expect(isDeepEqual(data, data)).toBe(true);
+      expect(isDeepEqual(data, other)).toBe(false);
+    });
+
+    test.each([
+      "Foo",
+      "IntlXLocale",
+      "Temporal.",
+      "TemporalXInstant",
+      "Temporal.a b",
+      "url",
+      "URLx",
+      "xURL",
+    ])("are equal when tagged %s", (tag) => {
+      const [data, other] = createTaggedPair(tag);
+
+      expect(isDeepEqual(data, other)).toBe(true);
+    });
+  });
+
+  test("invalid dates are equal", () => {
+    expect(isDeepEqual(new Date(NaN), new Date(NaN))).toBe(true);
+  });
+
+  test("typed arrays with NaN are equal", () => {
+    expect(isDeepEqual(Float64Array.of(NaN), Float64Array.of(NaN))).toBe(true);
+  });
+
+  test("typed arrays of different lengths", () => {
+    expect(isDeepEqual(new Uint8Array(1), new Uint8Array(2))).toBe(false);
+  });
+
+  test.each([0, 1, 2])("typed arrays that differ at index %i", (index) => {
+    const data = new Uint8Array(3);
+    data[index] = 1;
+
+    expect(isDeepEqual(data, new Uint8Array(3))).toBe(false);
+  });
+
+  test("properties added to typed arrays are ignored", () => {
+    expect(
+      isDeepEqual(
+        Object.assign(new Uint8Array(1), { a: 1 }),
+        Object.assign(new Uint8Array(1), { a: 2 }),
+      ),
+    ).toBe(true);
+  });
+
+  test.each([
+    ["regular expressions", "[/a/, /a/, /b/]"],
+    ["dates", "[new Date(0), new Date(0), new Date(1)]"],
+  ])("%s from another realm (e.g., an iframe)", (_type, code) => {
+    const [data, same, other] = runInNewContext(code) as readonly unknown[];
+
+    expect(isDeepEqual(data, same)).toBe(true);
+    expect(isDeepEqual(data, other)).toBe(false);
+  });
+
+  test("typed arrays that can't be read in another realm", () => {
+    const [data, other] = runInNewContext(
+      "const data = Uint8Array.of(1); [data, new Proxy(data, {})]",
+    ) as readonly unknown[];
+
+    expect(isDeepEqual(data, other)).toBe(true);
+    expect(isDeepEqual(other, data)).toBe(true);
+  });
+
+  test("error causes are compared only when they are enumerable", () => {
+    expect(
+      isDeepEqual(
+        new Error("hello", { cause: 1 }),
+        new Error("hello", { cause: 2 }),
+      ),
+    ).toBe(true);
+    expect(
+      isDeepEqual(
+        Object.defineProperty(new Error("hello"), "cause", {
+          value: 1,
+          enumerable: true,
+        }),
+        Object.defineProperty(new Error("hello"), "cause", {
+          value: 2,
+          enumerable: true,
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  test.each<[type: string, create: () => readonly [unknown, unknown]]>([
+    [
+      "errors",
+      () => [new Error("hello"), Object.create(Error.prototype) as unknown],
+    ],
+    [
+      "tagged class instances",
+      () => {
+        class Point {
+          public readonly x = 1;
+        }
+
+        return [
+          Object.defineProperty(new Point(), Symbol.toStringTag, {
+            value: "URL",
+          }),
+          new Point(),
+        ];
+      },
+    ],
+  ])("%s of different types that share a prototype", (_type, create) => {
+    const [data, other] = create();
+
+    expect(isDeepEqual(data, other)).toBe(true);
+    expect(isDeepEqual(other, data)).toBe(true);
+  });
+
+  // Values that can't be read are compared by their keys.
+  test.each([
+    [
+      "proxied URLs",
+      (): unknown => new Proxy(new URL("https://remedajs.com/docs"), {}),
+    ],
+    ["blobs", (): unknown => new Blob(["hello"])],
+  ])("%s are equal", (_type, create) => {
+    expect(isDeepEqual(create(), create())).toBe(true);
+  });
+
+  test("class instances are compared by their properties", () => {
+    class Point {
+      public constructor(public readonly x: number) {}
+    }
+
+    expect(isDeepEqual(new Point(1), new Point(1))).toBe(true);
+    expect(isDeepEqual(new Point(1), new Point(2))).toBe(false);
+  });
+
+  // e.g., the `FormData` of the `form-data` package.
+  test.each(["FormData", "URL"])(
+    "class instances tagged %s are compared by their properties",
+    (tag) => {
+      class Tagged {
+        public readonly [Symbol.toStringTag] = tag;
+
+        public constructor(public readonly value: number) {}
+      }
+
+      expect(isDeepEqual(new Tagged(1), new Tagged(1))).toBe(true);
+      expect(isDeepEqual(new Tagged(1), new Tagged(2))).toBe(false);
+    },
+  );
+
+  // In Bun, the JSON of `URLSearchParams` ignores the order of its entries.
+  test("the order of search params matters", () => {
+    class SearchParams {
+      readonly #search: string;
+
+      public readonly [Symbol.toStringTag] = "URLSearchParams";
+
+      public constructor(search: string) {
+        this.#search = search;
+      }
+
+      public toString(): string {
+        return this.#search;
+      }
+
+      public toJSON(): unknown {
+        return this.#search.length;
+      }
+    }
+
+    expect(isDeepEqual(new SearchParams("a&b"), new SearchParams("b&a"))).toBe(
+      false,
+    );
+  });
+
+  test("regular expressions with a custom tag", () => {
+    class Tagged extends RegExp {
+      public readonly [Symbol.toStringTag] = "Object";
+    }
+
+    expect(isDeepEqual(new Tagged("a"), new Tagged("a"))).toBe(true);
+    expect(isDeepEqual(new Tagged("a"), new Tagged("b"))).toBe(false);
+  });
+
+  test("stack overflows while reading a value are thrown", () => {
+    class Recursive {
+      public readonly [Symbol.toStringTag] = "URL";
+
+      public toJSON(): unknown {
+        // Wrapped so that engines with tail calls (e.g., Safari) overflow too.
+        return [this.toJSON()];
+      }
+    }
+
+    expect(() => isDeepEqual(new Recursive(), new Recursive())).toThrow(
+      RangeError,
+    );
+  });
+});
+
 describe("functions", () => {
   test("same function is equal", () => {
     expect(isDeepEqual(func1, func1)).toBe(true);
@@ -466,4 +739,21 @@ describe("null-prototype objects", () => {
 function withNullPrototype<T extends object>(data: T): T {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- we rely on the type of Object.create which isn't typed.
   return Object.assign(Object.create(null), data);
+}
+
+function createTaggedPair(tag: string): readonly [unknown, unknown] {
+  class Tagged {
+    readonly #value: number;
+    public readonly [Symbol.toStringTag] = tag;
+
+    public constructor(value: number) {
+      this.#value = value;
+    }
+
+    public toJSON(): unknown {
+      return { value: this.#value };
+    }
+  }
+
+  return [new Tagged(1), new Tagged(2)];
 }
